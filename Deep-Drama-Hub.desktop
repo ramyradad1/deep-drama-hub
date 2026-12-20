@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Deep Drama Hub
+Name[ar]=ديب دراما هب
+Comment=Deep Drama Media Hub v3.7 — Start Server & Open Browser
+Exec=bash -c 'cd "$(dirname "%k")" && ./start-ubuntu.sh'
+Terminal=true
+StartupNotify=true
+Categories=AudioVideo;Network;Utility;

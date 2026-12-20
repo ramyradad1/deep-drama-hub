@@ -1,0 +1,15 @@
+# Ensure Linux/Ubuntu launchers and source files always keep LF line endings
+* text=auto
+*.sh text eol=lf
+*.desktop text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+.env.example text eol=lf
+.gitignore text eol=lf
+
+# Windows launchers keep CRLF
+*.bat text eol=crlf
+*.vbs text eol=crlf

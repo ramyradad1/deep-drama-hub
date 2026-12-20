@@ -2429,7 +2429,32 @@ autopilot.resumeWatcherIfEnabled();
         });
       });
     }
-    return json(res, 200, { ok: false, error: 'مدعوم حالياً على Windows فقط' });
+    if (process.platform === 'linux') {
+      if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
+        return json(res, 200, { ok: false, error: 'السيرفر يعمل بدون واجهة رسومية — اكتب مسار المجلد مباشرة' });
+      }
+      const tryPicker = (cmd, args) =>
+        new Promise((resolve) => {
+          const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+          let out = '';
+          let failedEnoent = false;
+          child.stdout.on('data', (c) => { out += c.toString('utf8'); });
+          child.on('error', (err) => { failedEnoent = err && err.code === 'ENOENT'; resolve({ enoent: failedEnoent, out: '' }); });
+          child.on('close', (code) => { resolve({ enoent: failedEnoent, code, out: out.trim() }); });
+        });
+      const zArgs = ['--file-selection', '--directory', '--title=اختر مجلد الحفظ'];
+      if (initialDir) zArgs.push(`--filename=${initialDir.replace(/\/+$/, '')}/`);
+      let pickedRes = await tryPicker('zenity', zArgs);
+      if (pickedRes.enoent) {
+        pickedRes = await tryPicker('kdialog', ['--getexistingdirectory', initialDir || process.cwd()]);
+      }
+      if (pickedRes.enoent) {
+        return json(res, 200, { ok: false, error: 'ثبّت zenity (sudo apt install zenity) أو اكتب مسار المجلد مباشرة' });
+      }
+      if (pickedRes.out) return json(res, 200, { ok: true, path: pickedRes.out });
+      return json(res, 200, { ok: false, cancelled: true });
+    }
+    return json(res, 200, { ok: false, error: 'مدعوم حالياً على Windows وUbuntu/Linux فقط' });
   }
 
   /* ---------------- جلب وفحص السيرفرات ---------------- */
@@ -2558,12 +2583,15 @@ autopilot.resumeWatcherIfEnabled();
       if (!target || !path.isAbsolute(target)) throw new Error('مسار غير صالح');
       const st = await fsp.stat(target);
       if (process.platform === 'win32') {
-        if (st.isDirectory()) spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).unref();
-        else spawn('explorer.exe', ['/select,', target], { detached: true, stdio: 'ignore' }).unref();
+        if (st.isDirectory()) spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+        else spawn('explorer.exe', ['/select,', target], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
       } else if (process.platform === 'darwin') {
-        spawn('open', [st.isDirectory() ? target : path.dirname(target)], { detached: true, stdio: 'ignore' }).unref();
+        spawn('open', [st.isDirectory() ? target : path.dirname(target)], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
       } else {
-        spawn('xdg-open', [st.isDirectory() ? target : path.dirname(target)], { detached: true, stdio: 'ignore' }).unref();
+        if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
+          return json(res, 200, { ok: false, error: 'لا توجد واجهة رسومية على السيرفر — المسار: ' + target });
+        }
+        spawn('xdg-open', [st.isDirectory() ? target : path.dirname(target)], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
       }
       return json(res, 200, { ok: true });
     } catch (e) {
@@ -2632,30 +2660,14 @@ server.on('error', async (e) => {
         logServer(`↻ تم العثور على نسخة قديمة على المنفذ ${PORT} — جاري استبدالها بالنسخة الأحدث...`);
         await fetch(`http://${HOST}:${PORT}/api/shutdown`, { method: 'POST', signal: AbortSignal.timeout(1500) }).catch(() => {});
         await new Promise((r) => setTimeout(r, 450));
-        for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
-    try { autopilot.shutdown(); } catch {}
-    try { db.saveNowSync(); } catch {}
-    process.exit(0);
-  });
-}
-
-server.listen(PORT, HOST);
+        server.listen(PORT, HOST);
         return;
       }
     } catch {}
   }
   if (e.code === 'EADDRINUSE' && PORT < BASE_PORT + 20) {
     PORT++;
-    for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => {
-    try { autopilot.shutdown(); } catch {}
-    try { db.saveNowSync(); } catch {}
-    process.exit(0);
-  });
-}
-
-server.listen(PORT, HOST);
+    server.listen(PORT, HOST);
     return;
   }
   logServer('خطأ في الخادم: ' + (e && e.message ? e.message : e));
@@ -2663,18 +2675,28 @@ server.listen(PORT, HOST);
 });
 
 server.on('listening', () => {
-  const addr = `http://${HOST}:${PORT}`;
+  const openHost = HOST === '0.0.0.0' ? '127.0.0.1' : HOST;
+  const addr = `http://${openHost}:${PORT}`;
+  const runHint = process.platform === 'win32'
+    ? 'اترك هذه النافذة مفتوحة أو استخدم «تشغيل-صامت.vbs»'
+    : 'اترك هذه النافذة مفتوحة أو استخدم ./start-ubuntu.sh';
   logServer('');
-  logServer('  🎬  Deep Drama Media Hub v3.0 يعمل الآن');
+  logServer('  🎬  Deep Drama Media Hub v3.7 يعمل الآن');
   logServer(`  الرابط: ${addr}`);
-  logServer('  (اترك هذه النافذة مفتوحة أو استخدم «تشغيل-صامت.vbs»)');
+  if (HOST === '0.0.0.0') {
+    const lan = getLanAddresses()[0];
+    if (lan) logServer(`  رابط الشبكة: http://${lan}:${PORT}`);
+  }
+  logServer(`  (${runHint})`);
   logServer('');
-  if (!NO_OPEN) {
+  const canOpenBrowser = !NO_OPEN && (process.platform !== 'linux' || !!(process.env.DISPLAY || process.env.WAYLAND_DISPLAY));
+  if (canOpenBrowser) {
     try {
       let child;
       if (process.platform === 'win32') child = spawn('cmd', ['/c', 'start', '', addr], { detached: true, stdio: 'ignore' });
       else if (process.platform === 'darwin') child = spawn('open', [addr], { detached: true, stdio: 'ignore' });
       else child = spawn('xdg-open', [addr], { detached: true, stdio: 'ignore' });
+      child.on('error', () => {});
       child.unref();
     } catch {}
   }

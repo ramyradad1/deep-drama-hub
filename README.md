@@ -23,6 +23,17 @@
    - `INGEST_API_KEY` الخاص بـ `aflam.fun`
    - (سيتم حفظ كل الإعدادات تلقائياً في `database.json` محلياً — ملف `database.json` مستثنى من Git لحماية مفاتيحك).
 
+## التشغيل على أوبونتو بضغطة دبل كليك (Ubuntu Desktop)
+```bash
+git clone https://github.com/ramyradad1/deep-drama-hub.git
+cd deep-drama-hub
+./setup-ubuntu.sh
+```
+بعد `./setup-ubuntu.sh`:
+- بيتحط لك أيقونة **`Deep Drama Hub`** على **سطح المكتب** وفي **قائمة التطبيقات** وجوه المجلد — **دبل كليك عليها بيشغّل السيرفر ويفتح المتصفح تلقائياً** (ولو السيرفر شغال بالفعل بيفتح المتصفح فقط).
+- لو عايز تشغّل الأتمتة الكاملة 24/7 من ملف واحد: `./start-autopilot-ubuntu.sh`.
+- (المشروع بيثبّت `ffmpeg` تلقائياً داخل `tools/` لو مش مثبت، وبيدعم `zenity`/`kdialog` لتصفح المجلدات و`wl-paste`/`xclip` للحافظة و`systemctl suspend`/`shutdown`).
+
 ## التثبيت والتشغيل الدائم 24/7 على سيرفر (VPS / Linux)
 ```bash
 git clone https://github.com/ramyradad1/deep-drama-hub.git
