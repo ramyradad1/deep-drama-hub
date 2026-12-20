@@ -1,5 +1,7 @@
 Set fso = CreateObject("Scripting.FileSystemObject")
-Set sh = CreateObject("WScript.Shell")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
+Set sh = CreateObject("WScript.Shell")
 sh.CurrentDirectory = dir
-sh.Run "cmd /c node gui.mjs", 0, False
+sh.Run "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & dir & "\watchdog-windows.ps1""", 0, False
+WScript.Sleep 1500
+sh.Run "http://127.0.0.1:17321", 1, False
