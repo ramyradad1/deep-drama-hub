@@ -1,0 +1,19 @@
+{
+  "name": "deep-drama-media-hub",
+  "version": "3.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Deep Drama Media Hub v3.7 — Zero-dependency downloader, media library, Vidara auto-uploader, aflam.fun auto-publisher & 24/7 autopilot server.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node gui.mjs",
+    "gui": "node gui.mjs",
+    "gui:headless": "node gui.mjs --no-open",
+    "autopilot:test": "node dd-download.mjs --autopilot-test",
+    "autopilot:archive": "node dd-download.mjs --autopilot-archive",
+    "autopilot:watch": "node dd-download.mjs --autopilot-watch",
+    "autopilot:all": "node dd-download.mjs --autopilot-all"
+  }
+}

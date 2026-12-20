@@ -1,0 +1,49 @@
+# Secrets, local database, and user state (NEVER commit!)
+database.json
+database.json.bak
+database.json.tmp
+.legacy-backup/
+.uploads/
+.env
+.env.*
+!.env.example
+.*.json
+.*.json.tmp
+
+# Local generated link/upload/publish logs
+pulled-links.txt
+pulled-new-*.txt
+vidara-uploads.txt
+aflam-published.txt
+
+# Heavy external binaries (install via --install-ffmpeg / apt install ffmpeg)
+tools/
+node_modules/
+
+# Downloaded series, media, subtitles, playlists, temp parts
+downloads/
+حارس النجمة الخفي/
+خاضع لها سيد للجميع/
+خطيب الحاكمة الفاشل/
+مسلسل خطيب الحاكمة الفاشل/
+*.mp4
+*.ts
+*.mkv
+*.webm
+*.mp3
+*.m4a
+*.srt
+*.vtt
+*.part
+*.jpg
+*.jpeg
+*.png
+*.m3u
+*.m3u8
+*.log
+*.tmp
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini

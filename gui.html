@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#7c5cff" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<title>Deep Drama Media Hub v3.0</title>
+<style>
+  :root {
+    --bg: #0b0d14;
+    --bg-grad1: rgba(124,92,255,.22);
+    --bg-grad2: rgba(34,211,238,.14);
+    --card: rgba(255,255,255,.045);
+    --card2: rgba(255,255,255,.08);
+    --border: rgba(255,255,255,.09);
+    --border2: rgba(255,255,255,.17);
+    --text: #eef1f7;
+    --muted: #97a0b5;
+    --input-bg: rgba(0,0,0,.32);
+    --accent: #7c5cff;
+    --accent2: #22d3ee;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --radius: 16px;
+  }
+  [data-theme="amoled"] {
+    --bg: #000000;
+    --bg-grad1: rgba(124,92,255,.12);
+    --bg-grad2: rgba(34,211,238,.08);
+    --card: #0a0a0f;
+    --card2: #14141d;
+    --border: rgba(255,255,255,.11);
+    --input-bg: #050508;
+  }
+  [data-theme="light"] {
+    --bg: #f3f5fb;
+    --bg-grad1: rgba(124,92,255,.12);
+    --bg-grad2: rgba(34,211,238,.10);
+    --card: rgba(255,255,255,.9);
+    --card2: rgba(15,23,42,.06);
+    --border: rgba(15,23,42,.10);
+    --border2: rgba(15,23,42,.18);
+    --text: #0f172a;
+    --muted: #475569;
+    --input-bg: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 500px at 85% -10%, var(--bg-grad1), transparent 60%),
+      radial-gradient(900px 450px at 5% 0%, var(--bg-grad2), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 80px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px;
+    background: linear-gradient(135deg, var(--accent), #4f46e5 55%, var(--accent2));
+    box-shadow: 0 8px 28px rgba(124,92,255,.42);
+  }
+  .brand h1 { font-size: 20px; margin: 0; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .ver-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(124,92,255,.22); border: 1px solid rgba(124,92,255,.4); color: #c4b5fd; font-weight: 700; }
+  [data-theme="light"] .ver-pill { color: #5b21b6; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .badge.ok { color: var(--ok); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+  .badge.warn { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+  .badge.accent { color: #c4b5fd; border-color: rgba(124,92,255,.35); background: rgba(124,92,255,.12); }
+
+  /* Main Navigation */
+  nav.main-nav {
+    display: flex; gap: 6px; padding: 5px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 16px; overflow-x: auto;
+  }
+  nav.main-nav button {
+    flex: 1 0 auto; border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 13.5px;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; transition: all .15s;
+  }
+  nav.main-nav button.active {
+    background: linear-gradient(135deg, rgba(124,92,255,.28), rgba(34,211,238,.18));
+    color: var(--text); box-shadow: inset 0 0 0 1px rgba(124,92,255,.45);
+  }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 14px; backdrop-filter: blur(8px);
+    box-shadow: 0 10px 34px rgba(0,0,0,.18);
+  }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .panel h2 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .num {
+    width: 23px; height: 23px; border-radius: 7px; display: inline-grid; place-items: center; font-size: 12px;
+    background: rgba(124,92,255,.18); color: #b9a8ff; border: 1px solid rgba(124,92,255,.35);
+  }
+  [data-theme="light"] .num { color: #5b21b6; }
+
+  .tabs { display: inline-flex; background: var(--input-bg); border: 1px solid var(--border); border-radius: 11px; padding: 3px; gap: 3px; flex-wrap: wrap; }
+  .tab { padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .tab.active { background: rgba(124,92,255,.28); color: var(--text); box-shadow: inset 0 0 0 1px rgba(124,92,255,.45); }
+
+  input[type="text"], input[type="number"], input[type="password"], input[type="datetime-local"], select, textarea {
+    width: 100%; background: var(--input-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 11px; padding: 10px 12px; font: inherit; font-size: 13px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select option { background: #141826; color: #eef1f7; }
+  [data-theme="light"] select option { background: #fff; color: #0f172a; }
+  textarea { min-height: 110px; resize: vertical; direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: 12px; }
+  input:focus, select:focus, textarea:focus { border-color: rgba(124,92,255,.7); box-shadow: 0 0 0 3px rgba(124,92,255,.16); }
+
+  button {
+    font: inherit; cursor: pointer; border-radius: 11px; padding: 10px 15px; font-weight: 700; font-size: 13px;
+    border: 1px solid transparent; transition: transform .08s, filter .15s, background .15s, opacity .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #5b8cff); color: #fff; box-shadow: 0 6px 20px rgba(91,140,255,.28); }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-ghost { background: var(--card2); color: var(--text); border-color: var(--border2); }
+  .btn-danger { background: rgba(248,113,113,.15); color: var(--err); border-color: rgba(248,113,113,.38); }
+  .btn-warn { background: rgba(251,191,36,.15); color: var(--warn); border-color: rgba(251,191,36,.38); }
+  .btn-ok { background: rgba(52,211,153,.15); color: var(--ok); border-color: rgba(52,211,153,.38); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-icon { padding: 6px 8px; font-size: 12.5px; border-radius: 8px; }
+  .btn-big { padding: 12px 20px; font-size: 14px; border-radius: 12px; }
+
+  .url-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .url-row input { flex: 1 1 320px; direction: ltr; text-align: left; }
+  .input-btn { display: flex; gap: 7px; align-items: stretch; }
+  .input-btn input { flex: 1; min-width: 0; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .hidden { display: none !important; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+  @media (max-width: 820px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  label.field { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .check-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  details.adv { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 13px; background: rgba(0,0,0,.12); }
+  details.adv summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--text); }
+  details.adv[open] summary { margin-bottom: 12px; }
+
+  .spinner { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+  .spinner.dark { border-color: rgba(124,92,255,.25); border-top-color: var(--accent); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Servers */
+  .server-list { display: grid; gap: 8px; }
+  .server { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--input-bg); cursor: pointer; }
+  .server.selected { border-color: var(--accent); background: rgba(124,92,255,.11); }
+  .server .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border2); display: grid; place-items: center; flex: 0 0 auto; }
+  .server.selected .radio { border-color: var(--accent); }
+  .server.selected .radio::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .pill { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); }
+  .pill.aes { color: var(--accent2); border-color: rgba(34,211,238,.35); }
+  .stars { color: var(--warn); font-weight: 700; font-size: 12px; }
+
+  /* Episodes picker */
+  .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; max-height: 280px; overflow: auto; margin-top: 10px; }
+  .ep-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--input-bg); font-size: 12.5px; cursor: pointer; }
+
+  /* Cards grid for Search & Library */
+  .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 13px; margin-top: 12px; }
+  .media-card { background: var(--input-bg); border: 1px solid var(--border); border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; }
+  .media-card .poster { width: 100%; height: 150px; object-fit: cover; background: rgba(255,255,255,.04); display: grid; place-items: center; font-size: 32px; color: var(--muted); }
+  .media-card .body { padding: 10px 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .media-card .title { font-weight: 700; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .media-card .meta { font-size: 11.5px; color: var(--muted); }
+  .media-card .actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; }
+  .mini-bar { height: 4px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; }
+  .mini-bar i { display: block; height: 100%; background: var(--accent2); }
+
+  /* Queue cards */
+  .q-list { display: grid; gap: 10px; margin-top: 10px; }
+  .q-card { border: 1px solid var(--border); background: var(--input-bg); border-radius: 13px; padding: 12px 14px; }
+  .q-card.running { border-color: rgba(124,92,255,.55); background: rgba(124,92,255,.06); }
+  .q-card.done { border-color: rgba(52,211,153,.35); }
+  .q-card.failed { border-color: rgba(248,113,113,.4); }
+  .q-card.paused { border-color: rgba(251,191,36,.35); }
+  .q-card.drag-over { outline: 2px dashed var(--accent2); }
+  .q-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .q-title { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .q-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .st-badge { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; font-weight: 700; border: 1px solid var(--border); }
+  .st-running { color: #c4b5fd; border-color: rgba(124,92,255,.45); background: rgba(124,92,255,.18); }
+  .st-queued { color: var(--muted); background: var(--card2); }
+  .st-paused { color: var(--warn); border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.12); }
+  .st-done { color: var(--ok); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.12); }
+  .st-failed { color: var(--err); border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.12); }
+  .st-cancelled { color: var(--muted); opacity: .7; }
+
+  .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid var(--border); margin-top: 7px; }
+  .bar > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), #4f8cff, var(--accent2)); transition: width .22s ease; }
+  .bar.convert > i { background: linear-gradient(90deg, #f59e0b, #fbbf24, #34d399); }
+  .bar.upload > i { background: linear-gradient(90deg, #06b6d4, #22d3ee, #34d399); }
+  .bar.indet > i { width: 35% !important; animation: indet 1.3s ease-in-out infinite; }
+  @keyframes indet { 0% { margin-right: -35%; } 100% { margin-right: 100%; } }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+  @media (max-width: 640px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 6px 9px; }
+  .stat-box .k { font-size: 10.5px; color: var(--muted); }
+  .stat-box .v { font-size: 12.5px; font-weight: 700; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+  .log { margin-top: 8px; background: #07090f; color: #b5bfd4; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; max-height: 150px; overflow: auto; font-size: 11.5px; font-family: Consolas, monospace; }
+  .log .ln.warn { color: var(--warn); }
+  .log .ln.err { color: var(--err); }
+  .log .ln.ok { color: var(--ok); }
+  .err-box { border: 1px solid rgba(248,113,113,.4); background: rgba(248,113,113,.09); color: var(--err); border-radius: 10px; padding: 9px 12px; margin-top: 8px; font-size: 12.5px; }
+
+  /* KPI cards */
+  .kpi { background: var(--input-bg); border: 1px solid var(--border); border-radius: 13px; padding: 14px; text-align: center; }
+  .kpi .num-big { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+
+  /* Modals */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: grid; place-items: center; z-index: 1000; padding: 16px; backdrop-filter: blur(5px); }
+  .modal { background: var(--bg); border: 1px solid var(--border2); border-radius: 18px; max-width: 880px; width: 100%; max-height: 92vh; overflow: auto; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  .modal video { width: 100%; max-height: 62vh; background: #000; border-radius: 12px; }
+  .qr-box { background: #fff; padding: 12px; border-radius: 14px; display: inline-block; margin: 10px auto; }
+
+  .toast-wrap { position: fixed; bottom: 16px; left: 16px; display: grid; gap: 7px; z-index: 1200; max-width: 340px; }
+  .toast { background: #141826; color: #eef1f7; border: 1px solid rgba(255,255,255,.18); border-radius: 11px; padding: 9px 13px; font-size: 12.5px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .toast.ok { border-color: rgba(52,211,153,.5); }
+  .toast.err { border-color: rgba(248,113,113,.5); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">🎬</div>
+      <div>
+        <h1>Deep Drama Media Hub <span class="ver-pill" id="verPill">v3.0</span></h1>
+        <p data-i18n="subtitle">مركز تنزيل وبحث ومشاهدة متكامل بدون إعلانات</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge" id="badgeFfmpeg">ffmpeg...</span>
+      <span class="badge hidden" id="badgeGpu">GPU</span>
+      <span class="badge" id="badgeDisk">💾 ...</span>
+      <span class="badge accent" id="badgeQueue">القائمة: 0</span>
+    </div>
+  </header>
+
+  <nav class="main-nav">
+    <button class="active" data-view="dl" data-i18n="navDl">⬇ التنزيل والقائمة</button>
+    <button data-view="search" data-i18n="navSearch">🔍 بحث ديب دراما</button>
+    <button data-view="library" data-i18n="navLib">🎬 مكتبتي والمشغل</button>
+    <button data-view="watch"><span data-i18n="navWatch">👁 المراقبة</span> <span id="navWatchBadge" class="ver-pill hidden" style="margin-inline-start:4px">0</span></button>
+    <button data-view="autopilot">🤖 الأتمتة (Workflow) <span id="apLiveDot" class="pill hidden" style="background:rgba(52,211,153,.2);color:var(--ok);margin-inline-start:4px">● شغال</span></button>
+    <button data-view="settings" data-i18n="navSettings">📊 الإحصائيات والإعدادات</button>
+  </nav>
+
+  <!-- ==================== VIEW 1: التنزيل والقائمة ==================== -->
+  <div id="view-dl">
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="num">1</span> <span data-i18n="step1">إضافة رابط / دفعة / مسلسل</span></h2>
+        <div class="tabs">
+          <button class="tab active" data-in="single" type="button">رابط واحد</button>
+          <button class="tab" data-in="batch" type="button">روابط متعددة (Batch)</button>
+          <button class="tab" data-in="series" type="button">سحب حلقات مسلسل</button>
+          <button class="tab" data-in="crawler" type="button">🧲 سحب لينكات الموقع</button>
+        </div>
+      </div>
+
+      <div id="pane-single">
+        <div class="url-row">
+          <input type="text" id="urlInput" placeholder="https://www.deep-drama.net/..." autocomplete="off" spellcheck="false" />
+          <button class="btn-ghost" id="btnPaste" type="button">📋 لصق</button>
+          <button class="btn-primary" id="btnResolve" type="button">جلب السيرفرات</button>
+        </div>
+        <div class="hint">يدعم صفحات ديب دراما، روابط Vidara / VOE / Embed، أو <span dir="ltr">m3u8 / mp4</span> مباشرة. يمكنك أيضاً سحب ملف <code>.txt</code> وإفلاته في أي مكان!</div>
+        <div id="resolveError" class="err-box hidden"></div>
+        <div id="alreadyPulledNote" class="hint hidden" style="color:var(--warn);padding:7px 11px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.08);border-radius:9px"></div>
+      </div>
+
+      <div id="pane-batch" class="hidden">
+        <textarea id="batchInput" placeholder="ضع كل رابط في سطر منفصل...&#10;https://www.deep-drama.net/ep1/&#10;https://www.deep-drama.net/ep2/"></textarea>
+        <div class="panel-head" style="margin:8px 0 0">
+          <span class="hint" style="margin:0" id="batchCount">0 رابط جاهز</span>
+          <button class="btn-primary" id="btnAddBatch" type="button">➕ إضافة الكل للقائمة</button>
+        </div>
+      </div>
+
+      <div id="pane-series" class="hidden">
+        <div class="url-row">
+          <input type="text" id="seriesUrlInput" placeholder="رابط صفحة المسلسل في ديب دراما..." autocomplete="off" />
+          <button class="btn-primary" id="btnScrapeSeries" type="button">🔎 استخراج الحلقات</button>
+        </div>
+        <div id="seriesResult" class="hidden" style="margin-top:12px">
+          <div class="panel-head" style="margin-bottom:6px">
+            <strong id="seriesTitle"></strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn-ghost btn-sm" id="btnEpAll" type="button">تحديد الكل</button>
+              <button class="btn-ghost btn-sm" id="btnEpNone" type="button">إلغاء التحديد</button>
+              <button class="btn-ok btn-sm" id="btnWatchThisSeries" type="button">👁 أضف للمراقبة</button>
+              <button class="btn-primary btn-sm" id="btnQueueSelectedEps" type="button">➕ تنزيل المحدد</button>
+            </div>
+          </div>
+          <div class="ep-grid" id="epGrid"></div>
+        </div>
+      </div>
+
+      <div id="pane-crawler" class="hidden">
+        <div class="grid-3">
+          <div>
+            <label class="field" for="crCategory">التصنيف المطلوب سحبه</label>
+            <select id="crCategory">
+              <option value="all">الكل (مسلسلات وأفلام)</option>
+              <option value="series">المسلسلات فقط</option>
+              <option value="movies">الأفلام فقط</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="crLimit">عدد الروابط</label>
+            <select id="crLimit">
+              <option value="50">50 رابط</option>
+              <option value="100" selected>100 رابط</option>
+              <option value="200">200 رابط</option>
+              <option value="500">500 رابط</option>
+              <option value="1000">1000 رابط</option>
+              <option value="0">الكل (بدون حد)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="crSearch">فلتر بحث اختياري</label>
+            <input type="text" id="crSearch" placeholder="اتركه فارغاً لكل الأعمال" />
+          </div>
+        </div>
+
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="crAutoSendBatch" checked /> إرسال الجديد تلقائياً إلى «روابط متعددة (Batch)» بعد السحب</label>
+          <label class="check"><input type="checkbox" id="crOnlyNew" checked /> تجاهل اللي اتسحب قبل كده عند الإرسال</label>
+          <label class="check"><input type="checkbox" id="crStopOnSeen" /> توقف تلقائي عند الوصول لأول صفحة مسحوبة سابقاً</label>
+          <label class="check"><input type="checkbox" id="crSaveBatchTxt" checked /> حفظ ملف <code>.txt</code> مستقل للدفعة الجديدة</label>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn-primary" id="btnStartCrawl" type="button">🧲 بدء سحب اللينكات</button>
+          <button class="btn-danger hidden" id="btnStopCrawl" type="button">⏹ إيقاف السحب</button>
+          <button class="btn-ghost btn-sm" id="btnOpenPulledTxt" type="button">📂 فتح pulled-links.txt</button>
+          <button class="btn-ghost btn-sm" id="btnClearPulled" type="button">🗑 تصفير سجل المسحوب</button>
+        </div>
+
+        <div id="crProgressWrap" class="hidden" style="margin-top:10px">
+          <div id="crStatusText" class="hint" style="margin:0 0 5px">جاري السحب...</div>
+          <div class="bar indet"><i id="crProgFill" style="width:35%"></i></div>
+        </div>
+
+        <div id="crResultWrap" class="hidden" style="margin-top:12px">
+          <div class="panel-head" style="margin-bottom:8px">
+            <div id="crSummary" style="font-size:13px;font-weight:700"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn-ok btn-sm" id="btnSendNewBatch" type="button">📤 إرسال الجديد لـ «روابط متعددة»</button>
+              <button class="btn-ghost btn-sm" id="btnSendAllBatch" type="button">📤 إرسال الكل</button>
+              <button class="btn-primary btn-sm" id="btnQueueNewCrawl" type="button">⬇ إضافة الجديد لقائمة التنزيل</button>
+              <button class="btn-ghost btn-sm hidden" id="btnOpenBatchTxt" type="button">📄 ملف الدفعة (.txt)</button>
+            </div>
+          </div>
+          <div id="crList" style="max-height:280px;overflow:auto;display:grid;gap:6px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="serversPanel">
+      <div class="panel-head">
+        <h2><span class="num">2</span> اختر السيرفر <span id="pageTitle" style="font-weight:500;color:var(--muted);font-size:12.5px"></span></h2>
+      </div>
+      <div class="server-list" id="serverList"></div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="num">3</span> إعدادات التنزيل</h2>
+      <div class="grid-2" style="margin-top:10px">
+        <div>
+          <label class="field" for="outDir">مجلد الحفظ</label>
+          <div class="input-btn">
+            <input type="text" id="outDir" dir="ltr" style="text-align:left" />
+            <button class="btn-ghost" id="btnBrowse" type="button">📁 تصفح</button>
+          </div>
+        </div>
+        <div>
+          <label class="field" for="customName">اسم مخصص (اختياري لرابط واحد)</label>
+          <input type="text" id="customName" placeholder="يُترك فارغاً لاستخدام عنوان العمل" />
+        </div>
+      </div>
+      <div class="grid-4" style="margin-top:10px">
+        <div>
+          <label class="field" for="qualitySelect">الجودة</label>
+          <select id="qualitySelect">
+            <option value="best">أعلى جودة (★)</option>
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+            <option value="lowest">أقل جودة</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="format">الصيغة</label>
+          <select id="format">
+            <option value="auto">تلقائي (MP4 إن أمكن)</option>
+            <option value="mp4">MP4 فيديو</option>
+            <option value="ts">TS فقط (سريع)</option>
+            <option value="mp3">MP3 صوت فقط</option>
+            <option value="m4a">M4A صوت فقط</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="videoPreset">الضغط الذكي</label>
+          <select id="videoPreset">
+            <option value="original">الأصلي (بدون إعادة ترميز)</option>
+            <option value="h265">H.265 / HEVC (نصف الحجم)</option>
+            <option value="mobile720">موبايل 720p مضغوط</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="subMode">وضع الترجمة</label>
+          <select id="subMode">
+            <option value="soft">مدمجة (Soft Sub)</option>
+            <option value="hard">محروقة (Hard Sub)</option>
+            <option value="external">ملف خارجي (SRT/VTT)</option>
+            <option value="none">بدون ترجمة</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="adv">
+        <summary>⚙️ إعدادات متقدمة (قص مشهد · حد السرعة · تخصيص الترجمة · إرفاق ملف ترجمة · GPU · جدولة)</summary>
+        <div class="grid-4">
+          <div>
+            <label class="field" for="clipStart">قص من (MM:SS)</label>
+            <input type="text" id="clipStart" placeholder="مثال: 02:30" dir="ltr" />
+          </div>
+          <div>
+            <label class="field" for="clipEnd">قص إلى (MM:SS)</label>
+            <input type="text" id="clipEnd" placeholder="مثال: 05:00" dir="ltr" />
+          </div>
+          <div>
+            <label class="field" for="concurrency">اتصالات لكل حلقة</label>
+            <select id="concurrency"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16" selected>16 (الافتراضي)</option><option value="24">24</option><option value="32">32</option></select>
+          </div>
+          <div>
+            <label class="field" for="maxSpeedKBps">حد السرعة (KB/s — 0=مفتوح)</label>
+            <input type="number" id="maxSpeedKBps" min="0" value="0" />
+          </div>
+        </div>
+        <div class="grid-4" style="margin-top:10px">
+          <div>
+            <label class="field" for="subOffsetSec">توقيت الترجمة (± ثانية)</label>
+            <input type="number" id="subOffsetSec" step="0.1" value="0" />
+          </div>
+          <div>
+            <label class="field" for="subFontSize">حجم خط Hard Sub</label>
+            <input type="number" id="subFontSize" min="12" max="44" value="22" />
+          </div>
+          <div>
+            <label class="field" for="subColor">لون خط Hard Sub</label>
+            <input type="text" id="subColor" value="#FFFFFF" dir="ltr" />
+          </div>
+          <div>
+            <label class="field" for="customSubFile">إرفاق ترجمة من جهازك (.srt/.vtt)</label>
+            <input type="file" id="customSubFile" accept=".srt,.vtt" style="font-size:11px;padding:6px" />
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:10px">
+          <div>
+            <label class="field" for="nameTemplate">قالب التسمية (اختياري)</label>
+            <input type="text" id="nameTemplate" placeholder="{title}/E{ep} - {quality}" dir="ltr" />
+          </div>
+          <div>
+            <label class="field" for="scheduleAt">جدولة بدء القائمة</label>
+            <input type="datetime-local" id="scheduleAt" />
+          </div>
+          <div>
+            <label class="field" for="postQueueAction">بعد انتهاء القائمة</label>
+            <select id="postQueueAction">
+              <option value="none">لا شيء</option>
+              <option value="sleep">وضع السكون (Sleep)</option>
+              <option value="shutdown">إيقاف تشغيل الجهاز</option>
+            </select>
+          </div>
+        </div>
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="cleanSubs" checked /> تنظيف الترجمة العربية (إزالة الإعلانات + إصلاح RTL)</label>
+          <label class="check"><input type="checkbox" id="clipboardWatch" /> مراقب الحافظة (التقاط الروابط المنسوخة تلقائياً)</label>
+        </div>
+      </details>
+
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="autoFailover" checked /> انتقال تلقائي للسيرفر التالي (و yt-dlp عند الفشل)</label>
+        <label class="check"><input type="checkbox" id="vidaraAutoUpload" /> ☁️ رفع تلقائي على Vidara فور انتهاء التنزيل</label>
+        <label class="check"><input type="checkbox" id="aflamAutoPublish" /> 🚀 نشر تلقائي على aflam.fun بعد الرفع على Vidara</label>
+        <label class="check"><input type="checkbox" id="aflamDeleteAfterPublish" /> 🧹 حذف المحلي بعد الرفع والنشر</label>
+        <label class="check"><input type="checkbox" id="fresh" /> إعادة التنزيل من الصفر</label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px" id="singleActions">
+        <button class="btn-primary btn-big" id="btnDownloadNow" disabled>⬇ تنزيل الآن</button>
+        <button class="btn-ghost btn-big" id="btnAddQueue" disabled>➕ إضافة للقائمة</button>
+        <span id="selSummary" style="font-size:12px;color:var(--muted)">اجلب السيرفرات أو أضف من التبويبات الأخرى</span>
+      </div>
+    </section>
+
+    <section class="panel" id="queuePanel">
+      <div class="panel-head">
+        <div>
+          <h2><span class="num">4</span> قائمة الانتظار والتقدم المباشر</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="qStats"></div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn-warn btn-sm hidden" id="btnPauseQueue" type="button">⏸ إيقاف القائمة</button>
+          <button class="btn-ok btn-sm hidden" id="btnResumeQueue" type="button">▶ استئناف القائمة</button>
+          <button class="btn-ghost btn-sm hidden" id="btnClearFinished" type="button">🧹 مسح المكتملة</button>
+        </div>
+      </div>
+      <div id="queueList"></div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 2: بحث ديب دراما ==================== -->
+  <div id="view-search" class="hidden">
+    <section class="panel">
+      <h2>🔍 البحث داخل ديب دراما (بدون إعلانات)</h2>
+      <div class="url-row" style="margin-top:12px">
+        <input type="text" id="searchQuery" placeholder="اكتب اسم المسلسل أو الفيلم..." />
+        <button class="btn-primary" id="btnSearch" type="button">بحث</button>
+      </div>
+      <div id="searchStatus" class="hint"></div>
+      <div class="media-grid" id="searchGrid"></div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 3: مكتبتي والمشغل ==================== -->
+  <div id="view-library" class="hidden">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🎬 مكتبتي المحلية</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-ok btn-sm" id="btnLanShare" type="button">📡 بث للموبايل / الشاشة (QR)</button>
+          <button class="btn-ghost btn-sm" id="btnRefreshLib" type="button">↻ تحديث</button>
+        </div>
+      </div>
+      <div id="libFolders" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <div class="media-grid" id="libGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>🧹 أداة تنظيف وتعديل توقيت الترجمة (ملف محلي)</h2>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label class="field">مسار ملف الترجمة (.srt / .vtt)</label>
+          <input type="text" id="subToolPath" dir="ltr" placeholder="C:\...\episode.ar.srt" />
+        </div>
+        <div>
+          <label class="field">الإزاحة بالميلي ثانية (+ تأخير / - تقديم)</label>
+          <input type="number" id="subToolOffset" value="0" step="100" />
+        </div>
+        <div style="display:flex;align-items:end;gap:8px">
+          <button class="btn-primary" id="btnProcessSub" type="button" style="width:100%">✨ تنظيف وضبط وحفظ نسخة جديدة</button>
+        </div>
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="subToolClean" checked /> إزالة سطور إعلانات المواقع</label>
+        <label class="check"><input type="checkbox" id="subToolRtl" checked /> إصلاح اتجاه العربية (RTL)</label>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 4: قائمة المراقبة ==================== -->
+  <div id="view-watch" class="hidden">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🌐 مراقبة موقع ديب دراما نفسه (أحدث الإضافات تلقائياً)</h2>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn-primary btn-sm" id="btnCheckSiteNow" type="button">🔄 فحص الموقع الآن</button>
+          <button class="btn-ghost btn-sm" id="btnMarkSiteRead" type="button">✓ تعليم كمقروء</button>
+        </div>
+      </div>
+
+      <div class="check-row" style="margin-top:0">
+        <label class="check"><input type="checkbox" id="smEnabled" /> تفعيل مراقبة الموقع تلقائياً في الخلفية</label>
+        <label class="check"><input type="checkbox" id="smAutoDl" /> تنزيل أي عمل جديد تلقائياً فور نزوله</label>
+      </div>
+
+      <div class="grid-4" style="margin-top:10px">
+        <div>
+          <label class="field" for="smInterval">فحص الموقع كل</label>
+          <select id="smInterval">
+            <option value="1">دقيقة واحدة</option>
+            <option value="5">5 دقائق</option>
+            <option value="10" selected>10 دقائق</option>
+            <option value="15">15 دقيقة</option>
+            <option value="30">30 دقيقة</option>
+            <option value="60">ساعة</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="smQuality">الجودة (للتنزيل التلقائي)</label>
+          <select id="smQuality">
+            <option value="best">أعلى جودة (★)</option>
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+            <option value="480p">480p</option>
+            <option value="lowest">أقل جودة</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="smSubMode">الترجمة (للتنزيل التلقائي)</label>
+          <select id="smSubMode">
+            <option value="soft">مدمجة (Soft Sub)</option>
+            <option value="hard">محروقة (Hard Sub)</option>
+            <option value="external">ملف خارجي</option>
+            <option value="none">بدون ترجمة</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:end">
+          <button class="btn-ok" id="btnSaveSiteMonitor" type="button" style="width:100%">💾 حفظ إعدادات المراقبة</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:10px">
+        <div>
+          <label class="field" for="smFilter">كلمات مطلوبة (اختياري — مفصولة بفاصلة)</label>
+          <input type="text" id="smFilter" placeholder="مثال: رومانسي, انتقام, ملكة" />
+        </div>
+        <div>
+          <label class="field" for="smExclude">كلمات مستبعدة (اختياري — مفصولة بفاصلة)</label>
+          <input type="text" id="smExclude" placeholder="مثال: إعلان, تريلر" />
+        </div>
+      </div>
+
+      <div id="smStatus" class="hint" style="margin-top:10px">اضغط «فحص الموقع الآن» لجلب أحدث أعمال ديب دراما فوراً.</div>
+      <div class="media-grid" id="siteReleasesGrid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>👁 مراقبة مسلسلات محددة (حلقات جديدة)</h2>
+        <button class="btn-ghost btn-sm" id="btnCheckWatchNow" type="button">↻ فحص الكل الآن</button>
+      </div>
+      <div class="url-row" style="margin-bottom:12px">
+        <input type="text" id="watchUrlInput" placeholder="رابط صفحة المسلسل..." dir="ltr" />
+        <button class="btn-primary" id="btnAddWatch" type="button">➕ إضافة للمراقبة</button>
+      </div>
+      <div id="watchList" class="q-list"></div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 5: الأتمتة الكاملة (Workflow) ==================== -->
+  <div id="view-autopilot" class="hidden">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🤖 جاهزية دورة الأتمتة الكاملة (سحب ← تنزيل ← Vidara ← aflam.fun ← تحقق ← حذف)</h2>
+        <button class="btn-ok btn-sm" id="btnApCheck" type="button">🔍 فحص جاهزية كل السيرفرات</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <span class="badge" id="apStatSite">deep-drama.net: لم يُفحص</span>
+        <span class="badge" id="apStatVidara">Vidara API: لم يُفحص</span>
+        <span class="badge" id="apStatAflam">aflam.fun: لم يُفحص</span>
+        <span class="badge" id="apStatFfmpeg">ffmpeg: لم يُفحص</span>
+      </div>
+      <div id="apCheckMsg" class="hint" style="margin-top:8px">اضغط «فحص جاهزية كل السيرفرات» قبل التشغيل للتأكد إن كل المفاتيح والسيرفرات جاهزة 100%.</div>
+    </section>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <section class="panel" style="margin-bottom:0">
+        <h2>📦 1) أتمتة أرشيف الموقع بالكامل (Backfill)</h2>
+        <p class="hint">يسحب كل أعمال الموقع (أو التصنيف المختار) ← ينزّل حلقة بحلقة ← يرفع على Vidara ← ينشر على <code>aflam.fun</code> ← يتأكد من وجودها ← يمسح المجلد المحلي تلقائياً.</p>
+        <div class="grid-2" style="margin-top:10px">
+          <div>
+            <label class="field" for="apArchCat">التصنيف</label>
+            <select id="apArchCat">
+              <option value="all">كل الموقع (مسلسلات وأفلام)</option>
+              <option value="مسلسل">مسلسلات</option>
+              <option value="فيلم">أفلام</option>
+              <option value="مسلسل مدبلج">مسلسلات مدبلجة</option>
+              <option value="مسلسل مترجم">مسلسلات مترجمة</option>
+              <option value="صيني">صيني</option>
+              <option value="مسلسل أكشن">أكشن</option>
+              <option value="مسلسل رومانسي">رومانسي</option>
+              <option value="مسلسل دراما">دراما</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="apArchLimit">عدد الأعمال</label>
+            <select id="apArchLimit">
+              <option value="0">كل الموقع (بدون حد)</option>
+              <option value="10">10 أعمال (اختبار سريع)</option>
+              <option value="25">25 عمل</option>
+              <option value="50">50 عمل</option>
+              <option value="100">100 عمل</option>
+              <option value="500">500 عمل</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="apArchQuality">الجودة</label>
+            <select id="apArchQuality">
+              <option value="best">أعلى جودة (★)</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+              <option value="lowest">أقل جودة</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="apArchSubMode">الترجمة</label>
+            <select id="apArchSubMode">
+              <option value="soft">مدمجة (Soft Sub)</option>
+              <option value="external">خارجية (.srt)</option>
+              <option value="none">بدون ترجمة</option>
+            </select>
+          </div>
+        </div>
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="apArchSkip" checked /> تخطي الأعمال المنشورة سابقاً</label>
+          <label class="check"><input type="checkbox" id="apArchDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر على aflam.fun</label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn-primary" id="btnApArchStart" type="button">▶ بدء أتمتة الأرشيف</button>
+          <button class="btn-warn btn-sm hidden" id="btnApArchPause" type="button">⏸ إيقاف مؤقت</button>
+          <button class="btn-danger btn-sm hidden" id="btnApArchStop" type="button">⏹ إيقاف</button>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-bottom:0">
+        <h2>♾️ 2) التشغيل الدائم 24/7 للسيرفر (Live Watcher)</h2>
+        <p class="hint">يراقب موقع <code>deep-drama.net</code> باستمرار — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← رفعها على Vidara ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً للأبد.</p>
+        <div class="grid-3" style="margin-top:10px">
+          <div>
+            <label class="field" for="apWatchInterval">الفحص كل (دقيقة)</label>
+            <input type="number" id="apWatchInterval" min="1" max="180" value="10" />
+          </div>
+          <div>
+            <label class="field" for="apWatchFilter">كلمات مطلوبة (اختياري)</label>
+            <input type="text" id="apWatchFilter" placeholder="رومانسي, صيني" />
+          </div>
+          <div>
+            <label class="field" for="apWatchExclude">كلمات مستبعدة (اختياري)</label>
+            <input type="text" id="apWatchExclude" placeholder="إعلان, تريلر" />
+          </div>
+        </div>
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="apWatchDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر على aflam.fun</label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn-ok" id="btnApWatchStart" type="button">▶ تشغيل دائم 24/7</button>
+          <button class="btn-danger btn-sm hidden" id="btnApWatchStop" type="button">⏹ إيقاف التشغيل الدائم</button>
+          <button class="btn-ghost btn-sm" id="btnApWatchNow" type="button">↻ فحص ونشر الجديد الآن</button>
+        </div>
+        <div id="apWatchMeta" class="hint" style="margin-top:8px">الحالة: متوقف</div>
+        <div style="margin-top:10px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.02)">
+          <div class="hint" style="margin:0 0 6px">أمر التشغيل الدائم على السيرفر (VPS / Linux / Windows بدون واجهة):</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <code style="font-size:11.5px;direction:ltr">node dd-download.mjs --autopilot-watch</code>
+            <button class="btn-ghost btn-sm" id="btnCopyCliWatch" type="button">📋 نسخ</button>
+            <code style="font-size:11.5px;direction:ltr">node dd-download.mjs --autopilot-all</code>
+            <button class="btn-ghost btn-sm" id="btnCopyCliAll" type="button">📋 نسخ</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>📈 التقدم المباشر وسجل التنفيذ</h2>
+        <button class="btn-ghost btn-sm" id="btnApResetProcessed" type="button">🗑 تصفير سجل المنشور</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px">
+        <div class="kpi"><div class="num-big" id="apKpiDone">0</div><div class="lbl">أعمال مكتملة</div></div>
+        <div class="kpi"><div class="num-big" id="apKpiEps">0</div><div class="lbl">حلقات منشورة</div></div>
+        <div class="kpi"><div class="num-big" id="apKpiSkip">0</div><div class="lbl">متخطّى (موجود)</div></div>
+        <div class="kpi"><div class="num-big" id="apKpiFail">0</div><div class="lbl">فشل</div></div>
+        <div class="kpi"><div class="num-big" id="apKpiFreed">0 B</div><div class="lbl">مساحة محرّرة</div></div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <div class="panel-head" style="margin-bottom:4px">
+          <span class="hint" style="margin:0" id="apOverallText">التقدم الإجمالي: في انتظار التشغيل</span>
+          <strong id="apOverallPct" style="font-size:12.5px">0%</strong>
+        </div>
+        <div class="bar"><div id="apOverallFill" style="width:0%"></div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px">
+        <span class="badge" id="apStep1" style="justify-content:center;font-size:11px">1. سحب</span>
+        <span class="badge" id="apStep2" style="justify-content:center;font-size:11px">2. تنزيل</span>
+        <span class="badge" id="apStep3" style="justify-content:center;font-size:11px">3. Vidara</span>
+        <span class="badge" id="apStep4" style="justify-content:center;font-size:11px">4. نشر</span>
+        <span class="badge" id="apStep5" style="justify-content:center;font-size:11px">5. تحقق</span>
+        <span class="badge" id="apStep6" style="justify-content:center;font-size:11px">6. حذف</span>
+      </div>
+
+      <div style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.02)">
+        <div class="panel-head" style="margin-bottom:4px">
+          <strong id="apCurTitle" style="font-size:13px">لا يوجد عمل قيد المعالجة حالياً</strong>
+          <span class="hint" style="margin:0" id="apCurStage">—</span>
+        </div>
+        <div class="bar"><div id="apCurFill" style="width:0%"></div></div>
+        <div class="hint" id="apCurMeta" style="margin:6px 0 0">—</div>
+      </div>
+
+      <div class="log" id="apLogs" style="max-height:240px"></div>
+    </section>
+  </div>
+
+  <!-- ==================== VIEW 6: الإحصائيات والإعدادات ==================== -->
+  <div id="view-settings" class="hidden">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>📊 إحصائيات الاستخدام</h2>
+        <button class="btn-ghost btn-sm" id="btnResetStats" type="button">تصفير</button>
+      </div>
+      <div class="grid-3">
+        <div class="kpi"><div class="num-big" id="stTotalGb">0 GB</div><div class="lbl">إجمالي الحجم المنزّل</div></div>
+        <div class="kpi"><div class="num-big" id="stTotalFiles">0</div><div class="lbl">عدد الملفات المكتملة</div></div>
+        <div class="kpi"><div class="num-big" id="stTotalHrs">0 س</div><div class="lbl">إجمالي ساعات الفيديو</div></div>
+      </div>
+      <div id="serverStats" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🗄️ قاعدة البيانات المحلية (<code>database.json</code>)</h2>
+        <button class="btn-ghost btn-sm" id="btnRefreshDbInfo" type="button">↻ تحديث</button>
+      </div>
+      <p class="hint">يتم حفظ جميع الإعدادات، قائمة الانتظار، الروابط المسحوبة، المرفوع على Vidara، المنشور على aflam.fun، والإحصائيات تلقائياً في ملف JSON محلي واحد على جهازك مع نسخة احتياطية تلقائية (<code>.bak</code>).</p>
+      <div id="dbMetaSummary" class="hint" style="margin-top:8px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.02)">جاري قراءة بيانات القاعدة...</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn-ghost btn-sm" id="btnOpenDbFile" type="button">📂 فتح database.json</button>
+        <button class="btn-ok btn-sm" id="btnExportDb" type="button">⬇ تصدير نسخة احتياطية (Backup)</button>
+        <button class="btn-primary btn-sm" id="btnImportDb" type="button">⬆ استيراد نسخة احتياطية (Restore)</button>
+        <input type="file" id="dbImportFile" accept=".json,application/json" class="hidden" />
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>☁️ الرفع التلقائي على Vidara (vidaraa.cc)</h2>
+      <p class="hint" style="margin-top:4px">افتح <a href="https://vidaraa.cc" target="_blank" style="color:var(--accent2)">vidaraa.cc</a> → سجّل دخول → Account / API → انسخ مفتاح <code>API Key</code> والصقه هنا:</p>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label class="field" for="setVidaraKey">Vidara API Key</label>
+          <input type="password" id="setVidaraKey" placeholder="ضع مفتاح API الخاص بحسابك على Vidara..." dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setVidaraApiBase">رابط API Base (اختياري)</label>
+          <input type="text" id="setVidaraApiBase" value="https://api.vidara.so/v1" placeholder="https://api.vidara.so/v1" dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setVidaraFolder">المجلد المستهدف على Vidara</label>
+          <select id="setVidaraFolder">
+            <option value="">المجلد الرئيسي (Root)</option>
+            <option value="auto">تلقائي (مجلد مستقل باسم كل مسلسل)</option>
+          </select>
+        </div>
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="setVidaraAutoUpload" /> ☁️ تفعيل الرفع التلقائي على Vidara فور انتهاء التنزيل</label>
+        <label class="check"><input type="checkbox" id="setVidaraDeleteLocal" /> حذف النسخة المحلية من جهازي بعد نجاح الرفع لتوفير المساحة</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn-ok btn-sm" id="btnTestVidara" type="button">🔌 اختبار الاتصال وجلب المجلدات</button>
+        <button class="btn-ghost btn-sm" id="btnOpenVidaraTxt" type="button">📂 فتح vidara-uploads.txt</button>
+      </div>
+      <div id="vidaraStatus" class="hint" style="margin-top:8px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>🚀 النشر التلقائي على aflam.fun (deep-drama-clone)</h2>
+      <p class="hint" style="margin-top:4px">يرسل المسلسل بنفس <strong>التصنيفات والبوستر والقصة</strong> تلقائياً بعد رفعه على Vidara إلى نقطة <code>POST /api/ingest</code> في موقعك — انسخ قيمة <code>INGEST_API_KEY</code> من إعدادات Vercel:</p>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label class="field" for="setAflamUrl">رابط الموقع</label>
+          <input type="text" id="setAflamUrl" value="https://aflam.fun" placeholder="https://aflam.fun" dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setAflamKey">INGEST_API_KEY (x-ingest-key)</label>
+          <input type="password" id="setAflamKey" placeholder="الصق INGEST_API_KEY من Vercel..." dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setAflamStatus">حالة النشر</label>
+          <select id="setAflamStatus">
+            <option value="published">نشر مباشر (Published)</option>
+            <option value="draft">مسودة للمراجعة (Draft)</option>
+          </select>
+        </div>
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="setAflamAutoPublish" /> 🚀 تفعيل النشر التلقائي على aflam.fun بعد الرفع على Vidara (Auto Publish)</label>
+        <label class="check"><input type="checkbox" id="setAflamDeleteLocal" /> 🧹 حذف النسخة المحلية من جهازي تلقائياً بعد نجاح الرفع والنشر على aflam.fun (يبقى الفيديو على Vidara)</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn-ok btn-sm" id="btnTestAflam" type="button">🔌 اختبار الاتصال بالمفتاح</button>
+        <button class="btn-ghost btn-sm" id="btnOpenAflamTxt" type="button">📂 فتح aflam-published.txt</button>
+      </div>
+      <div id="aflamStatusText" class="hint" style="margin-top:8px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>🛠️ الأدوات وتثبيتها تلقائياً</h2>
+      <div class="grid-2" style="margin-top:10px">
+        <div class="q-card">
+          <strong>ffmpeg + ffprobe</strong>
+          <div id="toolFfmpegState" class="hint">جاري الفحص...</div>
+          <button class="btn-primary btn-sm" id="btnInstallFfmpeg" type="button" style="margin-top:8px">⬇ تثبيت / تحديث تلقائي</button>
+        </div>
+        <div class="q-card">
+          <strong>yt-dlp (حل احتياطي للمشغلات المعقدة)</strong>
+          <div id="toolYtdlpState" class="hint">جاري الفحص...</div>
+          <button class="btn-primary btn-sm" id="btnInstallYtdlp" type="button" style="margin-top:8px">⬇ تثبيت / تحديث تلقائي</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>⚙️ إعدادات النظام والـ UI والإشعارات</h2>
+      <div class="grid-4" style="margin-top:10px">
+        <div>
+          <label class="field">التنزيلات المتوازية (1–3)</label>
+          <select id="setMaxConc"><option value="1">1 حلقة</option><option value="2">2 حلقة معاً</option><option value="3">3 حلقات معاً</option></select>
+        </div>
+        <div>
+          <label class="field">تسريع كارت الشاشة (GPU)</label>
+          <select id="setHwAccel"><option value="auto">تلقائي (الأسرع)</option><option value="cpu">المعالج فقط (CPU)</option><option value="nvenc">NVIDIA NVENC</option><option value="qsv">Intel QSV</option><option value="amf">AMD AMF</option></select>
+        </div>
+        <div>
+          <label class="field">الثيم (Theme)</label>
+          <select id="setTheme"><option value="dark">داكن (Dark)</option><option value="amoled">أسود AMOLED</option><option value="light">فاتح (Light)</option></select>
+        </div>
+        <div>
+          <label class="field">اللغة</label>
+          <select id="setLang"><option value="ar">العربية</option><option value="en">English</option></select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <div>
+          <label class="field">Telegram Bot Token (اختياري)</label>
+          <input type="password" id="setTgToken" placeholder="123456:ABC-..." dir="ltr" />
+        </div>
+        <div>
+          <label class="field">Telegram Chat ID (اختياري)</label>
+          <input type="text" id="setTgChat" placeholder="987654321" dir="ltr" />
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label class="field">دومينات ديب دراما الإضافية (مفصولة بفاصلة)</label>
+        <input type="text" id="setDomains" placeholder="deep-drama.org, deep-drama.co" dir="ltr" />
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="setDesktopNotify" checked /> إشعار سطح المكتب عند انتهاء التنزيل</label>
+        <label class="check"><input type="checkbox" id="setSoundNotify" checked /> صوت تنبيه خفيف عند الانتهاء</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn-primary" id="btnSaveSettings" type="button">💾 حفظ الإعدادات</button>
+        <button class="btn-ghost" id="btnTestTg" type="button">📨 اختبار Telegram</button>
+        <button class="btn-danger" id="btnCancelShutdown" type="button">⏹ إلغاء إيقاف التشغيل المجدول</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🔖 إضافة المتصفح السريعة (Bookmarklet)</h2>
+      <p class="hint">اسحب الزر التالي إلى شريط المفضلة في Chrome أو Edge. وأنت فاتح أي صفحة على ديب دراما، اضغط عليه لإرسالها فوراً لقائمة التنزيل:</p>
+      <a id="bookmarkletLink" class="btn-primary btn-sm" style="display:inline-flex;text-decoration:none;margin-top:6px" href="#">⬇ أرسل لديب دراما Hub</a>
+    </section>
+  </div>
+</div>
+
+<!-- Video Player Modal -->
+<div id="playerModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="panel-head">
+      <strong id="playerTitle">مشغل الفيديو</strong>
+      <button class="btn-ghost btn-sm" id="btnClosePlayer" type="button">✖ إغلاق</button>
+    </div>
+    <video id="videoEl" controls autoplay playsinline></video>
+  </div>
+</div>
+
+<!-- LAN Share QR Modal -->
+<div id="lanModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:440px;text-align:center">
+    <div class="panel-head">
+      <strong>📡 بث للموبايل / الشاشة الذكية</strong>
+      <button class="btn-ghost btn-sm" id="btnCloseLan" type="button">✖</button>
+    </div>
+    <div class="field" style="text-align:right">رمز PIN اختياري (اتركه فارغاً لفتح مباشر على نفس الـ Wi-Fi)</div>
+    <div class="input-btn" style="margin-bottom:10px">
+      <input type="text" id="lanPinInput" placeholder="مثال: 1234" dir="ltr" />
+      <button class="btn-ok btn-sm" id="btnLanStart" type="button">تشغيل البث</button>
+      <button class="btn-danger btn-sm hidden" id="btnLanStop" type="button">إيقاف</button>
+    </div>
+    <div id="lanQrArea" class="hidden">
+      <div class="qr-box" id="lanQrSvg"></div>
+      <div style="direction:ltr;font-family:monospace;font-size:13px;word-break:break-all" id="lanUrlText"></div>
+      <p class="hint">امسح الكود بكاميرا الموبايل أو افتح الرابط على الشاشة الذكية (على نفس شبكة Wi-Fi).</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtBytes = (n) => {
+    if (!Number.isFinite(n) || n < 0) return '—';
+    if (n === 0) return '0 B';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 ** 2) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 ** 3) return (n / 1024 ** 2).toFixed(1) + ' MB';
+    return (n / 1024 ** 3).toFixed(2) + ' GB';
+  };
+  const fmtDur = (sec) => {
+    if (!sec || !isFinite(sec) || sec < 0) return '—';
+    sec = Math.round(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+  };
+
+  const I18N = {
+    ar: { subtitle: 'مركز تنزيل وبحث ومشاهدة متكامل بدون إعلانات', navDl: '⬇ التنزيل والقائمة', navSearch: '🔍 بحث ديب دراما', navLib: '🎬 مكتبتي والمشغل', navWatch: '👁 المراقبة', navSettings: '📊 الإحصائيات والإعدادات', step1: 'إضافة رابط / دفعة / مسلسل' },
+    en: { subtitle: 'Ad-free All-in-One Downloader & Media Hub', navDl: '⬇ Download & Queue', navSearch: '🔍 Search', navLib: '🎬 Library & Player', navWatch: '👁 Watchlist', navSettings: '📊 Stats & Settings', step1: 'Add URL / Batch / Series' },
+  };
+  function applyLang(lang) {
+    const isEn = lang === 'en';
+    document.documentElement.lang = isEn ? 'en' : 'ar';
+    document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+    const dict = I18N[isEn ? 'en' : 'ar'];
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.dataset.i18n;
+      if (dict[k]) el.textContent = dict[k];
+    });
+  }
+
+  const state = {
+    cfg: null,
+    inputUrl: '',
+    pageTitle: '',
+    pagePoster: '',
+    candidates: [],
+    selectedId: null,
+    manualSelect: false,
+    queuePaused: false,
+    items: [],
+    expandedLogs: new Set(),
+    uploadedSubPath: '',
+    scrapedSeries: null,
+    dragSrcIdx: null,
+    lastClipboard: '',
+    clipTimer: null,
+    activeVideoPath: '',
+    progressSaveTimer: null,
+  };
+
+  const statusLabel = { running: 'جاري التنزيل', queued: 'منتظر', paused: 'متوقف مؤقتاً', done: 'مكتمل ✓', failed: 'فشل', cancelled: 'ملغى' };
+  const subLabel = { soft: 'Soft Sub', hard: 'Hard Sub', external: 'خارجية', none: 'بدون ترجمة' };
+
+  function toast(msg, kind = '') {
+    const el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  function playChime() {
+    if (!state.cfg || !state.cfg.settings || !state.cfg.settings.soundNotify) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 660;
+      g.gain.setValueAtTime(0.08, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.36);
+    } catch {}
+  }
+
+  function desktopNotify(title, body) {
+    if (!state.cfg || !state.cfg.settings || !state.cfg.settings.desktopNotify) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try { new Notification(title, { body, icon: '/icon.svg' }); } catch {}
+  }
+
+  async function api(url, body) {
+    const opt = body === undefined ? { method: 'GET' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    const r = await fetch(url, opt);
+    return await r.json();
+  }
+
+  /* ---------- Init ---------- */
+  const EXPECTED_BUILD = '3.7-autopilot';
+
+  function applySettingsToUi(s = {}) {
+    document.documentElement.dataset.theme = s.theme || 'dark';
+    applyLang(s.lang || 'ar');
+
+    $('outDir').value = s.outDir || (state.cfg && state.cfg.defaultOutDir) || '';
+    $('concurrency').value = String(s.concurrency || 16);
+    $('maxSpeedKBps').value = s.maxSpeedKBps || 0;
+    $('nameTemplate').value = s.nameTemplate || '';
+    $('cleanSubs').checked = s.cleanSubs !== false;
+    $('clipboardWatch').checked = !!s.clipboardWatch;
+    $('vidaraAutoUpload').checked = !!s.vidaraAutoUpload;
+    $('aflamAutoPublish').checked = !!s.aflamAutoPublish;
+    $('aflamDeleteAfterPublish').checked = !!s.aflamDeleteAfterPublish;
+    $('scheduleAt').value = s.scheduleAt || '';
+    $('postQueueAction').value = s.postQueueAction || 'none';
+    if (s.subStyle) {
+      $('subFontSize').value = s.subStyle.fontSize || 22;
+      $('subColor').value = s.subStyle.primaryColor || '#FFFFFF';
+    }
+
+    $('setMaxConc').value = String(s.maxConcurrentJobs || 1);
+    $('setHwAccel').value = s.hwAccel || 'auto';
+    $('setTheme').value = s.theme || 'dark';
+    $('setLang').value = s.lang || 'ar';
+    $('setTgToken').value = s.telegramBotToken || '';
+    $('setTgChat').value = s.telegramChatId || '';
+    $('setDomains').value = (s.customDomains || []).join(', ');
+    $('setVidaraKey').value = s.vidaraApiKey || '';
+    $('setVidaraApiBase').value = s.vidaraApiBase || 'https://api.vidara.so/v1';
+    $('setVidaraFolder').value = s.vidaraFolderId || '';
+    $('setVidaraDeleteLocal').checked = !!s.vidaraDeleteAfterUpload;
+    $('setVidaraAutoUpload').checked = !!s.vidaraAutoUpload;
+    $('setAflamUrl').value = s.aflamSiteUrl || 'https://aflam.fun';
+    $('setAflamKey').value = s.aflamIngestKey || '';
+    $('setAflamStatus').value = s.aflamStatus || 'published';
+    $('setAflamAutoPublish').checked = !!s.aflamAutoPublish;
+    $('setAflamDeleteLocal').checked = !!s.aflamDeleteAfterPublish;
+    $('setDesktopNotify').checked = s.desktopNotify !== false;
+    $('setSoundNotify').checked = s.soundNotify !== false;
+  }
+
+  let dbPathCache = '';
+  let uiReady = false;
+
+  async function loadDbInfo() {
+    const box = $('dbMetaSummary');
+    if (!box) return;
+    try {
+      const r = await api('/api/db/info');
+      if (!r.ok) {
+        box.textContent = '⚠ تعذر قراءة بيانات قاعدة البيانات';
+        return;
+      }
+      dbPathCache = r.path || '';
+      const c = r.counts || {};
+      const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString('ar-EG') : '—';
+      box.innerHTML =
+        `<div style="direction:ltr;text-align:left;font-family:monospace;font-size:12px;color:var(--accent2);margin-bottom:6px;word-break:break-all">${esc(r.path || 'database.json')}</div>` +
+        `<div>الحجم: <strong>${fmtBytes(r.sizeBytes || 0)}</strong> • آخر تحديث: <strong>${esc(dt)}</strong></div>` +
+        `<div style="margin-top:4px">القائمة: <strong>${c.queue || 0}</strong> • الروابط المسحوبة: <strong>${c.pulledLinks || 0}</strong> • المرفوع على Vidara: <strong>${c.vidaraUploads || 0}</strong> • المنشور على aflam.fun: <strong>${c.aflamPublished || 0}</strong> • المراقبة: <strong>${c.watchlist || 0}</strong></div>`;
+    } catch {
+      box.textContent = '⚠ تعذر الاتصال بالخادم';
+    }
+  }
+
+  async function init() {
+    const cfg = await api('/api/config');
+    state.cfg = cfg;
+    dbPathCache = cfg.dbPath || '';
+    if (cfg.buildId !== EXPECTED_BUILD) {
+      const warn = document.createElement('div');
+      warn.className = 'err-box';
+      warn.style.cssText = 'margin:0 0 14px;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.12);color:var(--warn);font-weight:700';
+      warn.textContent = '⚠ يعمل خادم قديم في الخلفية — أغلق نافذة الخادم القديمة وأعد تشغيل «تشغيل-الواجهة.bat» أو «تشغيل-صامت.vbs» لتفعيل جميع الميزات الجديدة.';
+      document.querySelector('.wrap').insertBefore(warn, document.querySelector('nav.main-nav'));
+    }
+    const s = cfg.settings || {};
+    $('verPill').textContent = 'v' + (cfg.version || '3.0');
+    applySettingsToUi(s);
+    uiReady = true;
+
+    const bf = $('badgeFfmpeg');
+    bf.className = 'badge ' + (cfg.ffmpeg ? 'ok' : 'warn');
+    bf.textContent = cfg.ffmpeg ? '✓ ffmpeg جاهز' : '⚠ بدون ffmpeg';
+    if (cfg.gpu && cfg.gpu.available && cfg.gpu.available.length) {
+      $('badgeGpu').textContent = '⚡ GPU: ' + cfg.gpu.bestH264;
+      $('badgeGpu').className = 'badge ok';
+    }
+    if (cfg.disk) {
+      $('badgeDisk').textContent = `💾 ${fmtBytes(cfg.disk.freeBytes)} متاح`;
+    }
+
+    const port = cfg.port || location.port || 17321;
+    $('bookmarkletLink').href = `javascript:void(window.open('http://127.0.0.1:${port}/api/quick-add?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title),'_blank','width=420,height=220'))`;
+
+    toggleClipboardWatcher(!!s.clipboardWatch);
+    connectQueueStream();
+    updateToolsUi();
+    loadSiteMonitor();
+    loadAutopilotState();
+  }
+
+  /* ---------- Main Views ---------- */
+  document.querySelectorAll('nav.main-nav button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.main-nav button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.view;
+      ['dl', 'search', 'library', 'watch', 'autopilot', 'settings'].forEach((id) => {
+        $('view-' + id).classList.toggle('hidden', id !== v);
+      });
+      if (v === 'library') loadLibrary();
+      if (v === 'watch') { loadSiteMonitor(); loadWatchlist(); }
+      if (v === 'autopilot') loadAutopilotState();
+      if (v === 'settings') { loadStats(); loadDbInfo(); updateToolsUi(); }
+    });
+  });
+
+  /* ---------- Input Sub-Tabs ---------- */
+  document.querySelectorAll('[data-in]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('[data-in]').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      const m = tab.dataset.in;
+      ['single', 'batch', 'series', 'crawler'].forEach((id) => $('pane-' + id).classList.toggle('hidden', id !== m));
+      $('singleActions').classList.toggle('hidden', m !== 'single');
+      if (m !== 'single') $('serversPanel').classList.add('hidden');
+      else if (state.candidates.length) $('serversPanel').classList.remove('hidden');
+      if (m === 'crawler') loadCrawlerInit();
+    });
+  });
+
+  /* ---------- Clipboard Watcher ---------- */
+  function toggleClipboardWatcher(on) {
+    if (state.clipTimer) { clearInterval(state.clipTimer); state.clipTimer = null; }
+    if (!on) return;
+    state.clipTimer = setInterval(async () => {
+      try {
+        const r = await api('/api/clipboard');
+        const txt = (r.text || '').trim();
+        if (!txt || txt === state.lastClipboard) return;
+        state.lastClipboard = txt;
+        if (/^https?:\/\/.*(deep-drama|vidara|voe\.sx)/i.test(txt)) {
+          $('urlInput').value = txt;
+          toast('📋 تم التقاط رابط من الحافظة: اضغط جلب السيرفرات أو أضفه للقائمة', 'ok');
+        }
+      } catch {}
+    }, 3000);
+  }
+
+  /* ---------- Drag & Drop .txt anywhere ---------- */
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (/\.txt$/i.test(f.name)) {
+      const txt = await f.text();
+      document.querySelector('[data-in="batch"]').click();
+      $('batchInput').value = txt;
+      updateBatchCount();
+      toast(`تم تحميل ${f.name} في وضع الدفعة`, 'ok');
+    }
+  });
+
+  /* ---------- Custom Subtitle Upload ---------- */
+  $('customSubFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const content = await f.text();
+    const r = await api('/api/subtitle/upload', { filename: f.name, content });
+    if (r.ok) {
+      state.uploadedSubPath = r.path;
+      toast(`تم إرفاق الترجمة: ${f.name}`, 'ok');
+    } else toast('✖ ' + r.error, 'err');
+  });
+
+  /* ---------- Single URL Resolve & Probe ---------- */
+  async function resolve() {
+    const url = $('urlInput').value.trim();
+    if (!url) return;
+    state.inputUrl = url;
+    state.candidates = []; state.selectedId = null; state.manualSelect = false;
+    $('resolveError').classList.add('hidden');
+    $('alreadyPulledNote').classList.add('hidden');
+    $('serversPanel').classList.add('hidden');
+    $('btnResolve').disabled = true;
+    $('btnResolve').innerHTML = '<span class="spinner"></span> قراءة...';
+    api('/api/crawler/check-urls', { urls: [url] }).then((chk) => {
+      const hit = chk && chk.results && chk.results[0];
+      if (hit && hit.alreadyPulled) {
+        const dt = hit.pulledAt ? new Date(hit.pulledAt).toLocaleString('ar') : '';
+        $('alreadyPulledNote').textContent = `⚠ هذا العمل اتسحب قبل كده${dt ? ` بتاريخ ${dt}` : ''} (مسجّل في pulled-links.txt).`;
+        $('alreadyPulledNote').classList.remove('hidden');
+      }
+    }).catch(() => {});
+    try {
+      const r = await api('/api/resolve', { url });
+      if (!r.ok) throw new Error(r.error);
+      state.pageTitle = r.title || '';
+      state.pagePoster = r.poster || '';
+      state.pageDdEps = r.ddEps || null;
+      state.candidates = r.candidates.map((c) => ({ ...c, probe: null, probeError: null }));
+      $('pageTitle').textContent = r.title ? '— ' + r.title : '';
+      renderServers();
+      $('serversPanel').classList.remove('hidden');
+      state.candidates.filter((c) => c.kind !== 'ddeps').forEach((c) => probeServer(c.id));
+    } catch (e) {
+      $('resolveError').textContent = '✖ ' + e.message;
+      $('resolveError').classList.remove('hidden');
+    } finally {
+      $('btnResolve').disabled = false;
+      $('btnResolve').textContent = 'جلب السيرفرات';
+    }
+  }
+
+  function renderServers() {
+    const box = $('serverList');
+    box.innerHTML = '';
+    if (!state.selectedId && state.candidates.length && state.candidates[0].kind === 'ddeps') {
+      state.selectedId = state.candidates[0].id;
+    }
+    if (state.pageDdEps && state.pageDdEps.count > 1) {
+      const banner = document.createElement('div');
+      banner.className = 'hint';
+      banner.style.cssText = 'color:var(--ok);margin:0 0 8px;padding:9px 12px;border:1px solid rgba(52,211,153,.35);background:rgba(52,211,153,.08);border-radius:10px';
+      banner.textContent = `🎬 مسلسل متعدد الحلقات (${state.pageDdEps.count} حلقة) — سيتم تنزيل جميع الحلقات تلقائياً، كل حلقة في مجلد منفصل باسمها.`;
+      box.appendChild(banner);
+    }
+    for (const c of state.candidates) {
+      const el = document.createElement('div');
+      el.className = 'server' + (state.selectedId === c.id ? ' selected' : '');
+      const p = c.probe;
+      let meta = c.kind === 'ddeps'
+        ? `<span style="color:var(--ok);font-weight:700">تنزيل تلقائي لكل الحلقات (${c.count || '?'} حلقة — كل حلقة في مجلد باسمها)</span>`
+        : '<span class="spinner dark"></span> جاري الفحص...';
+      if (c.probeError) meta = `<span style="color:var(--err)">✖ ${esc(c.probeError)}</span>`;
+      else if (p && p.kind === 'direct') meta = `<span style="color:var(--ok);font-weight:700">ملف MP4 مباشر</span>`;
+      else if (p) {
+        meta = `<span style="color:var(--ok);font-weight:700">${esc(p.quality)}</span> • ${esc(p.durationText || '')} • ${p.segments} جزء` +
+          (p.hasAes128 ? ' <span class="pill aes">AES-128</span>' : '') +
+          (p.subtitles && p.subtitles.length ? ` <span class="pill">ترجمة: ${esc(p.subtitles.join(','))}</span>` : '') +
+          (c.isBest ? ' <span class="stars">★ الأفضل</span>' : '');
+      }
+      el.innerHTML = `<div class="radio"></div><div style="flex:1"><div style="font-weight:700;font-size:13.5px">${esc(c.label)} <span class="pill">${esc(c.kind)}</span></div><div style="font-size:12px;color:var(--muted)">${meta}</div></div>`;
+      el.addEventListener('click', () => {
+        state.selectedId = c.id; state.manualSelect = true;
+        renderServers(); syncQualityFromServer(c);
+      });
+      box.appendChild(el);
+    }
+    if (state.selectedId && state.candidates.length && state.candidates[0].kind === 'ddeps') {
+      // already selected before render
+    }
+    const sel = state.candidates.find((x) => x.id === state.selectedId);
+    $('btnDownloadNow').disabled = !sel;
+    $('btnAddQueue').disabled = !sel;
+    $('selSummary').textContent = sel ? `المختار: ${sel.label}` : 'اختر سيرفراً للبدء';
+  }
+
+  function syncQualityFromServer(c) {
+    const sel = $('qualitySelect');
+    if (!c || !c.probe || !c.probe.variants || !c.probe.variants.length) return;
+    sel.innerHTML = `<option value="best">أعلى جودة (★)</option>` +
+      c.probe.variants.map((v, i) => `<option value="${esc(v.resolution || String(i))}">${i === 0 ? '★ ' : ''}${esc(v.label)}${v.estSizeBytes ? ' • ~' + fmtBytes(v.estSizeBytes) : ''}</option>`).join('') +
+      `<option value="lowest">أقل جودة</option>`;
+  }
+
+  async function probeServer(id) {
+    const c = state.candidates.find((x) => x.id === id);
+    if (!c) return;
+    try {
+      const r = await api('/api/probe', { url: state.inputUrl, serverId: id });
+      if (r.ok) { c.probe = r; c.probeError = null; } else { c.probe = null; c.probeError = r.error; }
+    } catch (e) { c.probeError = e.message; }
+    const ok = state.candidates.filter((x) => x.probe && !x.probeError);
+    ok.forEach((x) => (x.isBest = false));
+    let best = null;
+    for (const x of ok) {
+      const m = /^(\d+)x(\d+)$/.exec(x.probe.resolution || '');
+      const sc = x.probe.kind === 'direct' ? [0, 0] : (m ? [+m[1] * +m[2], x.probe.bandwidth || 0] : [0, x.probe.bandwidth || 0]);
+      if (!best || sc[0] > best._s[0] || (sc[0] === best._s[0] && sc[1] > best._s[1])) { best = x; best._s = sc; }
+    }
+    if (best) best.isBest = true;
+    if (!state.manualSelect && best && !(state.pageDdEps && state.pageDdEps.count > 1)) state.selectedId = best.id;
+    renderServers();
+    if (state.selectedId) syncQualityFromServer(state.candidates.find((x) => x.id === state.selectedId));
+  }
+
+  function commonOpts() {
+    return {
+      outDir: $('outDir').value.trim(),
+      format: $('format').value,
+      videoPreset: $('videoPreset').value,
+      quality: $('qualitySelect').value,
+      subMode: $('subMode').value,
+      cleanSubs: $('cleanSubs').checked,
+      subOffsetMs: Math.round((Number($('subOffsetSec').value) || 0) * 1000),
+      subStyle: { fontSize: Number($('subFontSize').value) || 22, primaryColor: $('subColor').value || '#FFFFFF', outline: 2, shadow: 1 },
+      customSubPath: state.uploadedSubPath,
+      clipStart: $('clipStart').value.trim(),
+      clipEnd: $('clipEnd').value.trim(),
+      nameTemplate: $('nameTemplate').value.trim(),
+      maxSpeedKBps: Number($('maxSpeedKBps').value) || 0,
+      concurrency: Number($('concurrency').value) || 16,
+      autoFailover: $('autoFailover').checked,
+      vidaraAutoUpload: $('vidaraAutoUpload').checked,
+      aflamAutoPublish: $('aflamAutoPublish').checked,
+      aflamDeleteAfterPublish: $('aflamDeleteAfterPublish').checked,
+      fresh: $('fresh').checked,
+    };
+  }
+
+  async function addSingle(priority) {
+    const c = state.candidates.find((x) => x.id === state.selectedId);
+    if (!c) return;
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    const r = await api('/api/queue/add', {
+      priority,
+      url: state.inputUrl,
+      title: state.pageTitle,
+      poster: state.pagePoster,
+      serverId: c.id,
+      serverLabel: c.label,
+      name: $('customName').value.trim(),
+      ...commonOpts(),
+    });
+    if (r.skippedDuplicates) toast('الرابط موجود بالفعل في قائمة الانتظار', 'err');
+    else if (r.ok) {
+      $('customName').value = '';
+      toast(priority ? 'بدأ التنزيل فوراً' : 'أُضيف لقائمة الانتظار', 'ok');
+    } else toast('✖ ' + r.error, 'err');
+  }
+
+  /* ---------- Batch ---------- */
+  const getBatchUrls = () => $('batchInput').value.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && /^https?:\/\//i.test(l));
+  const updateBatchCount = () => { $('batchCount').textContent = `${getBatchUrls().length} رابط جاهز`; };
+  $('batchInput').addEventListener('input', updateBatchCount);
+  $('btnAddBatch').addEventListener('click', async () => {
+    const urls = getBatchUrls();
+    if (!urls.length) return toast('أدخل روابط صالحة أولاً', 'err');
+    const opts = commonOpts();
+    const r = await api('/api/queue/add', { items: urls.map((u) => ({ url: u, serverId: 'auto', ...opts, fresh: false })) });
+    if (r.ok) {
+      $('batchInput').value = ''; updateBatchCount();
+      toast(`أُضيف ${r.added.length} رابط${r.skippedDuplicates ? ` (تم تخطي ${r.skippedDuplicates} مكرر)` : ''}`, 'ok');
+    }
+  });
+
+  /* ---------- Series Scraper ---------- */
+  async function scrapeSeries(urlOverride) {
+    const url = (urlOverride || $('seriesUrlInput').value).trim();
+    if (!url) return;
+    $('seriesUrlInput').value = url;
+    $('btnScrapeSeries').disabled = true;
+    try {
+      const r = await api('/api/scrape-series', { url });
+      if (!r.ok) throw new Error(r.error);
+      state.scrapedSeries = r;
+      $('seriesTitle').textContent = `${r.title} (${r.episodes.length} حلقة)`;
+      $('epGrid').innerHTML = r.episodes.map((ep, i) => `
+        <label class="ep-item"><input type="checkbox" class="ep-chk" data-i="${i}" checked /> <span>${esc(ep.title)}</span></label>`).join('');
+      $('seriesResult').classList.remove('hidden');
+      toast(`تم استخراج ${r.episodes.length} حلقة`, 'ok');
+    } catch (e) { toast('✖ ' + e.message, 'err'); }
+    finally { $('btnScrapeSeries').disabled = false; }
+  }
+  $('btnScrapeSeries').addEventListener('click', () => scrapeSeries());
+  $('btnEpAll').addEventListener('click', () => document.querySelectorAll('.ep-chk').forEach((c) => c.checked = true));
+  $('btnEpNone').addEventListener('click', () => document.querySelectorAll('.ep-chk').forEach((c) => c.checked = false));
+  $('btnQueueSelectedEps').addEventListener('click', async () => {
+    if (!state.scrapedSeries) return;
+    const opts = commonOpts();
+    const chosen = [...document.querySelectorAll('.ep-chk:checked')].map((c) => state.scrapedSeries.episodes[+c.dataset.i]);
+    if (!chosen.length) return toast('اختر حلقة واحدة على الأقل', 'err');
+    const sep = (opts.outDir || '').includes('\\') ? '\\' : '/';
+    const safeSeries = String(state.scrapedSeries.title || 'مسلسل').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim();
+    const seriesDir = opts.outDir ? `${opts.outDir.replace(/[\\/]+$/, '')}${sep}${safeSeries}` : safeSeries;
+    const items = chosen.map((ep) => {
+      const epFolder = String(ep.epName || ep.title || `الحلقة ${ep.epNum || ''}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim();
+      return {
+        url: ep.url,
+        title: ep.title,
+        name: epFolder,
+        epNum: ep.epNum,
+        poster: state.scrapedSeries.poster,
+        directSubUrl: ep.subUrl || '',
+        serverId: 'auto',
+        ...opts,
+        outDir: seriesDir,
+        nameTemplate: '',
+        fresh: false,
+      };
+    });
+    const r = await api('/api/queue/add', { items });
+    if (r.ok) toast(`تمت إضافة ${r.added.length} حلقة (كل حلقة في مجلد منفصل باسمها)`, 'ok');
+  });
+  $('btnWatchThisSeries').addEventListener('click', async () => {
+    if (!state.scrapedSeries) return;
+    const r = await api('/api/watchlist/add', { url: state.scrapedSeries.pageUrl, title: state.scrapedSeries.title });
+    toast(r.ok ? 'تمت إضافة المسلسل لقائمة المراقبة' : r.error, r.ok ? 'ok' : 'err');
+  });
+
+  /* ---------- Queue SSE & Drag-and-Drop ---------- */
+  function connectQueueStream() {
+    const es = new EventSource('/api/queue/events');
+    es.onmessage = (ev) => {
+      let e; try { e = JSON.parse(ev.data); } catch { return; }
+      if (e.type === 'snapshot') { state.queuePaused = !!e.paused; state.items = e.items || []; renderQueue(); }
+      else if (e.type === 'queueState') { state.queuePaused = !!e.paused; renderQueueHeader(); }
+      else if (e.type === 'queueFinished') { playChime(); desktopNotify('Deep Drama Hub', `انتهت القائمة: مكتمل ${e.doneCount} | فشل ${e.failCount}`); toast(`انتهت القائمة (${e.doneCount} مكتمل)`, 'ok'); }
+      else if (e.type === 'siteNew') {
+        const cnt = (e.newItems || []).length;
+        updateWatchBadge(e.unreadCount || 0);
+        playChime();
+        desktopNotify('🆕 أعمال جديدة على ديب دراما', (e.newItems || []).slice(0, 3).map((x) => x.title).join(' — '));
+        toast(`🆕 نزل ${cnt} عمل جديد على ديب دراما!`, 'ok');
+        if (!$('view-watch').classList.contains('hidden')) loadSiteMonitor();
+      } else if (e.type === 'siteRead') {
+        updateWatchBadge(0);
+      } else if (e.type === 'crawlProgress') {
+        const pr = e.progress || {};
+        $('crProgressWrap').classList.remove('hidden');
+        $('crStatusText').textContent = `صفحة ${pr.page || 0}/${pr.totalPages || '?'} • تم جلب ${pr.fetchedCount || 0} (جديد: ${pr.newCount || 0} | اتسحب قبل كده: ${pr.seenCount || 0})`;
+      } else if (e.type === 'crawlDone') {
+        $('btnStartCrawl').disabled = false;
+        $('btnStopCrawl').classList.add('hidden');
+        $('crProgressWrap').classList.add('hidden');
+        renderCrawlResult(e.result, true);
+      } else if (e.type === 'crawlError') {
+        $('btnStartCrawl').disabled = false;
+        $('btnStopCrawl').classList.add('hidden');
+        $('crProgressWrap').classList.add('hidden');
+        toast('✖ خطأ أثناء السحب: ' + e.error, 'err');
+      } else if (e.type === 'vidaraUploadDone') {
+        toast(`☁️ تم الرفع على Vidara: ${e.result.url}`, 'ok');
+      } else if (e.type === 'vidaraUploadError') {
+        toast(`✖ فشل الرفع على Vidara (${e.title}): ${e.error}`, 'err');
+      } else if (e.type === 'autopilotState') {
+        renderAutopilotState(e.state);
+      } else if (e.type === 'autopilotProgress') {
+        renderAutopilotProgress(e.currentWork, e.overall);
+      } else if (e.type === 'autopilotLog') {
+        appendAutopilotLog(e.entry);
+      }
+      else if (e.type === 'item') {
+        const idx = state.items.findIndex((x) => x.id === e.item.id);
+        if (idx >= 0) state.items[idx] = e.item; else state.items.push(e.item);
+        renderQueue();
+      } else if (e.type === 'status') {
+        const it = state.items.find((x) => x.id === e.id);
+        if (it) { it.stage = e.stage; it.stageText = e.stageText; if (e.title) it.title = e.title; if (e.serverLabel) it.serverLabel = e.serverLabel; renderQueueItem(it); }
+      } else if (e.type === 'progress') {
+        const it = state.items.find((x) => x.id === e.id);
+        if (it) { it.progress = e.progress; it.stage = e.progress.stage || it.stage; it.stageText = e.stageText; updateProgDom(it); }
+      } else if (e.type === 'log') {
+        const it = state.items.find((x) => x.id === e.id);
+        if (it) { it.logs = [...(it.logs || []), e.message].slice(-200); const b = $('qlog-' + it.id); if (b) { const d = document.createElement('div'); d.className = 'ln ' + (/⚠/.test(e.message) ? 'warn' : /✖|فشل/.test(e.message) ? 'err' : /تم /.test(e.message) ? 'ok' : ''); d.textContent = e.message; b.appendChild(d); b.scrollTop = b.scrollHeight; } }
+      }
+    };
+  }
+
+  function renderQueueHeader() {
+    const c = { running: 0, queued: 0, done: 0, failed: 0, paused: 0 };
+    for (const it of state.items) if (c[it.status] !== undefined) c[it.status]++;
+    $('badgeQueue').textContent = state.queuePaused ? `متوقفة (${c.queued})` : `نشط: ${c.running} | منتظر: ${c.queued}`;
+    $('qStats').innerHTML = `<span class="badge ${c.running ? 'accent' : ''}">نشط: ${c.running}</span><span class="badge">منتظر: ${c.queued}</span><span class="badge ${c.done ? 'ok' : ''}">مكتمل: ${c.done}</span>${c.paused ? `<span class="badge warn">متوقف: ${c.paused}</span>` : ''}${c.failed ? `<span class="badge" style="color:var(--err)">فشل: ${c.failed}</span>` : ''}`;
+    $('btnPauseQueue').classList.toggle('hidden', state.queuePaused || (!c.running && !c.queued));
+    $('btnResumeQueue').classList.toggle('hidden', !state.queuePaused);
+    $('btnClearFinished').classList.toggle('hidden', !state.items.some((x) => x.status === 'done' || x.status === 'cancelled'));
+    const run = state.items.find((x) => x.status === 'running');
+    document.title = run && run.progress && run.progress.percent ? `[${run.progress.percent.toFixed(0)}%] Deep Drama Hub` : 'Deep Drama Media Hub v3.0';
+  }
+
+  function renderQueue() {
+    renderQueueHeader();
+    const wrap = $('queueList');
+    if (!state.items.length) { wrap.innerHTML = `<div class="hint" style="text-align:center;padding:24px">قائمة الانتظار فارغة</div>`; return; }
+    wrap.innerHTML = `<div class="q-list" id="qListInner"></div>`;
+    const list = $('qListInner');
+    state.items.forEach((it, idx) => list.appendChild(buildQCard(it, idx)));
+  }
+
+  function renderQueueItem(it) {
+    const old = $('qcard-' + it.id);
+    if (!old) return renderQueue();
+    const idx = state.items.findIndex((x) => x.id === it.id);
+    old.replaceWith(buildQCard(it, idx));
+  }
+
+  function buildQCard(it, idx) {
+    const card = document.createElement('div');
+    card.className = 'q-card ' + it.status;
+    card.id = 'qcard-' + it.id;
+    card.draggable = it.status === 'queued';
+    card.addEventListener('dragstart', () => { state.dragSrcIdx = idx; });
+    card.addEventListener('dragover', (e) => { if (state.dragSrcIdx !== null) { e.preventDefault(); card.classList.add('drag-over'); } });
+    card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+    card.addEventListener('drop', async (e) => {
+      e.preventDefault(); card.classList.remove('drag-over');
+      if (state.dragSrcIdx === null || state.dragSrcIdx === idx) return;
+      const srcItem = state.items[state.dragSrcIdx];
+      state.dragSrcIdx = null;
+      await api(`/api/queue/item/${srcItem.id}/move`, { toIndex: idx });
+    });
+
+    const p = it.progress || {};
+    const pct = Math.max(0, Math.min(100, p.percent || 0));
+    const isRun = it.status === 'running';
+    const isConv = it.stage === 'convert';
+    const isUp = it.stage === 'upload';
+    const showLog = state.expandedLogs.has(it.id);
+    const title = it.name || it.title || it.url.slice(0, 60);
+
+    let progHtml = '';
+    if (isRun || (it.status === 'paused' && p.total)) {
+      progHtml = `
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px">
+          <span id="qstage-${esc(it.id)}">${esc(it.stageText)}</span>
+          <strong id="qpct-${esc(it.id)}" style="color:var(--accent2)">${pct.toFixed(1)}%</strong>
+        </div>
+        <div class="bar ${isUp ? 'upload' : isConv ? 'convert' : ''} ${isRun && (it.stage === 'resolve' || it.stage === 'merge') ? 'indet' : ''}" id="qbar-${esc(it.id)}"><i id="qfill-${esc(it.id)}" style="width:${pct}%"></i></div>
+        <div class="stats-row">
+          <div class="stat-box"><div class="k">${isConv ? 'المدة' : isUp ? 'المرفوع' : 'الأجزاء'}</div><div class="v" id="qparts-${esc(it.id)}">${isConv ? `${fmtDur(p.doneDuration)}/${fmtDur(p.duration)}` : isUp ? `${fmtBytes(p.bytes)}/${fmtBytes(p.totalBytes)}` : `${p.done || 0}/${p.total || '?'}`}</div></div>
+          <div class="stat-box"><div class="k">${isUp ? 'الإجمالي' : 'الحجم/التقديري'}</div><div class="v" id="qbytes-${esc(it.id)}">${p.bytes ? `${fmtBytes(p.bytes)}${p.totalBytes ? ' / ~' + fmtBytes(p.totalBytes) : ''}` : '—'}</div></div>
+          <div class="stat-box"><div class="k">${isUp ? 'سرعة الرفع' : 'السرعة'}</div><div class="v" id="qspeed-${esc(it.id)}">${p.speed ? fmtBytes(p.speed) + '/s' : '—'}</div></div>
+          <div class="stat-box"><div class="k">المتبقي</div><div class="v" id="qeta-${esc(it.id)}">${p.eta ? fmtDur(p.eta) : '—'}</div></div>
+        </div>`;
+    } else if (it.status === 'failed' && it.error) {
+      progHtml = `<div class="err-box">✖ ${esc(it.error)}</div>`;
+    } else if (it.status === 'done' && it.result) {
+      const vBox = it.result.vidara
+        ? `<div class="hint" style="color:var(--accent2);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span>☁️ Vidara:</span>
+            <a href="${esc(it.result.vidara.url)}" target="_blank" style="color:#67e8f9;direction:ltr">${esc(it.result.vidara.url)}</a>
+            <button class="btn-ghost btn-sm" type="button" data-copyembed="${esc(it.result.vidara.embedUrl)}">📋 نسخ Embed</button>
+          </div>`
+        : it.result.vidaraError
+          ? `<div class="hint" style="color:var(--warn)">⚠ فشل الرفع لـ Vidara: ${esc(it.result.vidaraError)}</div>`
+          : '';
+      const aBox = it.result.aflam
+        ? `<div class="hint" style="color:var(--ok);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span>🚀 aflam.fun:</span>
+            <a href="${esc(it.result.aflam.seriesUrl)}" target="_blank" style="color:#6ee7b7;direction:ltr">${esc(it.result.aflam.seriesUrl)}</a>
+            <span class="pill">${esc(it.result.aflam.category || '')}</span>
+          </div>`
+        : it.result.aflamError
+          ? `<div class="hint" style="color:var(--warn)">⚠ فشل النشر على aflam.fun: ${esc(it.result.aflamError)}</div>`
+          : '';
+      const cleanedBox = it.result.localDeleted
+        ? `<div class="hint" style="color:var(--ok);margin-top:4px">🧹 تم حذف الملف المحلي تلقائياً لتوفير المساحة (الفيديو محفوظ على Vidara)</div>`
+        : '';
+      progHtml = `<div class="hint" style="color:var(--ok)">${esc(it.result.quality || 'مكتمل')} • ${fmtBytes(it.result.size || 0)}${it.result.integrity && it.result.integrity.warning ? ` • ⚠ ${esc(it.result.integrity.warning)}` : ' • ✓ ملف سليم'}</div>${vBox}${aBox}${cleanedBox}`;
+    }
+
+    card.innerHTML = `
+      <div class="q-top">
+        <div style="flex:1;min-width:180px">
+          <div class="q-title"><span class="st-badge st-${esc(it.status)}">${esc(statusLabel[it.status] || it.status)}</span><span>${esc(title)}</span></div>
+          <div class="q-sub"><span>${esc(it.serverLabel || it.serverId)}</span>•<span>${esc(it.quality)}</span>•<span>${esc(it.format.toUpperCase())}</span>•<span>${esc(subLabel[it.subMode] || '')}</span>${it.clipStart || it.clipEnd ? `•<span>✂ ${esc(it.clipStart || '0')}-${esc(it.clipEnd || 'end')}</span>` : ''}</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap" id="qact-${esc(it.id)}"></div>
+      </div>
+      ${progHtml}
+      ${showLog ? `<div class="log" id="qlog-${esc(it.id)}">${(it.logs || []).map((ln) => `<div class="ln">${esc(ln)}</div>`).join('')}</div>` : ''}`;
+
+    const act = card.querySelector('#qact-' + CSS.escape(it.id));
+    const btn = (t, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = t; b.onclick = fn; act.appendChild(b); };
+    if (isRun) {
+      btn('⏸ إيقاف', 'btn-warn btn-sm', () => api(`/api/queue/item/${it.id}/pause`, {}));
+      btn('✖ إلغاء', 'btn-danger btn-sm', () => api(`/api/queue/item/${it.id}/cancel`, {}));
+    } else if (it.status === 'queued') {
+      btn('↑', 'btn-ghost btn-icon', () => api(`/api/queue/item/${it.id}/move`, { dir: 'up' }));
+      btn('↓', 'btn-ghost btn-icon', () => api(`/api/queue/item/${it.id}/move`, { dir: 'down' }));
+      btn('🗑', 'btn-danger btn-icon', () => api(`/api/queue/item/${it.id}/remove`, {}));
+    } else if (it.status === 'paused' || it.status === 'failed' || it.status === 'cancelled') {
+      btn(it.status === 'paused' ? '▶ استكمال' : '↻ إعادة', 'btn-ok btn-sm', () => api(`/api/queue/item/${it.id}/retry`, {}));
+      btn('🗑', 'btn-danger btn-icon', () => api(`/api/queue/item/${it.id}/remove`, {}));
+    } else if (it.status === 'done' && it.result) {
+      const f0 = (it.result.files || [])[0];
+      if (f0 && !it.result.localDeleted) btn('▶ تشغيل', 'btn-primary btn-sm', () => openPlayer({ title: it.title, path: f0, subtitles: (it.result.files || []).filter((x) => /\.(vtt|srt)$/i.test(x)).map((p) => ({ path: p })) }));
+      if (f0 && !it.result.localDeleted && !it.result.vidara && /\.(mp4|ts|mkv|webm)$/i.test(f0)) {
+        btn('☁️ رفع لـ Vidara', 'btn-ok btn-sm', async () => {
+          const r = await api('/api/vidara/upload-file', { path: f0, title: it.title || it.result.title });
+          toast(r.ok ? 'بدأ رفع الملف إلى Vidara...' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+        });
+      }
+      if (it.result.vidara && !it.result.aflam) {
+        btn('🚀 نشر على aflam.fun', 'btn-primary btn-sm', async () => {
+          const r = await api('/api/aflam/publish-item', { itemId: it.id });
+          toast(r.ok ? `تم النشر على aflam.fun بنجاح ✓${r.localDeleted ? ' (تم تنظيف النسخة المحلية)' : ''}` : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+        });
+      }
+      if (it.result.folder && !it.result.localDeleted) btn('📂 المجلد', 'btn-ghost btn-sm', () => api('/api/open', { path: it.result.folder }));
+      btn('🗑', 'btn-ghost btn-icon', () => api(`/api/queue/item/${it.id}/remove`, {}));
+    }
+    if (it.logs && it.logs.length) btn(showLog ? 'إخفاء السجل' : 'السجل', 'btn-ghost btn-sm', () => { state.expandedLogs.has(it.id) ? state.expandedLogs.delete(it.id) : state.expandedLogs.add(it.id); renderQueueItem(it); });
+    card.querySelectorAll('[data-copyembed]').forEach((b) => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copyembed); toast('تم نسخ رابط Embed ✓', 'ok'); }
+      catch { toast(b.dataset.copyembed, 'ok'); }
+    });
+    return card;
+  }
+
+  function updateProgDom(it) {
+    const p = it.progress; if (!p) return;
+    const bar = $('qbar-' + it.id); if (!bar) return renderQueueItem(it);
+    const isConv = p.stage === 'convert';
+    const isUp = p.stage === 'upload';
+    bar.classList.toggle('convert', isConv);
+    bar.classList.toggle('upload', isUp);
+    bar.classList.remove('indet');
+    const pct = Math.max(0, Math.min(100, p.percent || 0));
+    $('qfill-' + it.id).style.width = pct + '%';
+    $('qpct-' + it.id).textContent = pct.toFixed(1) + '%';
+    $('qstage-' + it.id).textContent = it.stageText || '';
+    if (isConv) $('qparts-' + it.id).textContent = `${fmtDur(p.doneDuration)}/${fmtDur(p.duration)}`;
+    else {
+      $('qparts-' + it.id).textContent = isUp ? `${fmtBytes(p.bytes)}/${fmtBytes(p.totalBytes)}` : `${p.done || 0}/${p.total || '?'}`;
+      $('qbytes-' + it.id).textContent = p.bytes ? `${fmtBytes(p.bytes)}${p.totalBytes ? ' / ~' + fmtBytes(p.totalBytes) : ''}` : '—';
+      $('qspeed-' + it.id).textContent = p.speed ? fmtBytes(p.speed) + '/s' : '—';
+      $('qeta-' + it.id).textContent = p.eta ? fmtDur(p.eta) : '—';
+    }
+  }
+
+  /* ---------- Search ---------- */
+  $('btnSearch').addEventListener('click', async () => {
+    const q = $('searchQuery').value.trim(); if (!q) return;
+    $('searchStatus').textContent = 'جاري البحث...'; $('searchGrid').innerHTML = '';
+    try {
+      const r = await api('/api/search', { query: q });
+      if (!r.ok) throw new Error(r.error);
+      $('searchStatus').textContent = `تم العثور على ${r.results.length} نتيجة`;
+      $('searchGrid').innerHTML = r.results.map((it) => `
+        <div class="media-card">
+          ${it.poster ? `<img class="poster" src="${esc(it.poster)}" loading="lazy" />` : `<div class="poster">🎬</div>`}
+          <div class="body">
+            <div class="title">${esc(it.title)}</div>
+            <div class="actions">
+              <button class="btn-primary btn-sm" data-ep="${esc(it.url)}">الحلقات</button>
+              <button class="btn-ghost btn-sm" data-add="${esc(it.url)}" data-t="${esc(it.title)}">➕ قائمة</button>
+            </div>
+          </div>
+        </div>`).join('');
+      $('searchGrid').querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => {
+        document.querySelector('[data-view="dl"]').click();
+        document.querySelector('[data-in="series"]').click();
+        scrapeSeries(b.dataset.ep);
+      });
+      $('searchGrid').querySelectorAll('[data-add]').forEach((b) => b.onclick = async () => {
+        const res = await api('/api/queue/add', { url: b.dataset.add, title: b.dataset.t, ...commonOpts() });
+        toast(res.ok ? 'تمت الإضافة للقائمة' : res.error, res.ok ? 'ok' : 'err');
+      });
+    } catch (e) { $('searchStatus').textContent = '✖ ' + e.message; }
+  });
+  $('searchQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSearch').click(); });
+
+  /* ---------- Library & Built-in Player ---------- */
+  async function loadLibrary() {
+    const r = await api('/api/library?dir=' + encodeURIComponent($('outDir').value.trim()));
+    if (!r.ok) return;
+    $('libFolders').innerHTML = (r.folders || []).map((f) => `<button class="btn-ghost btn-sm" data-m3u="${esc(f.folder)}">📃 .m3u — ${esc(f.name)} (${f.count})</button>`).join('');
+    $('libFolders').querySelectorAll('[data-m3u]').forEach((b) => b.onclick = async () => {
+      const m = await api('/api/library/m3u', { folder: b.dataset.m3u });
+      toast(m.ok ? `تم إنشاء playlist.m3u (${m.count} ملف)` : m.error, m.ok ? 'ok' : 'err');
+    });
+    const grid = $('libGrid');
+    if (!r.items.length) { grid.innerHTML = `<div class="hint">لا توجد ملفات فيديو في المجلد المحدد بعد.</div>`; return; }
+    grid.innerHTML = '';
+    for (const it of r.items) {
+      const pct = it.progress && it.progress.duration ? Math.min(100, (it.progress.time / it.progress.duration) * 100) : 0;
+      const card = document.createElement('div'); card.className = 'media-card';
+      card.innerHTML = `
+        <img class="poster" src="/api/media/thumb?path=${encodeURIComponent(it.path)}" onerror="this.style.display='none'" />
+        ${pct > 1 ? `<div class="mini-bar"><i style="width:${pct}%"></i></div>` : ''}
+        <div class="body">
+          <div class="title">${esc(it.title)}</div>
+          <div class="meta">${fmtBytes(it.size)} ${pct > 1 ? `• شاهدت ${pct.toFixed(0)}%` : ''}</div>
+          <div class="actions">
+            <button class="btn-primary btn-sm">▶ تشغيل</button>
+            ${!it.isAudio ? `<button class="btn-ok btn-sm" title="رفع على Vidara">☁️</button>` : ''}
+            <button class="btn-ghost btn-sm">📂</button>
+          </div>
+        </div>`;
+      const btns = card.querySelectorAll('button');
+      btns[0].onclick = () => openPlayer(it);
+      if (!it.isAudio) {
+        btns[1].onclick = async () => {
+          const up = await api('/api/vidara/upload-file', { path: it.path, title: it.title, folderName: it.folderName });
+          toast(up.ok ? 'بدأ رفع الملف إلى Vidara...' : '✖ ' + up.error, up.ok ? 'ok' : 'err');
+        };
+        btns[2].onclick = () => api('/api/open', { path: it.path });
+      } else {
+        btns[1].onclick = () => api('/api/open', { path: it.path });
+      }
+      grid.appendChild(card);
+    }
+  }
+  $('btnRefreshLib').addEventListener('click', loadLibrary);
+
+  function openPlayer(it) {
+    const v = $('videoEl');
+    state.activeVideoPath = it.path;
+    $('playerTitle').textContent = it.title || 'مشغل الفيديو';
+    v.innerHTML = '';
+    v.src = '/api/media/stream?path=' + encodeURIComponent(it.path);
+    if (it.subtitles && it.subtitles.length) {
+      it.subtitles.forEach((s, i) => {
+        const tr = document.createElement('track');
+        tr.kind = 'subtitles'; tr.srclang = 'ar'; tr.label = s.name || `ترجمة ${i + 1}`;
+        tr.default = i === 0;
+        tr.src = '/api/media/sub?path=' + encodeURIComponent(s.path);
+        v.appendChild(tr);
+      });
+    }
+    if (it.progress && it.progress.time > 5) {
+      v.addEventListener('loadedmetadata', () => { v.currentTime = it.progress.time; }, { once: true });
+    }
+    $('playerModal').classList.remove('hidden');
+  }
+  $('videoEl').addEventListener('timeupdate', () => {
+    if (!state.activeVideoPath || state.progressSaveTimer) return;
+    state.progressSaveTimer = setTimeout(() => {
+      state.progressSaveTimer = null;
+      const v = $('videoEl');
+      if (v.currentTime > 3 && v.duration > 0) {
+        api('/api/library/progress', { path: state.activeVideoPath, time: v.currentTime, duration: v.duration });
+      }
+    }, 5000);
+  });
+  $('btnClosePlayer').addEventListener('click', () => { $('videoEl').pause(); $('videoEl').src = ''; $('playerModal').classList.add('hidden'); });
+
+  /* ---------- LAN Share Modal ---------- */
+  $('btnLanShare').addEventListener('click', async () => {
+    $('lanModal').classList.remove('hidden');
+    const st = await api('/api/lan/status');
+    renderLanModal(st);
+  });
+  function renderLanModal(st) {
+    $('btnLanStop').classList.toggle('hidden', !st.running);
+    $('lanQrArea').classList.toggle('hidden', !st.running);
+    if (st.running) {
+      $('lanQrSvg').innerHTML = st.qrSvg || '';
+      $('lanUrlText').textContent = st.url || '';
+    }
+  }
+  $('btnLanStart').addEventListener('click', async () => {
+    const r = await api('/api/lan/toggle', { enable: true, outDir: $('outDir').value.trim(), pin: $('lanPinInput').value.trim() });
+    if (r.ok) { renderLanModal(r); toast('تم تشغيل البث المحلي', 'ok'); } else toast('✖ ' + r.error, 'err');
+  });
+  $('btnLanStop').addEventListener('click', async () => { renderLanModal(await api('/api/lan/toggle', { enable: false })); });
+  $('btnCloseLan').addEventListener('click', () => $('lanModal').classList.add('hidden'));
+
+  /* ---------- Standalone Subtitle Cleaner ---------- */
+  $('btnProcessSub').addEventListener('click', async () => {
+    const r = await api('/api/subtitle/process', {
+      path: $('subToolPath').value.trim(),
+      offsetMs: Number($('subToolOffset').value) || 0,
+      clean: $('subToolClean').checked,
+      fixRtl: $('subToolRtl').checked,
+    });
+    toast(r.ok ? `تم حفظ الملف: ${r.path}` : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+
+  /* ---------- Site-Wide Monitor ---------- */
+  function updateWatchBadge(unread) {
+    const b = $('navWatchBadge');
+    if (!b) return;
+    if (unread > 0) {
+      b.textContent = unread > 99 ? '99+' : String(unread);
+      b.classList.remove('hidden');
+    } else {
+      b.classList.add('hidden');
+    }
+  }
+
+  function renderSiteMonitorState(st) {
+    if (!st) return;
+    $('smEnabled').checked = !!st.enabled;
+    $('smInterval').value = String(st.intervalMinutes || 10);
+    $('smAutoDl').checked = !!st.autoDownload;
+    $('smQuality').value = st.quality || 'best';
+    $('smSubMode').value = st.subMode || 'soft';
+    $('smFilter').value = (st.filterKeywords || []).join(', ');
+    $('smExclude').value = (st.excludeKeywords || []).join(', ');
+    updateWatchBadge(st.unreadCount || 0);
+
+    const last = st.lastChecked ? new Date(st.lastChecked).toLocaleString('ar') : 'لم يُفحص بعد';
+    const srcLabel = st.source === 'wp-json' ? 'WP API' : st.source === 'rss' ? 'RSS' : st.source || '';
+    $('smStatus').innerHTML = st.lastError
+      ? `<span style="color:var(--err)">✖ ${esc(st.lastError)}</span> • آخر محاولة: ${esc(last)}`
+      : `آخر فحص: ${esc(last)}${srcLabel ? ` • المصدر: ${esc(srcLabel)}` : ''} • ${st.enabled ? '<span style="color:var(--ok)">المراقبة التلقائية مفعّلة ✓</span>' : 'المراقبة التلقائية متوقفة'}`;
+
+    const grid = $('siteReleasesGrid');
+    const items = st.items || [];
+    if (!items.length) {
+      grid.innerHTML = `<div class="hint">لا توجد أعمال مسجّلة بعد — اضغط «فحص الموقع الآن».</div>`;
+      return;
+    }
+    grid.innerHTML = items.map((it) => `
+      <div class="media-card" style="${it.isNew ? 'border-color:rgba(52,211,153,.55);box-shadow:0 0 18px rgba(52,211,153,.14)' : ''}">
+        ${it.poster ? `<img class="poster" src="${esc(it.poster)}" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="poster">🎬</div>`}
+        <div class="body">
+          <div class="title">${it.isNew ? '<span class="st-badge st-done" style="margin-inline-end:4px">🆕 جديد</span>' : ''}${esc(it.title)}</div>
+          <div class="meta">${it.publishedAt ? new Date(it.publishedAt).toLocaleString('ar') : ''}${it.autoQueued ? ' • <span style="color:var(--ok)">أُضيف تلقائياً</span>' : ''}</div>
+          <div class="actions">
+            <button class="btn-primary btn-sm" data-smnow="${esc(it.url)}" data-smt="${esc(it.title)}" data-smp="${esc(it.poster || '')}">⬇ تنزيل</button>
+            <button class="btn-ghost btn-sm" data-smadd="${esc(it.url)}" data-smt="${esc(it.title)}" data-smp="${esc(it.poster || '')}">➕</button>
+            <button class="btn-ghost btn-sm" data-smsrv="${esc(it.url)}">🔎</button>
+          </div>
+        </div>
+      </div>`).join('');
+
+    grid.querySelectorAll('[data-smnow]').forEach((b) => b.onclick = async () => {
+      const r = await api('/api/queue/add', { priority: true, url: b.dataset.smnow, title: b.dataset.smt, poster: b.dataset.smp, ...commonOpts() });
+      toast(r.ok ? 'تم بدء التنزيل' : r.error, r.ok ? 'ok' : 'err');
+    });
+    grid.querySelectorAll('[data-smadd]').forEach((b) => b.onclick = async () => {
+      const r = await api('/api/queue/add', { url: b.dataset.smadd, title: b.dataset.smt, poster: b.dataset.smp, ...commonOpts() });
+      toast(r.ok ? (r.skippedDuplicates ? 'موجود بالفعل في القائمة' : 'أُضيف للقائمة') : r.error, r.ok ? 'ok' : 'err');
+    });
+    grid.querySelectorAll('[data-smsrv]').forEach((b) => b.onclick = () => {
+      document.querySelector('[data-view="dl"]').click();
+      document.querySelector('[data-in="single"]').click();
+      $('urlInput').value = b.dataset.smsrv;
+      resolve();
+    });
+  }
+
+  async function loadSiteMonitor() {
+    try {
+      const r = await api('/api/site-monitor');
+      if (r.ok) renderSiteMonitorState(r.state);
+    } catch {}
+  }
+
+  $('btnSaveSiteMonitor').addEventListener('click', async () => {
+    const r = await api('/api/site-monitor/config', {
+      enabled: $('smEnabled').checked,
+      intervalMinutes: Number($('smInterval').value) || 10,
+      autoDownload: $('smAutoDl').checked,
+      quality: $('smQuality').value,
+      subMode: $('smSubMode').value,
+      filterKeywords: $('smFilter').value,
+      excludeKeywords: $('smExclude').value,
+    });
+    if (r.ok) {
+      renderSiteMonitorState(r.state);
+      toast('تم حفظ إعدادات مراقبة الموقع ✓', 'ok');
+    }
+  });
+
+  $('btnCheckSiteNow').addEventListener('click', async () => {
+    $('btnCheckSiteNow').disabled = true;
+    $('smStatus').textContent = 'جاري فحص موقع ديب دراما...';
+    try {
+      const r = await api('/api/site-monitor/check', {});
+      if (r.state) renderSiteMonitorState(r.state);
+      if (r.ok) {
+        if (r.isBaseline) toast(`تم تسجيل ${r.total} عمل حالي كنقطة بداية للمراقبة ✓`, 'ok');
+        else if (r.newItems && r.newItems.length) toast(`🆕 تم العثور على ${r.newItems.length} عمل جديد!`, 'ok');
+        else toast('لا توجد إضافات جديدة منذ آخر فحص', 'ok');
+      } else {
+        toast('✖ ' + (r.error || 'فشل الفحص'), 'err');
+      }
+    } finally {
+      $('btnCheckSiteNow').disabled = false;
+    }
+  });
+
+  $('btnMarkSiteRead').addEventListener('click', async () => {
+    await api('/api/site-monitor/mark-read', {});
+    loadSiteMonitor();
+    toast('تم تعليم الكل كمقروء', 'ok');
+  });
+
+  /* ---------- Site Link Crawler ---------- */
+  state.crawlCategoriesLoaded = false;
+  state.lastCrawlResult = null;
+
+  async function loadCrawlerInit() {
+    try {
+      const h = await api('/api/crawler/history');
+      if (h.ok) {
+        state.pulledTxtPath = h.txtPath;
+        if (h.lastResult) renderCrawlResult(h.lastResult, false);
+        else if (h.count > 0) {
+          $('crResultWrap').classList.remove('hidden');
+          $('crSummary').textContent = `إجمالي المسجّل في pulled-links.txt: ${h.count} رابط`;
+        }
+      }
+    } catch {}
+    if (state.crawlCategoriesLoaded) return;
+    try {
+      const r = await api('/api/crawler/categories');
+      if (r.ok && Array.isArray(r.categories)) {
+        const sel = $('crCategory');
+        const extra = r.categories
+          .filter((c) => c.name !== 'مسلسل' && c.name !== 'فيلم')
+          .slice(0, 25)
+          .map((c) => `<option value="${c.id}">${esc(c.name)} (${c.count})</option>`)
+          .join('');
+        sel.innerHTML = `<option value="all">الكل (مسلسلات وأفلام)</option><option value="series">المسلسلات فقط</option><option value="movies">الأفلام فقط</option>` + extra;
+        state.crawlCategoriesLoaded = true;
+      }
+    } catch {}
+  }
+
+  function sendLinksToBatch(items, onlyNew) {
+    const picked = onlyNew ? items.filter((x) => !x.alreadyPulled) : items;
+    if (!picked.length) {
+      toast('لا توجد روابط جديدة لإرسالها (كلها مسحوبة قبل كده)', 'err');
+      return;
+    }
+    const text = picked.map((x) => x.url).join('\n');
+    $('batchInput').value = text;
+    updateBatchCount();
+    document.querySelector('[data-in="batch"]').click();
+    toast(`📤 تم إرسال ${picked.length} رابط إلى «روابط متعددة (Batch)»`, 'ok');
+  }
+
+  function renderCrawlResult(res, fromLive) {
+    if (!res) return;
+    state.lastCrawlResult = res;
+    if (res.txtPath) state.pulledTxtPath = res.txtPath;
+    $('crResultWrap').classList.remove('hidden');
+    $('crSummary').innerHTML =
+      `تم جلب ${res.totalFetched} رابط • <span style="color:var(--ok)">جديد: ${res.newCount}</span> • ` +
+      `<span style="color:var(--warn)">اتسحب قبل كده: ${res.alreadyPulledCount}</span> • ` +
+      `إجمالي الملف: ${res.totalInHistory}`;
+    $('btnOpenBatchTxt').classList.toggle('hidden', !res.batchTxtPath);
+
+    const list = $('crList');
+    const items = res.items || [];
+    list.innerHTML = items.map((it) => {
+      const dt = it.pulledAt ? new Date(it.pulledAt).toLocaleDateString('ar') : '';
+      const badge = it.alreadyPulled
+        ? `<span class="st-badge st-paused">✓ اتسحب قبل كده${dt ? ' (' + esc(dt) + ')' : ''}</span>`
+        : `<span class="st-badge st-done">🆕 جديد</span>`;
+      return `<div class="q-card" style="padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px">
+          <div style="font-size:13px;font-weight:700">${badge} ${esc(it.title)}</div>
+          <div style="font-size:11px;color:var(--muted);direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px">${esc(it.url)}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    if (fromLive) {
+      toast(`اكتمل السحب — جديد: ${res.newCount} | اتسحب قبل كده: ${res.alreadyPulledCount}`, 'ok');
+      if ($('crAutoSendBatch').checked) {
+        const onlyNew = $('crOnlyNew').checked;
+        const target = onlyNew ? items.filter((x) => !x.alreadyPulled) : items;
+        if (target.length) sendLinksToBatch(items, onlyNew);
+      }
+    }
+  }
+
+  $('btnStartCrawl').addEventListener('click', async () => {
+    $('btnStartCrawl').disabled = true;
+    $('btnStopCrawl').classList.remove('hidden');
+    $('crProgressWrap').classList.remove('hidden');
+    $('crStatusText').textContent = 'جاري الاتصال بموقع ديب دراما...';
+    const r = await api('/api/crawler/start', {
+      category: $('crCategory').value,
+      limit: Number($('crLimit').value),
+      search: $('crSearch').value.trim(),
+      stopOnSeen: $('crStopOnSeen').checked,
+      saveNewTxt: $('crSaveBatchTxt').checked,
+      outDir: $('outDir').value.trim(),
+    });
+    if (!r.ok) {
+      $('btnStartCrawl').disabled = false;
+      $('btnStopCrawl').classList.add('hidden');
+      $('crProgressWrap').classList.add('hidden');
+      toast('✖ ' + (r.error || 'تعذّر بدء السحب'), 'err');
+    }
+  });
+  $('btnStopCrawl').addEventListener('click', () => api('/api/crawler/stop', {}));
+  $('btnOpenPulledTxt').addEventListener('click', () => {
+    if (state.pulledTxtPath) api('/api/open', { path: state.pulledTxtPath });
+    else toast('لم يتم إنشاء ملف pulled-links.txt بعد — ابدأ السحب أولاً', 'err');
+  });
+  $('btnOpenBatchTxt').addEventListener('click', () => {
+    if (state.lastCrawlResult && state.lastCrawlResult.batchTxtPath) api('/api/open', { path: state.lastCrawlResult.batchTxtPath });
+  });
+  $('btnClearPulled').addEventListener('click', async () => {
+    await api('/api/crawler/clear-history', {});
+    state.lastCrawlResult = null;
+    $('crList').innerHTML = '';
+    $('crSummary').textContent = 'تم تصفير سجل الروابط المسحوبة';
+    $('btnOpenBatchTxt').classList.add('hidden');
+    toast('تم تصفير سجل المسحوب وملف pulled-links.txt', 'ok');
+  });
+  $('btnSendNewBatch').addEventListener('click', () => {
+    if (state.lastCrawlResult) sendLinksToBatch(state.lastCrawlResult.items || [], true);
+  });
+  $('btnSendAllBatch').addEventListener('click', () => {
+    if (state.lastCrawlResult) sendLinksToBatch(state.lastCrawlResult.items || [], false);
+  });
+  $('btnQueueNewCrawl').addEventListener('click', async () => {
+    if (!state.lastCrawlResult) return;
+    const onlyNew = $('crOnlyNew').checked;
+    const picked = onlyNew
+      ? (state.lastCrawlResult.items || []).filter((x) => !x.alreadyPulled)
+      : (state.lastCrawlResult.items || []);
+    if (!picked.length) return toast('لا توجد روابط جديدة لإضافتها', 'err');
+    const opts = commonOpts();
+    const r = await api('/api/queue/add', {
+      items: picked.map((it) => ({ url: it.url, title: it.title, serverId: 'auto', ...opts, fresh: false })),
+    });
+    if (r.ok) toast(`تمت إضافة ${r.added.length} رابط لقائمة التنزيل`, 'ok');
+  });
+
+  /* ---------- Watchlist ---------- */
+  async function loadWatchlist() {
+    const r = await api('/api/watchlist');
+    const box = $('watchList');
+    if (!r.items || !r.items.length) { box.innerHTML = `<div class="hint">لا توجد مسلسلات تحت المراقبة حالياً.</div>`; return; }
+    box.innerHTML = r.items.map((w) => `
+      <div class="q-card">
+        <div class="q-top">
+          <div><strong>${esc(w.title)}</strong><div class="hint" style="margin:2px 0">${w.totalEpisodes || 0} حلقة معروفة • آخر فحص: ${w.lastChecked ? new Date(w.lastChecked).toLocaleString('ar') : '—'}</div></div>
+          <button class="btn-danger btn-sm" data-wrm="${esc(w.id)}">🗑 إزالة</button>
+        </div>
+      </div>`).join('');
+    box.querySelectorAll('[data-wrm]').forEach((b) => b.onclick = async () => {
+      await api(`/api/watchlist/${b.dataset.wrm}/remove`, {}); loadWatchlist();
+    });
+  }
+  $('btnAddWatch').addEventListener('click', async () => {
+    const r = await api('/api/watchlist/add', { url: $('watchUrlInput').value.trim() });
+    if (r.ok) { $('watchUrlInput').value = ''; loadWatchlist(); toast('تمت الإضافة للمراقبة', 'ok'); } else toast('✖ ' + r.error, 'err');
+  });
+  $('btnCheckWatchNow').addEventListener('click', async () => {
+    toast('جاري فحص المسلسلات...');
+    const r = await api('/api/watchlist/check', {});
+    loadWatchlist();
+    toast(r.newlyFound && r.newlyFound.length ? `🔔 تم العثور على حلقات جديدة!` : 'لا توجد حلقات جديدة حالياً', 'ok');
+  });
+
+  /* ---------- Stats, Tools & Settings ---------- */
+  async function loadStats() {
+    const r = await api('/api/stats');
+    const st = r.stats || {};
+    $('stTotalGb').textContent = fmtBytes(st.totalBytes || 0);
+    $('stTotalFiles').textContent = String(st.totalFiles || 0);
+    $('stTotalHrs').textContent = ((st.totalDurationSec || 0) / 3600).toFixed(1) + ' س';
+    const sv = Object.entries(st.servers || {});
+    $('serverStats').innerHTML = sv.length ? 'موثوقية السيرفرات: ' + sv.map(([k, v]) => `<span class="pill">${esc(k)}: ✓${v.ok} / ✖${v.fail}</span>`).join(' ') : 'لا توجد إحصائيات سيرفرات بعد.';
+  }
+  $('btnResetStats').addEventListener('click', async () => { await api('/api/stats/reset', {}); loadStats(); toast('تم تصفير الإحصائيات', 'ok'); });
+
+  async function updateToolsUi() {
+    const r = await api('/api/tools/status');
+    $('toolFfmpegState').textContent = r.ffmpeg ? '✓ مثبت وجاهز' : (r.progress.ffmpeg && r.progress.ffmpeg.busy ? `${r.progress.ffmpeg.message} (${Math.round(r.progress.ffmpeg.percent || 0)}%)` : 'غير مثبت');
+    $('toolYtdlpState').textContent = r.ytdlp ? '✓ مثبت وجاهز' : (r.progress.ytdlp && r.progress.ytdlp.busy ? `${r.progress.ytdlp.message} (${Math.round(r.progress.ytdlp.percent || 0)}%)` : 'غير مثبت');
+    if ((r.progress.ffmpeg && r.progress.ffmpeg.busy) || (r.progress.ytdlp && r.progress.ytdlp.busy)) setTimeout(updateToolsUi, 1500);
+  }
+  $('btnInstallFfmpeg').addEventListener('click', async () => { await api('/api/tools/install-ffmpeg', {}); setTimeout(updateToolsUi, 500); toast('بدأ تثبيت ffmpeg في الخلفية', 'ok'); });
+  $('btnInstallYtdlp').addEventListener('click', async () => { await api('/api/tools/install-ytdlp', {}); setTimeout(updateToolsUi, 500); toast('بدأ تثبيت yt-dlp في الخلفية', 'ok'); });
+
+  function collectAllSettingsPayload() {
+    return {
+      outDir: $('outDir').value.trim(),
+      concurrency: Number($('concurrency').value) || 16,
+      maxConcurrentJobs: Number($('setMaxConc').value),
+      hwAccel: $('setHwAccel').value,
+      theme: $('setTheme').value,
+      lang: $('setLang').value,
+      maxSpeedKBps: Number($('maxSpeedKBps').value) || 0,
+      nameTemplate: $('nameTemplate').value.trim(),
+      cleanSubs: $('cleanSubs').checked,
+      clipboardWatch: $('clipboardWatch').checked,
+      scheduleAt: $('scheduleAt').value,
+      postQueueAction: $('postQueueAction').value,
+      telegramBotToken: $('setTgToken').value.trim(),
+      telegramChatId: $('setTgChat').value.trim(),
+      customDomains: $('setDomains').value.split(',').map((s) => s.trim()).filter(Boolean),
+      vidaraApiKey: $('setVidaraKey').value.trim(),
+      vidaraApiBase: $('setVidaraApiBase').value.trim() || 'https://api.vidara.so/v1',
+      vidaraFolderId: $('setVidaraFolder').value,
+      vidaraDeleteAfterUpload: $('setVidaraDeleteLocal').checked,
+      vidaraAutoUpload: $('vidaraAutoUpload').checked,
+      aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun',
+      aflamIngestKey: $('setAflamKey').value.trim(),
+      aflamStatus: $('setAflamStatus').value,
+      aflamAutoPublish: $('aflamAutoPublish').checked,
+      aflamDeleteAfterPublish: $('aflamDeleteAfterPublish').checked,
+      desktopNotify: $('setDesktopNotify').checked,
+      soundNotify: $('setSoundNotify').checked,
+      subStyle: { fontSize: Number($('subFontSize').value) || 22, primaryColor: $('subColor').value || '#FFFFFF', outline: 2, shadow: 1 },
+    };
+  }
+
+  $('btnSaveSettings').addEventListener('click', async () => {
+    const r = await api('/api/settings', collectAllSettingsPayload());
+    if (r.ok) {
+      state.cfg.settings = r.settings;
+      document.documentElement.dataset.theme = r.settings.theme;
+      applyLang(r.settings.lang);
+      toggleClipboardWatcher(r.settings.clipboardWatch);
+      loadDbInfo();
+      toast('تم حفظ الإعدادات في database.json ✓', 'ok');
+    }
+  });
+
+  $('btnRefreshDbInfo').addEventListener('click', loadDbInfo);
+  $('btnOpenDbFile').addEventListener('click', async () => {
+    const target = dbPathCache || (state.cfg && state.cfg.dbPath) || '';
+    if (!target) return toast('مسار database.json غير متاح', 'err');
+    const r = await api('/api/open', { path: target });
+    if (!r.ok) toast('✖ ' + r.error, 'err');
+  });
+  $('btnExportDb').addEventListener('click', () => {
+    window.open('/api/db/export', '_blank');
+  });
+  $('btnImportDb').addEventListener('click', () => $('dbImportFile').click());
+  $('dbImportFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const txt = await f.text();
+      const parsed = JSON.parse(txt);
+      const r = await api('/api/db/import', { data: parsed });
+      if (!r.ok) return toast('✖ ' + r.error, 'err');
+      if (r.settings) {
+        state.cfg.settings = r.settings;
+        applySettingsToUi(r.settings);
+        toggleClipboardWatcher(!!r.settings.clipboardWatch);
+      }
+      loadDbInfo();
+      loadStats();
+      loadSiteMonitor();
+      toast('✓ تم استيراد النسخة الاحتياطية إلى database.json', 'ok');
+    } catch (err) {
+      toast('✖ ملف JSON غير صالح: ' + (err.message || err), 'err');
+    }
+  });
+  $('btnTestTg').addEventListener('click', async () => {
+    const r = await api('/api/telegram/test', { botToken: $('setTgToken').value.trim(), chatId: $('setTgChat').value.trim() });
+    toast(r.ok ? 'تم إرسال رسالة الاختبار إلى Telegram ✓' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+  $('btnTestVidara').addEventListener('click', async () => {
+    const key = $('setVidaraKey').value.trim();
+    const apiBase = $('setVidaraApiBase').value.trim() || 'https://api.vidara.so/v1';
+    $('vidaraStatus').textContent = 'جاري الاتصال بحسابك على Vidara...';
+    const r = await api('/api/vidara/test', { apiKey: key, apiBase });
+    if (!r.ok) {
+      $('vidaraStatus').innerHTML = `<span style="color:var(--err)">✖ ${esc(r.error)}</span>`;
+      toast('✖ ' + r.error, 'err');
+      return;
+    }
+    const u = r.user || {};
+    $('vidaraStatus').innerHTML = `<span style="color:var(--ok)">✓ متصل: ${esc(u.username || '')}</span> • فيديوهات: ${u.videos_total ?? '—'} • مساحة متبقية: ${esc(u.storage_left ?? '—')}`;
+    const sel = $('setVidaraFolder');
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">المجلد الرئيسي (Root)</option><option value="auto">تلقائي (مجلد مستقل باسم كل مسلسل)</option>` +
+      (r.folders || []).map((f) => `<option value="${esc(f.fld_id)}">${esc(f.name)} (${f.videos ?? 0})</option>`).join('');
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    await api('/api/settings', { vidaraApiKey: key, vidaraApiBase: apiBase, vidaraFolderId: sel.value });
+    toast('✓ تم الاتصال بحساب Vidara وحفظ المفتاح!', 'ok');
+  });
+  $('btnOpenVidaraTxt').addEventListener('click', async () => {
+    const u = await api('/api/vidara/uploads');
+    if (u.ok && u.total > 0) api('/api/open', { path: u.txtPath });
+    else toast('لا توجد ملفات مرفوعة على Vidara بعد', 'err');
+  });
+  $('btnTestAflam').addEventListener('click', async () => {
+    const siteUrl = $('setAflamUrl').value.trim() || 'https://aflam.fun';
+    const ingestKey = $('setAflamKey').value.trim();
+    $('aflamStatusText').textContent = 'جاري اختبار الاتصال...';
+    const r = await api('/api/aflam/test', { siteUrl, ingestKey });
+    if (!r.ok) {
+      $('aflamStatusText').innerHTML = `<span style="color:var(--err)">✖ ${esc(r.error)}</span>`;
+      toast('✖ ' + r.error, 'err');
+      return;
+    }
+    $('aflamStatusText').innerHTML = `<span style="color:var(--ok)">${esc(r.message)}</span>`;
+    await api('/api/settings', { aflamSiteUrl: siteUrl, aflamIngestKey: ingestKey, aflamStatus: $('setAflamStatus').value });
+    toast('✓ تم التحقق من مفتاح aflam.fun وحفظه!', 'ok');
+  });
+  $('btnOpenAflamTxt').addEventListener('click', async () => {
+    const u = await api('/api/aflam/published');
+    if (u.ok && u.total > 0) api('/api/open', { path: u.txtPath });
+    else toast('لا توجد أعمال منشورة على aflam.fun بعد', 'err');
+  });
+  $('btnCancelShutdown').addEventListener('click', async () => {
+    const r = await api('/api/system/cancel-shutdown', {});
+    toast(r.ok ? 'تم إلغاء إيقاف التشغيل' : r.error, r.ok ? 'ok' : 'err');
+  });
+
+  /* ---------- Core Buttons & Keyboard Shortcuts ---------- */
+  $('btnResolve').addEventListener('click', resolve);
+  $('urlInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') resolve(); });
+  $('btnPaste').addEventListener('click', async () => {
+    try { $('urlInput').value = (await navigator.clipboard.readText()).trim(); } catch { const r = await api('/api/clipboard'); if (r.text) $('urlInput').value = r.text; }
+  });
+  $('btnBrowse').addEventListener('click', async () => {
+    const r = await api('/api/browse-folder', { initialDir: $('outDir').value.trim() });
+    if (r.ok && r.path) { $('outDir').value = r.path; api('/api/settings', { outDir: r.path }); }
+  });
+  $('btnDownloadNow').addEventListener('click', () => addSingle(true));
+  $('btnAddQueue').addEventListener('click', () => addSingle(false));
+  $('btnPauseQueue').addEventListener('click', () => api('/api/queue/pause', { pauseActive: false }));
+  $('btnResumeQueue').addEventListener('click', () => api('/api/queue/resume', {}));
+  $('btnClearFinished').addEventListener('click', () => api('/api/queue/clear', { scope: 'finished' }));
+
+  // حفظ تلقائي فوري في database.json لكل إعداد عند تغييره (يرسل الحقل المتغير فقط لتفادي مسح باقي الإعدادات)
+  const autoSaveFieldMap = {
+    outDir: () => ({ outDir: $('outDir').value.trim() }),
+    concurrency: () => ({ concurrency: Number($('concurrency').value) || 16 }),
+    maxSpeedKBps: () => ({ maxSpeedKBps: Number($('maxSpeedKBps').value) || 0 }),
+    nameTemplate: () => ({ nameTemplate: $('nameTemplate').value.trim() }),
+    cleanSubs: () => ({ cleanSubs: $('cleanSubs').checked }),
+    clipboardWatch: () => ({ clipboardWatch: $('clipboardWatch').checked }),
+    vidaraAutoUpload: () => ({ vidaraAutoUpload: $('vidaraAutoUpload').checked }),
+    aflamAutoPublish: () => ({ aflamAutoPublish: $('aflamAutoPublish').checked }),
+    aflamDeleteAfterPublish: () => ({ aflamDeleteAfterPublish: $('aflamDeleteAfterPublish').checked }),
+    scheduleAt: () => ({ scheduleAt: $('scheduleAt').value }),
+    postQueueAction: () => ({ postQueueAction: $('postQueueAction').value }),
+    subFontSize: () => ({ subStyle: { fontSize: Number($('subFontSize').value) || 22 } }),
+    subColor: () => ({ subStyle: { primaryColor: $('subColor').value || '#FFFFFF' } }),
+    setMaxConc: () => ({ maxConcurrentJobs: Number($('setMaxConc').value) || 1 }),
+    setHwAccel: () => ({ hwAccel: $('setHwAccel').value }),
+    setTheme: () => ({ theme: $('setTheme').value }),
+    setLang: () => ({ lang: $('setLang').value }),
+    setTgToken: () => ({ telegramBotToken: $('setTgToken').value.trim() }),
+    setTgChat: () => ({ telegramChatId: $('setTgChat').value.trim() }),
+    setDomains: () => ({ customDomains: $('setDomains').value.split(',').map((s) => s.trim()).filter(Boolean) }),
+    setVidaraKey: () => ({ vidaraApiKey: $('setVidaraKey').value.trim() }),
+    setVidaraApiBase: () => ({ vidaraApiBase: $('setVidaraApiBase').value.trim() || 'https://api.vidara.so/v1' }),
+    setVidaraFolder: () => ({ vidaraFolderId: $('setVidaraFolder').value }),
+    setVidaraDeleteLocal: () => ({ vidaraDeleteAfterUpload: $('setVidaraDeleteLocal').checked }),
+    setVidaraAutoUpload: () => ({ vidaraAutoUpload: $('setVidaraAutoUpload').checked }),
+    setAflamUrl: () => ({ aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun' }),
+    setAflamKey: () => ({ aflamIngestKey: $('setAflamKey').value.trim() }),
+    setAflamStatus: () => ({ aflamStatus: $('setAflamStatus').value }),
+    setAflamAutoPublish: () => ({ aflamAutoPublish: $('setAflamAutoPublish').checked }),
+    setAflamDeleteLocal: () => ({ aflamDeleteAfterPublish: $('setAflamDeleteLocal').checked }),
+    setDesktopNotify: () => ({ desktopNotify: $('setDesktopNotify').checked }),
+    setSoundNotify: () => ({ soundNotify: $('setSoundNotify').checked }),
+  };
+  Object.entries(autoSaveFieldMap).forEach(([id, buildPatch]) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('change', async () => {
+      if (!uiReady) return;
+      if ((id === 'vidaraAutoUpload' || id === 'setVidaraAutoUpload') && el.checked && (!state.cfg || !state.cfg.settings || !state.cfg.settings.vidaraApiKey)) {
+        toast('⚠ أضف مفتاح Vidara API Key في تبويب «الإعدادات» ليبدأ الرفع التلقائي', 'err');
+      }
+      if ((id === 'aflamAutoPublish' || id === 'setAflamAutoPublish') && el.checked && (!state.cfg || !state.cfg.settings || !state.cfg.settings.aflamIngestKey)) {
+        toast('⚠ أضف مفتاح INGEST_API_KEY الخاص بـ aflam.fun في تبويب «الإعدادات»', 'err');
+      }
+      const patch = buildPatch();
+      if (id === 'vidaraAutoUpload') $('setVidaraAutoUpload').checked = patch.vidaraAutoUpload;
+      if (id === 'setVidaraAutoUpload') $('vidaraAutoUpload').checked = patch.vidaraAutoUpload;
+      if (id === 'aflamAutoPublish') $('setAflamAutoPublish').checked = patch.aflamAutoPublish;
+      if (id === 'setAflamAutoPublish') $('aflamAutoPublish').checked = patch.aflamAutoPublish;
+      if (id === 'aflamDeleteAfterPublish') $('setAflamDeleteLocal').checked = patch.aflamDeleteAfterPublish;
+      if (id === 'setAflamDeleteLocal') $('aflamDeleteAfterPublish').checked = patch.aflamDeleteAfterPublish;
+      if (id === 'clipboardWatch') toggleClipboardWatcher(patch.clipboardWatch);
+      if (id === 'setTheme') document.documentElement.dataset.theme = patch.theme;
+      if (id === 'setLang') applyLang(patch.lang);
+      try {
+        const r = await api('/api/settings', patch);
+        if (r.ok && state.cfg) {
+          state.cfg.settings = r.settings;
+          if (!$('view-settings').classList.contains('hidden')) loadDbInfo();
+          if (id.startsWith('set')) toast('💾 تم الحفظ تلقائياً في database.json', 'ok');
+        }
+      } catch {}
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('playerModal').classList.add('hidden');
+      $('lanModal').classList.add('hidden');
+      $('videoEl').pause();
+    }
+  });
+
+  /* ---------- Autopilot Full Workflow ---------- */
+  let apConfigHydrated = false;
+
+  function renderAutopilotProgress(cur, ov) {
+    if (ov) {
+      const pct = Math.max(0, Math.min(100, Number(ov.percent) || 0));
+      $('apOverallFill').style.width = pct + '%';
+      $('apOverallPct').textContent = pct + '%';
+      const done = (ov.doneWorks || 0) + (ov.skippedWorks || 0) + (ov.failedWorks || 0);
+      $('apOverallText').textContent = ov.totalWorks > 0
+        ? `التقدم الإجمالي (${ov.mode}): ${done}/${ov.totalWorks} عمل (مكتمل: ${ov.doneWorks || 0} | متخطّى: ${ov.skippedWorks || 0} | فشل: ${ov.failedWorks || 0})`
+        : (ov.mode === 'watcher' ? 'المراقب الدائم 24/7 يعمل — في انتظار أعمال جديدة' : 'التقدم الإجمالي: في انتظار التشغيل');
+    }
+    const activeIdx = cur ? Number(cur.stageIndex) || 0 : 0;
+    for (let i = 1; i <= 6; i++) {
+      const el = $('apStep' + i);
+      if (!el) continue;
+      if (i < activeIdx || (cur && cur.stage === 'done')) el.className = 'badge ok';
+      else if (i === activeIdx && activeIdx > 0) el.className = 'badge accent';
+      else el.className = 'badge';
+    }
+    if (!cur) {
+      $('apCurTitle').textContent = 'لا يوجد عمل قيد المعالجة حالياً';
+      $('apCurStage').textContent = '—';
+      $('apCurFill').style.width = '0%';
+      $('apCurMeta').textContent = '—';
+      return;
+    }
+    const epInfo = cur.episodeTotal > 1 ? ` (حلقة ${cur.episodeIndex || 1}/${cur.episodeTotal})` : '';
+    $('apCurTitle').textContent = `${cur.title || cur.url || ''}${epInfo}`;
+    $('apCurStage').textContent = cur.stageLabel || cur.stage || '';
+    const p = cur.progress || {};
+    const cpct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+    $('apCurFill').style.width = cpct + '%';
+    const meta = [];
+    meta.push(`${cpct.toFixed(1)}%`);
+    if (p.speed > 0) meta.push(`${fmtBytes(p.speed)}/s`);
+    if (p.totalBytes > 0) meta.push(`${fmtBytes(p.bytes || 0)} / ${fmtBytes(p.totalBytes)}`);
+    if (p.eta > 0) meta.push(`متبقي ${fmtDur(p.eta)}`);
+    if (cur.seriesUrl) meta.push(`🔗 ${cur.seriesUrl}`);
+    $('apCurMeta').textContent = meta.join(' • ');
+  }
+
+  function appendAutopilotLog(entry) {
+    const box = $('apLogs');
+    if (!box || !entry) return;
+    const d = document.createElement('div');
+    d.className = 'ln ' + (entry.level === 'err' ? 'err' : entry.level === 'warn' ? 'warn' : /✅|✓/.test(entry.message || '') ? 'ok' : '');
+    const t = entry.t ? new Date(entry.t).toLocaleTimeString('ar-EG') : '';
+    d.textContent = t ? `[${t}] ${entry.message}` : entry.message;
+    box.appendChild(d);
+    while (box.children.length > 200) box.firstChild.remove();
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderAutopilotState(st) {
+    if (!st) return;
+    const isLive = !!(st.archiveRunning || st.watcherEnabled || st.workerActive);
+    $('apLiveDot').classList.toggle('hidden', !isLive);
+
+    const k = st.stats || {};
+    $('apKpiDone').textContent = String(k.worksCompleted || 0);
+    $('apKpiEps').textContent = String(k.episodesPublished || 0);
+    $('apKpiSkip').textContent = String(k.worksSkipped || 0);
+    $('apKpiFail').textContent = String(k.worksFailed || 0);
+    $('apKpiFreed').textContent = fmtBytes(k.bytesFreed || 0);
+
+    $('btnApArchStart').classList.toggle('hidden', !!st.archiveRunning);
+    $('btnApArchPause').classList.toggle('hidden', !st.archiveRunning);
+    $('btnApArchStop').classList.toggle('hidden', !st.archiveRunning);
+    $('btnApArchPause').textContent = st.archivePaused ? '▶ استكمال' : '⏸ إيقاف مؤقت';
+
+    $('btnApWatchStart').classList.toggle('hidden', !!st.watcherEnabled);
+    $('btnApWatchStop').classList.toggle('hidden', !st.watcherEnabled);
+
+    const wCfg = (st.config && st.config.watcher) || {};
+    const lastStr = wCfg.lastChecked ? new Date(wCfg.lastChecked).toLocaleString('ar-EG') : 'لم يُفحص بعد';
+    $('apWatchMeta').innerHTML = st.watcherEnabled
+      ? `<span style="color:var(--ok)">● يعمل دائماً كل ${wCfg.intervalMinutes || 10} دقيقة</span> • آخر فحص: ${esc(lastStr)}${wCfg.lastError ? ` • <span style="color:var(--warn)">⚠ ${esc(wCfg.lastError)}</span>` : ''}`
+      : `الحالة: متوقف • آخر فحص: ${esc(lastStr)} • أعمال منشورة مسجّلة: <strong>${st.processedCount || 0}</strong>`;
+
+    if (!apConfigHydrated && st.config) {
+      apConfigHydrated = true;
+      const a = st.config.archive || {};
+      $('apArchCat').value = a.category || 'all';
+      $('apArchLimit').value = String(a.limit ?? 0);
+      $('apArchQuality').value = a.quality || 'best';
+      $('apArchSubMode').value = a.subMode || 'soft';
+      $('apArchSkip').checked = a.skipProcessed !== false;
+      $('apArchDelete').checked = a.deleteLocalAfterVerify !== false;
+      $('apWatchInterval').value = wCfg.intervalMinutes || 10;
+      $('apWatchFilter').value = (wCfg.filterKeywords || []).join(', ');
+      $('apWatchExclude').value = (wCfg.excludeKeywords || []).join(', ');
+      $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
+    }
+
+    renderAutopilotProgress(st.currentWork, st.overall);
+    if (Array.isArray(st.logs) && !$('apLogs').children.length) {
+      st.logs.forEach(appendAutopilotLog);
+    }
+  }
+
+  async function loadAutopilotState() {
+    try {
+      const r = await api('/api/autopilot/state');
+      if (r.ok) renderAutopilotState(r.state);
+    } catch {}
+  }
+
+  $('btnApCheck').addEventListener('click', async () => {
+    $('btnApCheck').disabled = true;
+    $('apCheckMsg').textContent = 'جاري فحص الاتصال بجميع السيرفرات...';
+    try {
+      const r = await api('/api/autopilot/check', {});
+      const setB = (id, label, ok, detail) => {
+        const el = $(id);
+        el.className = 'badge ' + (ok ? 'ok' : 'warn');
+        el.textContent = `${ok ? '✓' : '✖'} ${label}${detail ? ': ' + detail : ''}`;
+      };
+      setB('apStatSite', 'deep-drama.net', r.deepDrama && r.deepDrama.ok, r.deepDrama && r.deepDrama.ok ? 'متصل' : 'فشل');
+      setB('apStatVidara', 'Vidara API', r.vidara && r.vidara.ok, r.vidara && r.vidara.ok ? (r.vidara.username || 'متصل') : 'فشل');
+      setB('apStatAflam', 'aflam.fun', r.aflam && r.aflam.ok, r.aflam && r.aflam.ok ? 'متصل + المفتاح صحيح' : 'فشل');
+      setB('apStatFfmpeg', 'ffmpeg', !!r.ffmpeg, r.ffmpeg ? 'جاهز' : 'غير مثبت');
+      const errs = [];
+      if (r.deepDrama && !r.deepDrama.ok) errs.push('deep-drama: ' + r.deepDrama.error);
+      if (r.vidara && !r.vidara.ok) errs.push('Vidara: ' + r.vidara.error);
+      if (r.aflam && !r.aflam.ok) errs.push('aflam.fun: ' + r.aflam.error);
+      $('apCheckMsg').innerHTML = r.ok
+        ? '<span style="color:var(--ok);font-weight:700">✅ كل السيرفرات والمفاتيح جاهزة 100% — تقدر تبدأ الأتمتة دلوقتي!</span>'
+        : `<span style="color:var(--warn)">⚠ ${esc(errs.join(' | '))}</span>`;
+    } catch (e) {
+      $('apCheckMsg').textContent = '✖ ' + e.message;
+    } finally {
+      $('btnApCheck').disabled = false;
+    }
+  });
+
+  $('btnApArchStart').addEventListener('click', async () => {
+    const payload = {
+      category: $('apArchCat').value,
+      limit: Number($('apArchLimit').value) || 0,
+      quality: $('apArchQuality').value,
+      subMode: $('apArchSubMode').value,
+      skipProcessed: $('apArchSkip').checked,
+      deleteLocalAfterVerify: $('apArchDelete').checked,
+    };
+    const r = await api('/api/autopilot/archive/start', payload);
+    toast(r.ok ? '▶ بدأت أتمتة الأرشيف!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+  $('btnApArchPause').addEventListener('click', async () => {
+    const isPaused = $('btnApArchPause').textContent.includes('استكمال');
+    await api(isPaused ? '/api/autopilot/archive/resume' : '/api/autopilot/archive/pause', {});
+  });
+  $('btnApArchStop').addEventListener('click', () => api('/api/autopilot/archive/stop', {}));
+
+  $('btnApWatchStart').addEventListener('click', async () => {
+    const payload = {
+      intervalMinutes: Number($('apWatchInterval').value) || 10,
+      filterKeywords: $('apWatchFilter').value.trim(),
+      excludeKeywords: $('apWatchExclude').value.trim(),
+      deleteLocalAfterVerify: $('apWatchDelete').checked,
+      quality: $('apArchQuality').value,
+      subMode: $('apArchSubMode').value,
+    };
+    const r = await api('/api/autopilot/watcher/start', payload);
+    toast(r.ok ? '♾️ تم تفعيل التشغيل الدائم 24/7!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+  $('btnApWatchStop').addEventListener('click', () => api('/api/autopilot/watcher/stop', {}));
+  $('btnApWatchNow').addEventListener('click', async () => {
+    const r = await api('/api/autopilot/watcher/check-now', {});
+    toast(r.ok ? (r.added > 0 ? `🆕 تم اكتشاف ${r.added} عمل جديد وإدراجه!` : 'لا توجد أعمال جديدة حالياً') : '⚠ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+  $('btnApResetProcessed').addEventListener('click', async () => {
+    if (!confirm('تصفير سجل الأعمال المنشورة في الأتمتة؟ (لن يتم حذف شيء من موقع aflam.fun)')) return;
+    await api('/api/autopilot/reset-processed', {});
+    toast('تم تصفير سجل المنشور', 'ok');
+  });
+  $('btnCopyCliWatch').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('node dd-download.mjs --autopilot-watch'); toast('تم نسخ أمر التشغيل الدائم ✓', 'ok'); } catch {}
+  });
+  $('btnCopyCliAll').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('node dd-download.mjs --autopilot-all'); toast('تم نسخ الأمر الكامل ✓', 'ok'); } catch {}
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

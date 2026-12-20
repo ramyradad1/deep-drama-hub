@@ -1,0 +1,73 @@
+# Deep Drama Media Hub v3.7
+
+أداة متكاملة بدون أي مكتبات خارجية (Zero Dependencies — Node.js >= 20) لتنزيل، إدارة، رفع، ونشر أعمال ديب دراما تلقائياً على **Vidara** و**aflam.fun** مع محرك أتمتة كامل يعمل محلياً أو **24/7 على السيرفر (VPS)**.
+
+## المميزات الأساسية
+- **واجهة ويب محلية كاملة (`gui.mjs` + `gui.html`):**
+  - 6 تبويبات: التنزيل والقائمة، البحث، مكتبتي والمشغل + بث LAN مع QR Code، المراقبة، **🤖 الأتمتة الكاملة (Workflow)**، الإحصائيات والإعدادات.
+  - حفظ تلقائي فوري في قاعدة بيانات JSON محلية موحّدة (`database.json`) مع نسخة احتياطية تلقائية (`.bak`) وأزرار تصدير/استيراد (Backup / Restore).
+  - دعم كامل لـ `window.ddEps` لتنزيل المسلسلات متعددة الحلقات تلقائياً (كل حلقة في مجلد منفصل باسمها) بـ `16` اتصال افتراضي، مع فك تشفير AES-128 ودعم GPU (NVENC/QSV/AMF) و`yt-dlp` احتياطي.
+- **الرفع والنشر والتحقق التلقائي:**
+  - رفع تلقائي streaming على **Vidara** (`lib/vidara-upload.mjs`).
+  - نشر تلقائي على **aflam.fun** (`lib/aflam-publish.mjs`) بنفس **التصنيفات والبوستر والقصة** عبر `POST /api/ingest`.
+  - **تحقق حي قبل الحذف:** يتأكد فعلياً من ظهور العمل والحلقة على `aflam.fun` (`GET /api/series/<slug>`) قبل حذف أي ملف أو مجلد محلي.
+- **محرك الأتمتة الكاملة (`lib/autopilot.mjs`):**
+  1. **📦 أتمتة الأرشيف (Backfill):** سحب ← تنزيل حلقة بحلقة ← رفع Vidara ← نشر `aflam.fun` ← تحقق حي ← حذف المحلي تلقائياً.
+  2. **♾️ التشغيل الدائم 24/7 (Live Watcher):** مراقبة أي أعمال أو حلقات جديدة وتنفيذ نفس الدورة تلقائياً مع استكمال تلقائي عند إعادة تشغيل السيرفر.
+
+## التشغيل المحلي (Windows)
+1. شغّل **`تشغيل-الواجهة.bat`** (أو `تشغيل-صامت.vbs` أو `node gui.mjs`).
+2. افتح `http://127.0.0.1:17321`.
+3. من تبويب **«الإحصائيات والإعدادات»** أضف:
+   - `Vidara API Key`
+   - `INGEST_API_KEY` الخاص بـ `aflam.fun`
+   - (سيتم حفظ كل الإعدادات تلقائياً في `database.json` محلياً — ملف `database.json` مستثنى من Git لحماية مفاتيحك).
+
+## التثبيت والتشغيل الدائم 24/7 على سيرفر (VPS / Linux)
+```bash
+git clone https://github.com/ramyradad1/deep-drama-hub.git
+cd deep-drama-hub
+
+# تثبيت Node.js 20+ و ffmpeg (على Ubuntu/Debian)
+sudo apt update && sudo apt install -y ffmpeg
+
+# ضبط متغيرات البيئة (أو إنشاء database.json)
+cp .env.example .env
+# عدّل .env وأضف VIDARA_API_KEY و AFLAM_INGEST_KEY
+
+# تصدير المتغيرات واختبار الجاهزية (لازم يرجّع كل علامات ✓ خضراء)
+set -a; source .env; set +a
+node dd-download.mjs --autopilot-test
+
+# تجربة أول عمل فقط قبل التشغيل الكامل
+node dd-download.mjs --autopilot-archive --limit 1
+
+# تشغيل دائم 24/7 بـ pm2 (الأرشيف + المراقب معاً)
+sudo npm i -g pm2
+pm2 start dd-download.mjs --name deep-drama-autopilot -- --autopilot-all
+pm2 save && pm2 startup
+```
+
+## أهم أوامر CLI (`dd-download.mjs`)
+| الأمر | الوصف |
+| --- | --- |
+| `node dd-download.mjs --autopilot-test` | فحص جاهزية `deep-drama.net` و`Vidara` و`aflam.fun` و`ffmpeg` |
+| `node dd-download.mjs --autopilot-archive` | أتمتة الأرشيف بالكامل (مع `--category` و`--limit`) |
+| `node dd-download.mjs --autopilot-watch` | مراقب دائم 24/7 للأعمال الجديدة ونشرها تلقائياً |
+| `node dd-download.mjs --autopilot-all` | تشغيل الأرشيف + المراقب الدائم معاً |
+| `--keep-local` | الإبقاء على النسخة المحلية وعدم حذفها بعد النشر |
+| `--install-ffmpeg` / `--install-ytdlp` | تثبيت تلقائي لـ ffmpeg / yt-dlp على Windows |
+| `--pull-links` | سحب روابط الموقع وحفظها في `pulled-links.txt` |
+
+## هيكلة المشروع
+- `gui.mjs` / `gui.html` — خادم وواجهة الويب المحلية.
+- `dd-download.mjs` — واجهة سطر الأوامر وتشغيل السيرفر بدون واجهة.
+- `lib/core.mjs` — محرك التحليل والتنزيل والدمج والتحويل (HLS/AES-128/GPU).
+- `lib/scraper.mjs` — البحث وسحب الحلقات ومراقبة الموقع وزحف الروابط.
+- `lib/vidara-upload.mjs` — عميل الرفع الرسمي على Vidara.
+- `lib/aflam-publish.mjs` — عميل النشر والتحقق الحي على `aflam.fun`.
+- `lib/autopilot.mjs` — محرك الـ 6 مراحل للأتمتة الكاملة (Backfill + 24/7 Watcher).
+- `lib/db.mjs` — قاعدة البيانات المحلية الموحّدة (`database.json` + `.bak`).
+- `lib/library.mjs` — المكتبة المحلية، البث (Range)، أدوات الترجمة، LAN.
+- `lib/qr.mjs` — مولّد QR Code بصيغة SVG بدون مكتبات.
+- `lib/tools-installer.mjs` — تثبيت ffmpeg/yt-dlp وTelegram وإجراءات ما بعد القائمة.
