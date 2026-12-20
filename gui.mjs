@@ -326,8 +326,11 @@ function sanitizeItemForWire(item) {
     id: item.id,
     url: item.url,
     title: item.title || '',
+    title_en: item.title_en || '',
     seriesTitle: item.seriesTitle || '',
     synopsis: item.synopsis || '',
+    synopsis_ar: item.synopsis_ar || item.synopsis || '',
+    synopsis_en: item.synopsis_en || '',
     categories: Array.isArray(item.categories) ? item.categories : [],
     poster: item.poster || '',
     epNum: item.epNum ?? null,
@@ -437,8 +440,11 @@ function makeQueueItem(input = {}) {
     id: randomUUID(),
     url,
     title: String(input.title || '').trim(),
+    title_en: String(input.title_en || '').trim(),
     seriesTitle: String(input.seriesTitle || '').trim(),
     synopsis: String(input.synopsis || '').trim(),
+    synopsis_ar: String(input.synopsis_ar || input.synopsis || '').trim(),
+    synopsis_en: String(input.synopsis_en || '').trim(),
     categories: Array.isArray(input.categories) ? input.categories.map((c) => String(c || '').trim()).filter(Boolean) : [],
     poster: String(input.poster || '').trim(),
     epNum: input.epNum !== undefined && input.epNum !== null && input.epNum !== '' ? Number(input.epNum) : null,
@@ -569,6 +575,9 @@ async function runSingleQueueItem(item) {
     if (pageInfo.title && !item.title) item.title = pageInfo.title;
     if (pageInfo.poster && !item.poster) item.poster = pageInfo.poster;
     if (pageInfo.synopsis && !item.synopsis) item.synopsis = pageInfo.synopsis;
+    if (pageInfo.synopsis_ar && !item.synopsis_ar) item.synopsis_ar = pageInfo.synopsis_ar;
+    if (pageInfo.synopsis_en && !item.synopsis_en) item.synopsis_en = pageInfo.synopsis_en;
+    if (pageInfo.title_en && !item.title_en) item.title_en = pageInfo.title_en;
     if (Array.isArray(pageInfo.categories) && pageInfo.categories.length && (!item.categories || !item.categories.length)) {
       item.categories = pageInfo.categories;
     }
@@ -594,8 +603,11 @@ async function runSingleQueueItem(item) {
             makeQueueItem({
               url: ep.src,
               title: ep.title,
+              title_en: item.title_en || pageInfo.title_en || '',
               seriesTitle: seriesName,
               synopsis: item.synopsis || pageInfo.synopsis || '',
+              synopsis_ar: item.synopsis_ar || pageInfo.synopsis_ar || item.synopsis || pageInfo.synopsis || '',
+              synopsis_en: item.synopsis_en || pageInfo.synopsis_en || '',
               categories: (item.categories && item.categories.length) ? item.categories : (pageInfo.categories || []),
               name: epFolderName,
               epNum: ep.epNum,
@@ -671,6 +683,9 @@ async function runSingleQueueItem(item) {
           subOffsetMs: item.subOffsetMs,
           customSubPath: item.customSubPath,
           directSubUrl: item.directSubUrl,
+          synopsisAr: item.synopsis_ar || pageInfo.synopsis_ar || item.synopsis || pageInfo.synopsis || '',
+          synopsisEn: item.synopsis_en || pageInfo.synopsis_en || '',
+          titleEn: item.title_en || pageInfo.title_en || '',
           clipStart: item.clipStart,
           clipEnd: item.clipEnd,
           maxSpeedKBps: item.maxSpeedKBps || settings.maxSpeedKBps || 0,
@@ -813,8 +828,9 @@ async function runSingleQueueItem(item) {
               series: {
                 slug: makeAflamSlug(seriesTitle),
                 title_ar: seriesTitle,
-                title_en: seriesTitle,
-                synopsis_ar: item.synopsis || pageInfo.synopsis || '',
+                title_en: item.title_en || pageInfo.title_en || completedResult.title_en || '',
+                synopsis_ar: item.synopsis_ar || pageInfo.synopsis_ar || item.synopsis || pageInfo.synopsis || completedResult.synopsis_ar || '',
+                synopsis_en: item.synopsis_en || pageInfo.synopsis_en || completedResult.synopsis_en || '',
                 poster_url: item.poster || pageInfo.poster || '',
                 backdrop_url: item.poster || pageInfo.poster || '',
                 category: mapped.category,
@@ -2367,8 +2383,9 @@ async function handleApi(req, res, url) {
         series: {
           slug: makeAflamSlug(seriesTitle),
           title_ar: seriesTitle,
-          title_en: seriesTitle,
-          synopsis_ar: item.synopsis || '',
+          title_en: item.title_en || item.result.title_en || '',
+          synopsis_ar: item.synopsis_ar || item.synopsis || item.result.synopsis_ar || '',
+          synopsis_en: item.synopsis_en || item.result.synopsis_en || '',
           poster_url: item.poster || '',
           backdrop_url: item.poster || '',
           category: mapped.category,
