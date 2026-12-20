@@ -493,6 +493,15 @@
             <input type="datetime-local" id="scheduleAt" />
           </div>
           <div>
+            <label class="field" for="subLangs">لغات الترجمة</label>
+            <select id="subLangs">
+              <option value="ar,en">العربية + الإنجليزية (AR + EN)</option>
+              <option value="ar">العربية فقط (AR)</option>
+              <option value="en">الإنجليزية فقط (EN)</option>
+              <option value="all">كل اللغات المتاحة</option>
+            </select>
+          </div>
+          <div>
             <label class="field" for="postQueueAction">بعد انتهاء القائمة</label>
             <select id="postQueueAction">
               <option value="none">لا شيء</option>
@@ -503,6 +512,7 @@
         </div>
         <div class="check-row">
           <label class="check"><input type="checkbox" id="cleanSubs" checked /> تنظيف الترجمة العربية (إزالة الإعلانات + إصلاح RTL)</label>
+          <label class="check"><input type="checkbox" id="autoTranslateSubs" checked /> 🌐 توليد اللغة الناقصة تلقائياً (عربي ⇄ إنجليزي)</label>
           <label class="check"><input type="checkbox" id="clipboardWatch" /> مراقب الحافظة (التقاط الروابط المنسوخة تلقائياً)</label>
         </div>
       </details>
@@ -1122,6 +1132,8 @@
     $('maxSpeedKBps').value = s.maxSpeedKBps || 0;
     $('nameTemplate').value = s.nameTemplate || '';
     $('cleanSubs').checked = s.cleanSubs !== false;
+    $('subLangs').value = s.subLangs || 'ar,en';
+    $('autoTranslateSubs').checked = s.autoTranslateSubs !== false;
     $('clipboardWatch').checked = !!s.clipboardWatch;
     $('vidaraAutoUpload').checked = !!s.vidaraAutoUpload;
     $('aflamAutoPublish').checked = !!s.aflamAutoPublish;
@@ -1409,6 +1421,8 @@
       videoPreset: $('videoPreset').value,
       quality: $('qualitySelect').value,
       subMode: $('subMode').value,
+      subLangs: $('subLangs').value || 'ar,en',
+      autoTranslateSubs: $('autoTranslateSubs').checked,
       cleanSubs: $('cleanSubs').checked,
       subOffsetMs: Math.round((Number($('subOffsetSec').value) || 0) * 1000),
       subStyle: { fontSize: Number($('subFontSize').value) || 22, primaryColor: $('subColor').value || '#FFFFFF', outline: 2, shadow: 1 },
@@ -2199,6 +2213,8 @@
       maxSpeedKBps: Number($('maxSpeedKBps').value) || 0,
       nameTemplate: $('nameTemplate').value.trim(),
       cleanSubs: $('cleanSubs').checked,
+      subLangs: $('subLangs').value || 'ar,en',
+      autoTranslateSubs: $('autoTranslateSubs').checked,
       clipboardWatch: $('clipboardWatch').checked,
       scheduleAt: $('scheduleAt').value,
       postQueueAction: $('postQueueAction').value,
@@ -2360,6 +2376,8 @@
     maxSpeedKBps: () => ({ maxSpeedKBps: Number($('maxSpeedKBps').value) || 0 }),
     nameTemplate: () => ({ nameTemplate: $('nameTemplate').value.trim() }),
     cleanSubs: () => ({ cleanSubs: $('cleanSubs').checked }),
+    subLangs: () => ({ subLangs: $('subLangs').value || 'ar,en' }),
+    autoTranslateSubs: () => ({ autoTranslateSubs: $('autoTranslateSubs').checked }),
     clipboardWatch: () => ({ clipboardWatch: $('clipboardWatch').checked }),
     vidaraAutoUpload: () => ({ vidaraAutoUpload: $('vidaraAutoUpload').checked }),
     aflamAutoPublish: () => ({ aflamAutoPublish: $('aflamAutoPublish').checked }),

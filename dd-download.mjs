@@ -62,6 +62,8 @@ function usage() {
   --compress original|h265|mobile720  ضغط ذكي للفيديو
   --hwaccel auto|cpu|nvenc|qsv|amf  تسريع كارت الشاشة (GPU)
   --sub-mode soft|hard|external|none  وضع الترجمة
+  --sub-langs ar,en|ar|en|all       لغات الترجمة المطلوبة (الافتراضي ar,en)
+  --no-auto-translate-subs          إيقاف الترجمة التلقائية للغة الناقصة
   --no-subs                         عدم تنزيل الترجمة
   --clean-subs                      إزالة إعلانات الترجمة وإصلاح اتجاه العربية (RTL)
   --sub-offset <sec>                إزاحة توقيت الترجمة بالثواني (مثال: 1.5 أو -0.8)
@@ -118,6 +120,8 @@ function parseArgs(argv) {
     videoPreset: 'original',
     hwAccel: 'auto',
     subMode: 'soft',
+    subLangs: 'ar,en',
+    autoTranslateSubs: true,
     cleanSubs: false,
     subOffsetMs: 0,
     clipStart: '',
@@ -152,6 +156,8 @@ function parseArgs(argv) {
       case 'compress': args.videoPreset = next().toLowerCase(); break;
       case 'hwaccel': args.hwAccel = next().toLowerCase(); break;
       case 'sub-mode': args.subMode = next().toLowerCase(); break;
+      case 'sub-langs': args.subLangs = next().toLowerCase(); break;
+      case 'no-auto-translate-subs': args.autoTranslateSubs = false; break;
       case 'no-subs': args.subMode = 'none'; break;
       case 'clean-subs': args.cleanSubs = true; break;
       case 'sub-offset': args.subOffsetMs = Math.round((Number(next()) || 0) * 1000); break;
@@ -292,6 +298,8 @@ async function processOneUrl(url, args, index, totalCount, epNum = null, directS
         hwAccel: args.hwAccel,
         quality: args.quality,
         subMode: args.subMode,
+        subLangs: args.subLangs,
+        autoTranslateSubs: args.autoTranslateSubs,
         cleanSubs: args.cleanSubs,
         subOffsetMs: args.subOffsetMs,
         directSubUrl,

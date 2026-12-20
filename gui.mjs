@@ -105,6 +105,8 @@ const DEFAULT_SETTINGS = {
   desktopNotify: true,
   soundNotify: true,
   cleanSubs: true,
+  subLangs: 'ar,en', // 'ar,en' | 'ar' | 'en' | 'all'
+  autoTranslateSubs: true,
   subStyle: { fontName: 'Arial', fontSize: 22, primaryColor: '#FFFFFF', outline: 2, shadow: 1, marginV: 20 },
   postQueueAction: 'none', // 'none' | 'sleep' | 'shutdown'
   scheduleAt: '', // ISO or datetime-local string
@@ -339,6 +341,8 @@ function sanitizeItemForWire(item) {
     hwAccel: item.hwAccel || settings.hwAccel || 'auto',
     quality: item.quality || 'best',
     subMode: item.subMode || 'soft',
+    subLangs: item.subLangs || settings.subLangs || 'ar,en',
+    autoTranslateSubs: item.autoTranslateSubs !== undefined ? !!item.autoTranslateSubs : settings.autoTranslateSubs !== false,
     cleanSubs: item.cleanSubs !== undefined ? !!item.cleanSubs : !!settings.cleanSubs,
     subOffsetMs: Number(item.subOffsetMs) || 0,
     customSubPath: item.customSubPath || '',
@@ -423,6 +427,11 @@ function makeQueueItem(input = {}) {
   const format = validFormats.includes(input.format) ? input.format : 'auto';
   const validPresets = ['original', 'h265', 'mobile720'];
   const videoPreset = validPresets.includes(input.videoPreset) ? input.videoPreset : 'original';
+  const validSubLangs = ['ar,en', 'ar', 'en', 'all'];
+  const subLangs = validSubLangs.includes(String(input.subLangs || '').trim().toLowerCase())
+    ? String(input.subLangs).trim().toLowerCase()
+    : (validSubLangs.includes(String(settings.subLangs || '').trim().toLowerCase()) ? String(settings.subLangs).trim().toLowerCase() : 'ar,en');
+  const autoTranslateSubs = input.autoTranslateSubs !== undefined ? !!input.autoTranslateSubs : settings.autoTranslateSubs !== false;
   const now = Date.now();
   return {
     id: randomUUID(),
@@ -443,6 +452,8 @@ function makeQueueItem(input = {}) {
     hwAccel: input.hwAccel || settings.hwAccel || 'auto',
     quality: String(input.quality || 'best').trim() || 'best',
     subMode,
+    subLangs,
+    autoTranslateSubs,
     cleanSubs: input.cleanSubs !== undefined ? !!input.cleanSubs : !!settings.cleanSubs,
     subOffsetMs: Number(input.subOffsetMs) || 0,
     customSubPath: String(input.customSubPath || '').trim(),
@@ -597,6 +608,8 @@ async function runSingleQueueItem(item) {
               hwAccel: item.hwAccel,
               quality: item.quality,
               subMode: item.subMode,
+              subLangs: item.subLangs,
+              autoTranslateSubs: item.autoTranslateSubs,
               cleanSubs: item.cleanSubs,
               subOffsetMs: item.subOffsetMs,
               subStyle: item.subStyle,
@@ -651,6 +664,8 @@ async function runSingleQueueItem(item) {
           hwAccel: item.hwAccel || settings.hwAccel || 'auto',
           quality: item.quality,
           subMode: item.subMode,
+          subLangs: item.subLangs || settings.subLangs || 'ar,en',
+          autoTranslateSubs: item.autoTranslateSubs !== undefined ? !!item.autoTranslateSubs : settings.autoTranslateSubs !== false,
           subStyle: item.subStyle || settings.subStyle,
           cleanSubs: item.cleanSubs,
           subOffsetMs: item.subOffsetMs,
@@ -718,6 +733,8 @@ async function runSingleQueueItem(item) {
           outDir: item.outDir,
           title: item.name || item.title || pageInfo.title,
           quality: item.quality,
+          subMode: item.subMode || 'soft',
+          subLangs: item.subLangs || settings.subLangs || 'ar,en',
           signal: controller.signal,
           onLog: (ln) => pushItemLog(item, ln),
         });
@@ -809,6 +826,8 @@ async function runSingleQueueItem(item) {
                 title_ar: epTitle,
                 duration_sec: Math.max(1, Math.round(completedResult.duration || 180)),
                 hls_url: upRes.embedUrl,
+                subtitle_ar_url: (completedResult.subtitleUrls && completedResult.subtitleUrls.ar) || '',
+                subtitle_en_url: (completedResult.subtitleUrls && completedResult.subtitleUrls.en) || '',
                 servers: [
                   { name: 'Vidara', provider: 'vidara', type: 'embed', url: upRes.embedUrl, priority: 1 },
                 ],
@@ -1310,10 +1329,17 @@ function play(it){
   v.innerHTML = '';
   v.src = '/lan/stream?path=' + encodeURIComponent(it.path) + q;
   if(it.subtitles && it.subtitles.length){
-    const tr = document.createElement('track');
-    tr.kind = 'subtitles'; tr.srclang = 'ar'; tr.label = 'العربية'; tr.default = true;
-    tr.src = '/lan/sub?path=' + encodeURIComponent(it.subtitles[0].path) + q;
-    v.appendChild(tr);
+    it.subtitles.forEach((sb, idx) => {
+      const tr = document.createElement('track');
+      const nm = String(sb.name || sb.path || '').toLowerCase();
+      const isEnSub = /\.en\.(vtt|srt)$/i.test(nm) || /english/i.test(nm);
+      tr.kind = 'subtitles';
+      tr.srclang = isEnSub ? 'en' : 'ar';
+      tr.label = isEnSub ? 'English' : 'العربية';
+      tr.default = isEnSub ? (it.subtitles.length === 1) : (idx === 0 || !it.subtitles.some(x => /\.ar\./i.test(String(x.name || x.path || ''))));
+      tr.src = '/lan/sub?path=' + encodeURIComponent(sb.path) + q;
+      v.appendChild(tr);
+    });
   }
   document.getElementById('nowTitle').textContent = it.title;
   document.getElementById('playerWrap').classList.remove('hidden');
@@ -2354,6 +2380,8 @@ async function handleApi(req, res, url) {
           title_ar: item.epNum ? `الحلقة ${String(epNum).padStart(2, '0')}` : seriesTitle,
           duration_sec: Math.max(1, Math.round(item.result.duration || 180)),
           hls_url: item.result.vidara.embedUrl,
+          subtitle_ar_url: (item.result.subtitleUrls && item.result.subtitleUrls.ar) || '',
+          subtitle_en_url: (item.result.subtitleUrls && item.result.subtitleUrls.en) || '',
           servers: [{ name: 'Vidara', provider: 'vidara', type: 'embed', url: item.result.vidara.embedUrl, priority: 1 }],
         },
       });
