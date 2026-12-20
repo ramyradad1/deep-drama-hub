@@ -59,6 +59,7 @@ import {
   getVidaraUserInfo,
   listVidaraFolders,
   uploadFileToVidara,
+  normalizeVidaraUrls,
 } from './lib/vidara-upload.mjs';
 import {
   mapCategoriesForAflam,
@@ -72,7 +73,7 @@ import { createLocalDb } from './lib/db.mjs';
 
 const HOST = process.env.HOST || '127.0.0.1';
 const BASE_PORT = Number(process.env.PORT) || 17321;
-const BUILD_ID = '3.8-always-on';
+const BUILD_ID = '3.9-vidara-url-fix';
 const STARTED_AT = Date.now();
 let PORT = BASE_PORT;
 let triedReplaceStale = false;
@@ -173,6 +174,50 @@ let vidaraUploads = db.data.vidaraUploads;
 let aflamPublished = db.data.aflamPublished;
 let stats = db.data.stats;
 let siteMonitor = db.data.siteMonitor;
+
+// إصلاح تلقائي لأي روابط Vidara مكرّرة البادئة في database.json (مثل https://vidaraa.cc/e/https://vidara.to/e/...)
+(() => {
+  let fixedCount = 0;
+  const fixUrl = (u) => {
+    const s = String(u || '').trim();
+    if (!/^https?:\/\/[^/]+\/(?:e|v|embed)\/https?:\/\//i.test(s)) return s;
+    const norm = normalizeVidaraUrls(s, s);
+    return /\/v\//i.test(s.replace(/\/(e|v)\/https?:.*/i, '/$1/')) ? norm.watchUrl : norm.embedUrl;
+  };
+  for (const v of vidaraUploads) {
+    if (!v) continue;
+    const norm = normalizeVidaraUrls(v.filecode || v.embedUrl || v.url, v.url || v.embedUrl);
+    if (norm.filecode && (v.filecode !== norm.filecode || v.embedUrl !== norm.embedUrl || v.url !== norm.watchUrl)) {
+      v.filecode = norm.filecode;
+      v.url = norm.watchUrl;
+      v.embedUrl = norm.embedUrl;
+      fixedCount++;
+    }
+  }
+  for (const a of aflamPublished) {
+    if (!a || !a.embedUrl) continue;
+    const next = fixUrl(a.embedUrl);
+    if (next && next !== a.embedUrl) { a.embedUrl = next; fixedCount++; }
+  }
+  if (db.data.queue && Array.isArray(db.data.queue.items)) {
+    for (const q of db.data.queue.items) {
+      if (q && q.result && q.result.vidara) {
+        const vv = q.result.vidara;
+        const norm = normalizeVidaraUrls(vv.filecode || vv.embedUrl || vv.url, vv.url || vv.embedUrl);
+        if (norm.filecode && (vv.filecode !== norm.filecode || vv.embedUrl !== norm.embedUrl || vv.url !== norm.watchUrl)) {
+          vv.filecode = norm.filecode;
+          vv.url = norm.watchUrl;
+          vv.embedUrl = norm.embedUrl;
+          fixedCount++;
+        }
+      }
+    }
+  }
+  if (fixedCount > 0) {
+    try { db.saveNowSync(); } catch {}
+    console.log(`🔧 تم إصلاح ${fixedCount} رابط Vidara مكرّر البادئة في database.json تلقائياً`);
+  }
+})();
 
 function syncRefsFromDb() {
   settings = db.data.settings;

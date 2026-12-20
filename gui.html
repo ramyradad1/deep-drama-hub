@@ -849,6 +849,7 @@
         <button class="btn-ghost btn-sm" id="btnOpenDbFile" type="button">📂 فتح database.json</button>
         <button class="btn-ok btn-sm" id="btnExportDb" type="button">⬇ تصدير نسخة احتياطية (Backup)</button>
         <button class="btn-primary btn-sm" id="btnImportDb" type="button">⬆ استيراد نسخة احتياطية (Restore)</button>
+        <button class="btn-ghost btn-sm" id="btnCopyEnvBlock" type="button">📋 نسخ المفاتيح بصيغة .env (للسيرفر)</button>
         <input type="file" id="dbImportFile" accept=".json,application/json" class="hidden" />
       </div>
     </section>
@@ -1110,7 +1111,7 @@
   }
 
   /* ---------- Init ---------- */
-  const EXPECTED_BUILD = '3.8-always-on';
+  const EXPECTED_BUILD = '3.9-vidara-url-fix';
 
   function applySettingsToUi(s = {}) {
     document.documentElement.dataset.theme = s.theme || 'dark';
@@ -2243,6 +2244,24 @@
     window.open('/api/db/export', '_blank');
   });
   $('btnImportDb').addEventListener('click', () => $('dbImportFile').click());
+  $('btnCopyEnvBlock').addEventListener('click', async () => {
+    const lines = [
+      `VIDARA_API_KEY=${$('setVidaraKey').value.trim()}`,
+      `VIDARA_API_BASE=${$('setVidaraApiBase').value.trim() || 'https://api.vidara.so/v1'}`,
+      `AFLAM_INGEST_KEY=${$('setAflamKey').value.trim()}`,
+      `AFLAM_SITE_URL=${$('setAflamUrl').value.trim() || 'https://aflam.fun'}`,
+      'OUT_DIR=./downloads',
+      'HOST=127.0.0.1',
+      'PORT=17321',
+    ];
+    const txt = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast('تم نسخ ملف .env بالكامل (مع مفاتيحك) ✓', 'ok');
+    } catch {
+      toast('تعذّر النسخ التلقائي — افتح database.json أو انسخ المفاتيح بالعين', 'err');
+    }
+  });
   $('dbImportFile').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -2586,6 +2605,37 @@
     await api('/api/autopilot/reset-processed', {});
     toast('تم تصفير سجل المنشور', 'ok');
   });
+  /* ---------- إظهار / إخفاء / نسخ المفاتيح (API Keys) ---------- */
+  document.querySelectorAll('input[type="password"]').forEach((inp) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;gap:6px;align-items:center';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    inp.style.flex = '1';
+    const eye = document.createElement('button');
+    eye.type = 'button';
+    eye.className = 'btn-ghost btn-sm';
+    eye.title = 'إظهار / إخفاء المفتاح';
+    eye.textContent = '👁';
+    eye.addEventListener('click', () => {
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      eye.textContent = show ? '🙈' : '👁';
+    });
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn-ghost btn-sm';
+    copy.title = 'نسخ المفتاح';
+    copy.textContent = '📋';
+    copy.addEventListener('click', async () => {
+      if (!inp.value) return toast('الخانة فاضية', 'err');
+      try { await navigator.clipboard.writeText(inp.value); toast('تم نسخ المفتاح ✓', 'ok'); }
+      catch { inp.type = 'text'; inp.select(); toast('حدّد ونسخ يدوياً (Ctrl+C)', 'ok'); }
+    });
+    wrap.appendChild(eye);
+    wrap.appendChild(copy);
+  });
+
   $('btnCopyCliWatch').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText('node dd-download.mjs --autopilot-watch'); toast('تم نسخ أمر التشغيل الدائم ✓', 'ok'); } catch {}
   });
