@@ -469,6 +469,17 @@ async function main() {
         process.exit(0);
       });
     }
+    process.on('SIGHUP', () => {});
+    process.on('uncaughtException', (err) => {
+      clearProgLine();
+      log(`⚠ uncaughtException (مستمر): ${err && err.message ? err.message : err}`);
+      try { db.saveNowSync(); } catch {}
+    });
+    process.on('unhandledRejection', (reason) => {
+      clearProgLine();
+      log(`⚠ unhandledRejection (مستمر): ${reason && reason.message ? reason.message : reason}`);
+      try { db.saveNowSync(); } catch {}
+    });
 
     if (args.autopilotTest) {
       log('🔍 فحص جاهزية كل السيرفرات والمفاتيح...');

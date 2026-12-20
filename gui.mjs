@@ -72,7 +72,8 @@ import { createLocalDb } from './lib/db.mjs';
 
 const HOST = process.env.HOST || '127.0.0.1';
 const BASE_PORT = Number(process.env.PORT) || 17321;
-const BUILD_ID = '3.7-autopilot';
+const BUILD_ID = '3.8-always-on';
+const STARTED_AT = Date.now();
 let PORT = BASE_PORT;
 let triedReplaceStale = false;
 const NO_OPEN = process.argv.includes('--no-open');
@@ -1199,7 +1200,18 @@ const autopilot = createAutopilotEngine({
   onRecordAflam: (rec) => recordAflamPublish(rec),
   onSendTelegram: sendTelegramMessage,
 });
-autopilot.resumeWatcherIfEnabled();
+autopilot.resumeOnBoot();
+
+// حماية ضد الإغلاق بسبب قفل التيرمينال (SIGHUP) أو أي خطأ غير متوقع
+process.on('SIGHUP', () => {});
+process.on('uncaughtException', (err) => {
+  try { console.error(`[${new Date().toISOString()}] ⚠ uncaughtException (تم احتواؤه لاستمرار الخادم):`, err && err.stack ? err.stack : err); } catch {}
+  try { db.saveNowSync(); } catch {}
+});
+process.on('unhandledRejection', (reason) => {
+  try { console.error(`[${new Date().toISOString()}] ⚠ unhandledRejection (تم احتواؤه لاستمرار الخادم):`, reason && reason.stack ? reason.stack : reason); } catch {}
+  try { db.saveNowSync(); } catch {}
+});
 
 /* -------------------------- خادم البث على الشبكة المحلية (LAN) -------------------------- */
 
@@ -1438,8 +1450,10 @@ async function handleApi(req, res, url) {
       scriptDir: SCRIPT_DIR,
       dbPath: db.path,
       platform: process.platform,
-      version: '3.0',
+      version: '3.7',
       buildId: BUILD_ID,
+      startedAt: STARTED_AT,
+      pid: process.pid,
     });
   }
 
@@ -1470,20 +1484,8 @@ async function handleApi(req, res, url) {
       syncRefsFromDb();
       loadQueue();
       loadPulledLinks();
-
-/* ---------------- محرك الأتمتة الكاملة (Autopilot Workflow) ---------------- */
-
-const autopilot = createAutopilotEngine({
-  db,
-  getSettings: () => settings,
-  workDir: SCRIPT_DIR,
-  onEvent: (evt) => broadcastQueue(evt),
-  onRecordVidara: (rec) => recordVidaraUpload(rec),
-  onRecordAflam: (rec) => recordAflamPublish(rec),
-  onSendTelegram: sendTelegramMessage,
-});
-autopilot.resumeWatcherIfEnabled();
       restartSiteMonitorTimer();
+      autopilot.resumeOnBoot();
       broadcastQueueSnapshot();
       return json(res, 200, { ok: true, settings, ...imp.meta });
     } catch (e) {

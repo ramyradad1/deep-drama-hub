@@ -4,7 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "🚀 تجهيز Deep Drama Media Hub على Ubuntu..."
+echo "🚀 تجهيز Deep Drama Media Hub ليعمل دائماً 24/7 على Ubuntu..."
 
 # 1. Check Node.js >= 20
 NEED_NODE=0
@@ -42,23 +42,30 @@ fi
 
 # 3. Executable permissions
 chmod +x "$SCRIPT_DIR/start-ubuntu.sh" \
+         "$SCRIPT_DIR/stop-ubuntu.sh" \
+         "$SCRIPT_DIR/install-service-ubuntu.sh" \
          "$SCRIPT_DIR/start-autopilot-ubuntu.sh" \
          "$SCRIPT_DIR/setup-ubuntu.sh" \
          "$SCRIPT_DIR/Deep-Drama-Hub.desktop" \
          "$SCRIPT_DIR/gui.mjs" \
          "$SCRIPT_DIR/dd-download.mjs"
 
-# 4. Generate absolute double-click .desktop launcher
+# 4. Install Always-On systemd service (auto-start on boot + auto-restart in 3s on crash)
+if [ -x "$SCRIPT_DIR/install-service-ubuntu.sh" ]; then
+  "$SCRIPT_DIR/install-service-ubuntu.sh" || true
+fi
+
+# 5. Generate silent double-click .desktop launcher (opens dashboard; server stays running forever!)
 DESKTOP_CONTENT="[Desktop Entry]
 Version=1.0
 Type=Application
 Name=Deep Drama Hub
 Name[ar]=ديب دراما هب
-Comment=Deep Drama Media Hub v3.7 — Start Server & Open Browser
+Comment=Deep Drama Media Hub v3.7 — Always-On Background Server & Dashboard
 Exec=${SCRIPT_DIR}/start-ubuntu.sh
 Path=${SCRIPT_DIR}
 Icon=${SCRIPT_DIR}/icon.svg
-Terminal=true
+Terminal=false
 StartupNotify=true
 Categories=AudioVideo;Network;Utility;
 "
@@ -89,6 +96,6 @@ fi
 
 echo ""
 echo "✅ تم التجهيز بالكامل!"
-echo "▶ تقدر دلوقتي تعمل دبل كليك على أيقونة «Deep Drama Hub» على سطح المكتب (أو داخل المجلد)"
-echo "▶ أو تشغّل مباشرة من التيرمينال: ./start-ubuntu.sh"
-echo "▶ أو لتشغيل الأتمتة 24/7 بدون واجهة: ./start-autopilot-ubuntu.sh"
+echo "🟢 الخادم شغال دائماً في الخلفية الآن — إغلاق المتصفح أو التيرمينال مش هيوقفه!"
+echo "▶ دبل كليك على أيقونة «Deep Drama Hub» على سطح المكتب بيفتح لوحة التحكم مباشرة"
+echo "⏹ ولإيقافه يدوياً في أي وقت: ./stop-ubuntu.sh"

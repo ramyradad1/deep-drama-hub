@@ -257,6 +257,7 @@
       <span class="badge" id="badgeFfmpeg">ffmpeg...</span>
       <span class="badge hidden" id="badgeGpu">GPU</span>
       <span class="badge" id="badgeDisk">💾 ...</span>
+      <span class="badge ok" id="badgeAlwaysOn" title="إغلاق المتصفح لا يوقف الخادم أو الأتمتة">🟢 شغال دائماً</span>
       <span class="badge accent" id="badgeQueue">القائمة: 0</span>
     </div>
   </header>
@@ -1109,7 +1110,7 @@
   }
 
   /* ---------- Init ---------- */
-  const EXPECTED_BUILD = '3.7-autopilot';
+  const EXPECTED_BUILD = '3.8-always-on';
 
   function applySettingsToUi(s = {}) {
     document.documentElement.dataset.theme = s.theme || 'dark';
@@ -1517,6 +1518,20 @@
   /* ---------- Queue SSE & Drag-and-Drop ---------- */
   function connectQueueStream() {
     const es = new EventSource('/api/queue/events');
+    let firstOpen = true;
+    es.onopen = () => {
+      const b = $('badgeAlwaysOn');
+      if (b) { b.className = 'badge ok'; b.textContent = '🟢 شغال دائماً'; }
+      if (!firstOpen) {
+        loadAutopilotState();
+        loadSiteMonitor();
+      }
+      firstOpen = false;
+    };
+    es.onerror = () => {
+      const b = $('badgeAlwaysOn');
+      if (b) { b.className = 'badge warn'; b.textContent = '↻ إعادة الاتصال...'; }
+    };
     es.onmessage = (ev) => {
       let e; try { e = JSON.parse(ev.data); } catch { return; }
       if (e.type === 'snapshot') { state.queuePaused = !!e.paused; state.items = e.items || []; renderQueue(); }
