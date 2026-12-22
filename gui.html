@@ -2579,7 +2579,17 @@
       const dbadge = $('apDailyBadge');
       if (dbadge) {
         dbadge.className = 'badge ' + (d.limitReached ? 'warn' : 'ok');
-        dbadge.textContent = `اليوم: رفع ${d.uploads || 0} / ${uMax} | حلقات ${d.episodes || 0} / ${eMax}`;
+        if (d.limitReached && d.resumeAt) {
+          const remSec = Math.max(0, Math.ceil((d.resumeAt - Date.now()) / 1000));
+          const hh = String(Math.floor(remSec / 3600)).padStart(2, '0');
+          const mm = String(Math.floor((remSec % 3600) / 60)).padStart(2, '0');
+          const ss = String(remSec % 60).padStart(2, '0');
+          const cd = remSec >= 3600 ? `${hh}س ${mm}د` : (remSec >= 60 ? `${mm}د ${ss}ث` : `${ss}ث`);
+          const targetUtc = new Date(d.resumeAt).toISOString().slice(11, 16) + ' UTC';
+          dbadge.textContent = `⏸ الحد (${d.uploads || 0}/${uMax} | ${d.episodes || 0}/${eMax}) · استئناف خلال ${cd} (${targetUtc})`;
+        } else {
+          dbadge.textContent = `اليوم: رفع ${d.uploads || 0} / ${uMax} | حلقات ${d.episodes || 0} / ${eMax}`;
+        }
       }
       if (!apConfigHydrated) {
         if ($('apMaxUploadsDay')) $('apMaxUploadsDay').value = String(d.maxUploadsPerDay ?? 400);

@@ -323,6 +323,7 @@ STRINGS = {
         "tab_settings": "  ⚙ Settings  ",
         "daily_label": "▤ Daily Limit:",
         "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
+        "daily_badge_limit": "⏸ Limit (%d/%s | %d/%s) · Resume in %s (%s)",
         "daily_uploads": "Uploads/day:",
         "daily_episodes": "Episodes/day:",
         "btn_save_daily": "✓ Save Limit",
@@ -541,6 +542,7 @@ STRINGS = {
         "tab_settings": "  ⚙ الإعدادات الكاملة  ",
         "daily_label": "▤ الحد اليومي:",
         "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
+        "daily_badge_limit": "⏸ الحد (%d/%s | %d/%s) · استئناف خلال %s (%s)",
         "daily_uploads": "رفع/يوم:",
         "daily_episodes": "حلقات/يوم:",
         "btn_save_daily": "✓ حفظ الحد",
@@ -2375,16 +2377,9 @@ class DesktopHubApp:
 
         daily = st.get("daily") or {}
         if daily:
-            u_val = int(daily.get("uploads") or 0)
-            e_val = int(daily.get("episodes") or 0)
             u_max = int(daily.get("maxUploadsPerDay", 400))
             e_max = int(daily.get("maxEpisodesPerDay", 400))
-            reached = bool(daily.get("limitReached"))
-            self.daily_badge.configure(
-                text=self.t("daily_badge", u_val, str(u_max) if u_max > 0 else "∞", e_val, str(e_max) if e_max > 0 else "∞"),
-                bg="#78350f" if reached else "#064e3b",
-                fg="#fde68a" if reached else "#6ee7b7",
-            )
+            self._update_daily_badge_now(daily)
             if not self.config_hydrated:
                 self.var_max_uploads_day.set(str(u_max))
                 self.var_max_eps_day.set(str(e_max))
@@ -2441,9 +2436,40 @@ class DesktopHubApp:
             extra = ("  |  ⚠ %s" % err) if err else ""
             self.watch_stage_lbl.configure(text=self.t("watch_no_next", last_str, extra))
 
+    def _update_daily_badge_now(self, daily=None):
+        d = daily if isinstance(daily, dict) else (self.state.get("daily") or {})
+        if not d:
+            return
+        u_val = int(d.get("uploads") or 0)
+        e_val = int(d.get("episodes") or 0)
+        u_max = int(d.get("maxUploadsPerDay", 400))
+        e_max = int(d.get("maxEpisodesPerDay", 400))
+        u_max_s = str(u_max) if u_max > 0 else "∞"
+        e_max_s = str(e_max) if e_max > 0 else "∞"
+        reached = bool(d.get("limitReached"))
+        if reached:
+            resume_at_ms = float(d.get("resumeAt") or d.get("resetAt") or 0)
+            if resume_at_ms > 0:
+                rem_sec = max(0, int((resume_at_ms - time.time() * 1000) / 1000))
+                target_utc = time.strftime("%H:%M UTC", time.gmtime(resume_at_ms / 1000.0))
+            else:
+                rem_sec = max(0, int(d.get("resumeInSec") or 0))
+                target_utc = "00:00 UTC"
+            cd_str = fmt_duration(rem_sec)
+            txt = self.t("daily_badge_limit", u_val, u_max_s, e_val, e_max_s, cd_str, target_utc)
+        else:
+            txt = self.t("daily_badge", u_val, u_max_s, e_val, e_max_s)
+        self.daily_badge.configure(
+            text=txt,
+            bg="#78350f" if reached else "#064e3b",
+            fg="#fde68a" if reached else "#6ee7b7",
+        )
+
     def _tick_countdown(self):
         try:
             self._update_watcher_countdown_label()
+            if (self.state.get("daily") or {}).get("limitReached"):
+                self._update_daily_badge_now()
         except Exception:
             pass
         finally:

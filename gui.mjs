@@ -1594,6 +1594,7 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && p === '/api/settings') {
+    const prevVidaraKey = String((settings && settings.vidaraApiKey) || '').trim();
     const body = await readBody(req);
     settings = {
       ...settings,
@@ -1605,6 +1606,10 @@ async function handleApi(req, res, url) {
     };
     db.data.settings = settings;
     await db.saveNow();
+    const nextVidaraKey = String((settings && settings.vidaraApiKey) || '').trim();
+    if (nextVidaraKey && nextVidaraKey !== prevVidaraKey) {
+      await autopilot.onVidaraKeyChanged();
+    }
     if (body.scheduleAt) {
       const targetMs = new Date(body.scheduleAt).getTime();
       if (Number.isFinite(targetMs) && targetMs > Date.now() && !queueState.paused) {
