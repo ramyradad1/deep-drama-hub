@@ -1,6 +1,8 @@
 # Ensure Linux/Ubuntu launchers and source files always keep LF line endings
 * text=auto
 *.sh text eol=lf
+*.py text eol=lf
+*.pyw text eol=lf
 *.desktop text eol=lf
 *.mjs text eol=lf
 *.html text eol=lf

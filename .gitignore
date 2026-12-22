@@ -44,6 +44,7 @@ downloads/
 .watchdog.pid
 .server-out.log
 .server-err.log
+desktop-gui-error.log
 *.log
 *.tmp
 

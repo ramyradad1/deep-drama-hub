@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Deep Drama Desktop (1GB RAM)
+Name[ar]=ديب دراما ديسكتوب (خفيف)
+Comment=Lightweight Python Tkinter GUI — Parallel Automation & Live Monitor (No Browser)
+Exec=bash -c 'cd "$(dirname "%k")" && ./start-desktop-ubuntu.sh'
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Network;Utility;

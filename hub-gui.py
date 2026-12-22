@@ -11,6 +11,7 @@ hub-gui.py — Deep Drama Desktop Hub (Python 3 + Tkinter, Zero pip dependencies
 import argparse
 import ctypes
 import datetime
+import glob
 import json
 import os
 import platform
@@ -20,20 +21,55 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
+import urllib.error
+import urllib.request
 import webbrowser
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ERROR_LOG_PATH = os.path.join(SCRIPT_DIR, "desktop-gui-error.log")
+
+
+def _write_error_log(text):
+    try:
+        with open(ERROR_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write("[%s] %s\n" % (datetime.datetime.now().isoformat(), text))
+    except Exception:
+        pass
+
+
+def _show_fatal_popup(title, message):
+    _write_error_log("%s: %s" % (title, message))
+    try:
+        sys.stderr.write("%s: %s\n" % (title, message))
+    except Exception:
+        pass
+    if platform.system().lower() == "linux":
+        for tool_cmd in (
+            ["zenity", "--error", "--title=" + title, "--text=" + message],
+            ["kdialog", "--error", message, "--title", title],
+            ["xmessage", "-center", title + "\n\n" + message],
+        ):
+            if shutil.which(tool_cmd[0]):
+                try:
+                    subprocess.Popen(tool_cmd)
+                    return
+                except Exception:
+                    pass
+
 
 try:
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 except ImportError:
-    sys.stderr.write(
-        "خطأ: مكتبة tkinter غير مثبتة في Python.\n"
+    _show_fatal_popup(
+        "tkinter غير مثبتة",
+        "مكتبة tkinter غير مثبتة في Python.\n"
         "على Ubuntu / Debian ثبّتها بالأمر التالي:\n"
-        "  sudo apt-get update && sudo apt-get install -y python3-tk\n"
+        "sudo apt-get update && sudo apt-get install -y python3-tk",
     )
     sys.exit(1)
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BRIDGE_PATH = os.path.join(SCRIPT_DIR, "lib", "desktop-bridge.mjs")
 
 # ---------------- Luxury Dark Cinema Theme (Matches aflam.fun) ----------------
@@ -181,27 +217,83 @@ def get_disk_free_gb(target_path):
         return 0.0
 
 
-def find_node_binary():
-    node_bin = shutil.which("node")
-    if not node_bin:
-        return None
+def _check_node_major(candidate):
+    if not candidate or not os.path.isfile(candidate):
+        return False
     try:
         creationflags = 0
         if os.name == "nt":
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         res = subprocess.run(
-            [node_bin, "-p", "process.versions.node.split('.')[0]"],
+            [candidate, "-p", "process.versions.node.split('.')[0]"],
             capture_output=True,
             text=True,
             timeout=5,
             creationflags=creationflags,
         )
         major = int((res.stdout or "0").strip())
-        if major < 20:
-            return None
+        return major >= 20
     except Exception:
-        return None
-    return node_bin
+        return False
+
+
+def find_node_binary():
+    candidates = []
+    which_node = shutil.which("node")
+    if which_node:
+        candidates.append(which_node)
+
+    if os.name == "nt":
+        for p in (
+            r"C:\Program Files\nodejs\node.exe",
+            r"C:\Program Files (x86)\nodejs\node.exe",
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "nodejs", "node.exe"),
+            os.path.join(os.environ.get("NVM_SYMLINK", ""), "node.exe"),
+        ):
+            if p:
+                candidates.append(p)
+    else:
+        home = os.path.expanduser("~")
+        candidates.extend([
+            "/usr/local/bin/node",
+            "/usr/bin/node",
+            "/snap/bin/node",
+            os.path.join(home, ".volta", "bin", "node"),
+            os.path.join(home, ".fnm", "aliases", "default", "bin", "node"),
+            os.path.join(home, ".asdf", "shims", "node"),
+        ])
+        nvm_hits = sorted(glob.glob(os.path.join(home, ".nvm", "versions", "node", "*", "bin", "node")), reverse=True)
+        candidates.extend(nvm_hits)
+
+    seen = set()
+    for cand in candidates:
+        norm = os.path.normcase(os.path.abspath(cand)) if cand else ""
+        if not norm or norm in seen:
+            continue
+        seen.add(norm)
+        if _check_node_major(cand):
+            return cand
+    return None
+
+
+def stop_background_web_gui_if_running():
+    """Single-writer handoff: cleanly stop gui.mjs if running on localhost so both never write database.json together."""
+    port = os.environ.get("PORT", "17321").strip() or "17321"
+    base_url = "http://127.0.0.1:%s" % port
+    try:
+        req = urllib.request.Request(base_url + "/api/config", method="GET")
+        with urllib.request.urlopen(req, timeout=0.6) as resp:
+            if resp.status != 200:
+                return
+    except Exception:
+        return
+    try:
+        shut_req = urllib.request.Request(base_url + "/api/shutdown", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(shut_req, timeout=1.5):
+            pass
+        time.sleep(0.6)
+    except Exception:
+        pass
 
 
 class BridgeClient:
@@ -1793,35 +1885,53 @@ class DesktopHubApp:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Deep Drama Desktop Hub (Python Tkinter)")
-    parser.add_argument("--db", dest="db_path", default=None, help="Path to existing database.json to continue from")
-    parser.add_argument("--resume", action="store_true", help="Auto-resume active archive/watcher from database.json")
-    parser.add_argument("--no-resume", action="store_true", help="Disable auto-resume on boot")
-    args = parser.parse_args()
+    try:
+        parser = argparse.ArgumentParser(description="Deep Drama Desktop Hub (Python Tkinter)")
+        parser.add_argument("--db", dest="db_path", default=None, help="Path to existing database.json to continue from")
+        parser.add_argument("--resume", action="store_true", help="Auto-resume active archive/watcher from database.json")
+        parser.add_argument("--no-resume", action="store_true", help="Disable auto-resume on boot")
+        args = parser.parse_args()
 
-    auto_resume = bool(args.resume and not args.no_resume)
-    resolved_db = os.path.abspath(args.db_path) if args.db_path else None
+        auto_resume = bool(args.resume and not args.no_resume)
+        resolved_db = os.path.abspath(args.db_path) if args.db_path else None
 
-    if not os.path.exists(BRIDGE_PATH):
-        messagebox.showerror("خطأ", "ملف الجسر غير موجود:\n%s" % BRIDGE_PATH)
-        sys.exit(1)
+        if not os.path.exists(BRIDGE_PATH):
+            root = tk.Tk()
+            root.withdraw()
+            messagebox.showerror("خطأ", "ملف الجسر غير موجود:\n%s" % BRIDGE_PATH)
+            sys.exit(1)
 
-    node_bin = find_node_binary()
-    if not node_bin:
+        node_bin = find_node_binary()
+        if not node_bin:
+            root = tk.Tk()
+            root.withdraw()
+            messagebox.showerror(
+                "Node.js 20+ مطلوب",
+                "لم يتم العثور على Node.js الإصدار 20 أو أحدث.\n"
+                "على Ubuntu ثبّته ثم أعد تشغيل الأداة:\n"
+                "curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -\n"
+                "sudo apt-get install -y nodejs",
+            )
+            sys.exit(1)
+
+        stop_background_web_gui_if_running()
+
         root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror(
-            "Node.js 20+ مطلوب",
-            "لم يتم العثور على Node.js الإصدار 20 أو أحدث.\n"
-            "على Ubuntu ثبّته ثم أعد تشغيل الأداة:\n"
-            "curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -\n"
-            "sudo apt-get install -y nodejs",
-        )
+        DesktopHubApp(root, node_bin, db_path=resolved_db, auto_resume=auto_resume)
+        root.mainloop()
+    except SystemExit:
+        raise
+    except Exception:
+        err_tb = traceback.format_exc()
+        _write_error_log(err_tb)
+        try:
+            err_root = tk.Tk()
+            err_root.withdraw()
+            messagebox.showerror("Deep Drama Desktop Hub — خطأ", "حدث خطأ غير متوقع (تم الحفظ في desktop-gui-error.log):\n\n" + err_tb[-900:])
+            err_root.destroy()
+        except Exception:
+            pass
         sys.exit(1)
-
-    root = tk.Tk()
-    DesktopHubApp(root, node_bin, db_path=resolved_db, auto_resume=auto_resume)
-    root.mainloop()
 
 
 if __name__ == "__main__":
