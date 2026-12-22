@@ -283,6 +283,17 @@ STRINGS = {
         "pill_par_on": "⚡ Parallel: Active!",
         "pill_always_on": "● Always-On 24/7",
         "ram_disk": "RAM: %s  |  Free Disk: %.1f GB",
+        "cpu_pill": "CPU: %.0f%%",
+        "ram_pill": "RAM: %d/%d MB (%.0f%%)",
+        "ram_pill_na": "RAM: —",
+        "disk_pill": "Disk: %.1f GB",
+        "sys_res_title": "⚡ System Load (Live CPU / RAM / Disk)",
+        "sys_cpu_lbl": "CPU Load:",
+        "sys_ram_lbl": "RAM Usage:",
+        "sys_disk_lbl": "Free Disk:",
+        "sys_cpu_val": "%.1f%%  (%d cores%s)",
+        "sys_ram_val": "%d / %d MB  (%.0f%%)",
+        "sys_disk_val": "%.2f GB free",
         "btn_start_both": "▶ Start Archive + Monitor (Parallel)",
         "btn_stop_all": "■ Stop All",
         "btn_hdr_check": "⌕ Check Readiness",
@@ -502,6 +513,17 @@ STRINGS = {
         "pill_par_on": "⚡ التوازي: نشط (معاً!)",
         "pill_always_on": "● شغال دائم 24/7",
         "ram_disk": "RAM: %s  |  القرص الحر: %.1f GB",
+        "cpu_pill": "المعالج: %.0f%%",
+        "ram_pill": "الرام: %d/%d MB (%.0f%%)",
+        "ram_pill_na": "الرام: —",
+        "disk_pill": "القرص: %.1f GB",
+        "sys_res_title": "⚡ ضغط النظام (المعالج / الرام / القرص)",
+        "sys_cpu_lbl": "ضغط المعالج (CPU):",
+        "sys_ram_lbl": "استهلاك الرام (RAM):",
+        "sys_disk_lbl": "المساحة الحرة:",
+        "sys_cpu_val": "%.1f%%  (%d أنوية%s)",
+        "sys_ram_val": "%d / %d MB  (%.0f%%)",
+        "sys_disk_val": "%.2f GB متاح",
         "btn_start_both": "▶ تشغيل الأتمتة + المراقبة بالتوازي",
         "btn_stop_all": "■ إيقاف الكل",
         "btn_hdr_check": "⌕ فحص الجاهزية",
@@ -768,6 +790,82 @@ def fmt_time_short(ms):
         return datetime.datetime.fromtimestamp(ts).strftime("%H:%M:%S")
     except (OSError, OverflowError, ValueError):
         return ""
+
+
+def _read_cpu_times():
+    """Return (idle_ticks, total_ticks) using only Python stdlib on Linux/Windows."""
+    system_name = platform.system().lower()
+    try:
+        if system_name == "linux" and os.path.exists("/proc/stat"):
+            with open("/proc/stat", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("cpu "):
+                        parts = line.split()[1:]
+                        vals = [int(x) for x in parts[:8]]
+                        if len(vals) >= 4:
+                            idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+                            return (idle, sum(vals))
+                        break
+        elif system_name == "windows":
+            class FILETIME(ctypes.Structure):
+                _fields_ = [
+                    ("dwLowDateTime", ctypes.c_ulong),
+                    ("dwHighDateTime", ctypes.c_ulong),
+                ]
+            idle_ft, kernel_ft, user_ft = FILETIME(), FILETIME(), FILETIME()
+            if ctypes.windll.kernel32.GetSystemTimes(
+                ctypes.byref(idle_ft),
+                ctypes.byref(kernel_ft),
+                ctypes.byref(user_ft),
+            ):
+                idle = (idle_ft.dwHighDateTime << 32) | idle_ft.dwLowDateTime
+                kernel = (kernel_ft.dwHighDateTime << 32) | kernel_ft.dwLowDateTime
+                user = (user_ft.dwHighDateTime << 32) | user_ft.dwLowDateTime
+                # On Windows, kernel time includes idle time.
+                return (idle, kernel + user)
+    except Exception:
+        pass
+    return None
+
+
+_CPU_PREV = _read_cpu_times()
+_CPU_LAST_PCT = 0.0
+
+
+def get_cpu_info():
+    """Return live CPU load dict: percent, cores, load1, load5."""
+    global _CPU_PREV, _CPU_LAST_PCT
+    cur = _read_cpu_times()
+    if cur is not None:
+        if _CPU_PREV is not None:
+            d_idle = cur[0] - _CPU_PREV[0]
+            d_total = cur[1] - _CPU_PREV[1]
+            if d_total > 0:
+                _CPU_LAST_PCT = max(0.0, min(100.0, ((d_total - d_idle) / float(d_total)) * 100.0))
+        _CPU_PREV = cur
+    cores = os.cpu_count() or 1
+    load1, load5 = None, None
+    try:
+        avg = os.getloadavg()
+        load1 = float(avg[0])
+        load5 = float(avg[1])
+    except (AttributeError, OSError):
+        pass
+    return {
+        "percent": round(_CPU_LAST_PCT, 1),
+        "cores": cores,
+        "load1": load1,
+        "load5": load5,
+    }
+
+
+def _usage_colors(pct):
+    """Return (pill_bg, pill_fg, bar_color) for a 0..100 usage percentage."""
+    if pct >= 85.0:
+        return ("#7f1d1d", "#fca5a5", "#ef4444")
+    if pct >= 65.0:
+        return ("#78350f", "#fde68a", "#f59e0b")
+    return ("#064e3b", "#6ee7b7", "#10b981")
 
 
 def get_memory_info():
@@ -1389,8 +1487,19 @@ class DesktopHubApp:
         self.pill_always_on = self._make_pill(top_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
         self._reg_text(self.pill_always_on, "pill_always_on").pack(side="left", padx=3)
 
-        self.res_lbl = tk.Label(top_row, text="RAM: ... | Free Disk: ...", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=10, pady=4)
-        self.res_lbl.pack(side="right")
+        res_frame = tk.Frame(top_row, bg=COLORS["surface"])
+        res_frame.pack(side="right")
+
+        self.cpu_lbl = tk.Label(res_frame, text="CPU: —%", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.cpu_lbl.pack(side="left", padx=(0, 4))
+
+        self.ram_lbl = tk.Label(res_frame, text="RAM: —", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.ram_lbl.pack(side="left", padx=(0, 4))
+
+        self.disk_lbl = tk.Label(res_frame, text="Disk: — GB", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.disk_lbl.pack(side="left")
+
+        self.res_lbl = self.ram_lbl
 
         ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
         ctrl_row.pack(fill="x", padx=14, pady=(2, 10))
@@ -1819,6 +1928,51 @@ class DesktopHubApp:
             val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
             val.pack(pady=(0, 8))
             self.kpi_labels[key] = val
+
+        sys_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        sys_box.pack(fill="x", padx=4, pady=(4, 2))
+        self._reg_text(
+            tk.Label(sys_box, text=self.t("sys_res_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")),
+            "sys_res_title",
+        ).pack(anchor="w", padx=12, pady=(8, 6))
+
+        sys_grid = tk.Frame(sys_box, bg=COLORS["surface"])
+        sys_grid.pack(fill="x", padx=12, pady=(0, 10))
+        sys_grid.grid_columnconfigure(1, weight=1)
+
+        self._bar_last_state = {}
+
+        # Row 0: CPU
+        self._reg_text(
+            tk.Label(sys_grid, text=self.t("sys_cpu_lbl"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"), width=18, anchor="w"),
+            "sys_cpu_lbl",
+        ).grid(row=0, column=0, sticky="w", pady=3)
+        self.sys_cpu_canvas = tk.Canvas(sys_grid, height=12, bg=COLORS["surface_alt"], highlightthickness=0)
+        self.sys_cpu_canvas.grid(row=0, column=1, sticky="ew", padx=(6, 10), pady=3)
+        self.sys_cpu_bar_rect = self.sys_cpu_canvas.create_rectangle(0, 0, 0, 12, fill="#10b981", width=0)
+        self.sys_cpu_canvas.bind("<Configure>", lambda _e: self._redraw_canvas_bar(self.sys_cpu_canvas, self.sys_cpu_bar_rect))
+        self.sys_cpu_val_lbl = tk.Label(sys_grid, text="—", bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 8, "bold"), width=28, anchor="w")
+        self.sys_cpu_val_lbl.grid(row=0, column=2, sticky="w", pady=3)
+
+        # Row 1: RAM
+        self._reg_text(
+            tk.Label(sys_grid, text=self.t("sys_ram_lbl"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"), width=18, anchor="w"),
+            "sys_ram_lbl",
+        ).grid(row=1, column=0, sticky="w", pady=3)
+        self.sys_ram_canvas = tk.Canvas(sys_grid, height=12, bg=COLORS["surface_alt"], highlightthickness=0)
+        self.sys_ram_canvas.grid(row=1, column=1, sticky="ew", padx=(6, 10), pady=3)
+        self.sys_ram_bar_rect = self.sys_ram_canvas.create_rectangle(0, 0, 0, 12, fill="#10b981", width=0)
+        self.sys_ram_canvas.bind("<Configure>", lambda _e: self._redraw_canvas_bar(self.sys_ram_canvas, self.sys_ram_bar_rect))
+        self.sys_ram_val_lbl = tk.Label(sys_grid, text="—", bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 8, "bold"), width=28, anchor="w")
+        self.sys_ram_val_lbl.grid(row=1, column=2, sticky="w", pady=3)
+
+        # Row 2: Disk
+        self._reg_text(
+            tk.Label(sys_grid, text=self.t("sys_disk_lbl"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"), width=18, anchor="w"),
+            "sys_disk_lbl",
+        ).grid(row=2, column=0, sticky="w", pady=3)
+        self.sys_disk_val_lbl = tk.Label(sys_grid, text="—", bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 8, "bold"), anchor="w")
+        self.sys_disk_val_lbl.grid(row=2, column=1, columnspan=2, sticky="w", padx=(6, 0), pady=3)
 
         rd_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         rd_box.pack(fill="x", padx=4, pady=6)
@@ -2476,11 +2630,73 @@ class DesktopHubApp:
             if not self.closing:
                 self.root.after(1000, self._tick_countdown)
 
+    def _set_canvas_bar(self, canvas, rect_id, pct, fill_color):
+        pct_c = max(0.0, min(100.0, float(pct)))
+        self._bar_last_state[canvas] = (pct_c, fill_color)
+        cw = canvas.winfo_width()
+        if cw <= 1:
+            cw = 260
+        w = max(0, min(cw, int(cw * (pct_c / 100.0))))
+        canvas.coords(rect_id, 0, 0, w, 12)
+        canvas.itemconfigure(rect_id, fill=fill_color)
+
+    def _redraw_canvas_bar(self, canvas, rect_id):
+        state = self._bar_last_state.get(canvas)
+        if not state:
+            return
+        pct_c, fill_color = state
+        cw = canvas.winfo_width()
+        if cw <= 1:
+            return
+        w = max(0, min(cw, int(cw * (pct_c / 100.0))))
+        canvas.coords(rect_id, 0, 0, w, 12)
+        canvas.itemconfigure(rect_id, fill=fill_color)
+
     def _update_resources_now(self):
+        cpu = get_cpu_info()
+        cpu_pct = float(cpu.get("percent") or 0.0)
+        cores = int(cpu.get("cores") or 1)
+        load1 = cpu.get("load1")
+        cpu_bg, cpu_fg, cpu_bar = _usage_colors(cpu_pct)
+        self.cpu_lbl.configure(text=self.t("cpu_pill", cpu_pct), bg=cpu_bg, fg=cpu_fg)
+
         used_mb, total_mb = get_memory_info()
+        ram_pct = (used_mb / total_mb * 100.0) if total_mb > 0 else 0.0
+        if total_mb > 0:
+            ram_bg, ram_fg, ram_bar = _usage_colors(ram_pct)
+            self.ram_lbl.configure(
+                text=self.t("ram_pill", int(used_mb), int(total_mb), ram_pct),
+                bg=ram_bg,
+                fg=ram_fg,
+            )
+        else:
+            ram_bar = "#10b981"
+            self.ram_lbl.configure(text=self.t("ram_pill_na"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
+
         free_gb = get_disk_free_gb(self.current_out_dir)
-        ram_str = ("%d/%d MB" % (int(used_mb), int(total_mb))) if total_mb > 0 else "—"
-        self.res_lbl.configure(text=self.t("ram_disk", ram_str, free_gb))
+        if free_gb < 1.0:
+            disk_bg, disk_fg = "#7f1d1d", "#fca5a5"
+        elif free_gb < 3.0:
+            disk_bg, disk_fg = "#78350f", "#fde68a"
+        else:
+            disk_bg, disk_fg = COLORS["surface_alt"], COLORS["muted"]
+        self.disk_lbl.configure(text=self.t("disk_pill", free_gb), bg=disk_bg, fg=disk_fg)
+
+        if hasattr(self, "sys_cpu_canvas"):
+            load_extra = (" · load %.2f" % load1) if load1 is not None else ""
+            self._set_canvas_bar(self.sys_cpu_canvas, self.sys_cpu_bar_rect, cpu_pct, cpu_bar)
+            self.sys_cpu_val_lbl.configure(text=self.t("sys_cpu_val", cpu_pct, cores, load_extra), fg=cpu_fg)
+
+            self._set_canvas_bar(self.sys_ram_canvas, self.sys_ram_bar_rect, ram_pct, ram_bar)
+            if total_mb > 0:
+                self.sys_ram_val_lbl.configure(
+                    text=self.t("sys_ram_val", int(used_mb), int(total_mb), ram_pct),
+                    fg=ram_fg,
+                )
+            else:
+                self.sys_ram_val_lbl.configure(text="—", fg=COLORS["muted"])
+
+            self.sys_disk_val_lbl.configure(text=self.t("sys_disk_val", free_gb), fg=disk_fg if free_gb < 3.0 else COLORS["text"])
 
     def _tick_resources(self):
         try:
@@ -2489,7 +2705,7 @@ class DesktopHubApp:
             pass
         finally:
             if not self.closing:
-                self.root.after(3000, self._tick_resources)
+                self.root.after(2000, self._tick_resources)
 
     # ---------------- Logs ----------------
     def _matches_log_filter(self, entry):

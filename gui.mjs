@@ -6,6 +6,7 @@
  * التشغيل: node gui.mjs   (أو انقر على «تشغيل-الواجهة.bat» أو «تشغيل-صامت.vbs»)
  */
 import http from 'node:http';
+import os from 'node:os';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -1464,6 +1465,39 @@ async function startLanServer(outDir, pin = '') {
 
 /* -------------------------- أدوات HTTP -------------------------- */
 
+function readCpuTotals() {
+  const list = os.cpus() || [];
+  let idle = 0;
+  let total = 0;
+  for (const c of list) {
+    const t = c.times || {};
+    idle += t.idle || 0;
+    total += (t.user || 0) + (t.nice || 0) + (t.sys || 0) + (t.irq || 0) + (t.idle || 0);
+  }
+  return { idle, total, cores: list.length || 1 };
+}
+
+let prevCpuSnap = readCpuTotals();
+let lastCpuPercent = 0;
+
+function sampleCpuUsage() {
+  const cur = readCpuTotals();
+  const dTotal = cur.total - prevCpuSnap.total;
+  const dIdle = cur.idle - prevCpuSnap.idle;
+  if (dTotal > 0) {
+    lastCpuPercent = Math.max(0, Math.min(100, Math.round(((dTotal - dIdle) / dTotal) * 1000) / 10));
+    prevCpuSnap = cur;
+  }
+  const load = os.loadavg ? os.loadavg() : [0, 0, 0];
+  return {
+    percent: lastCpuPercent,
+    cores: cur.cores,
+    load1: Math.round((load[0] || 0) * 100) / 100,
+    load5: Math.round((load[1] || 0) * 100) / 100,
+    load15: Math.round((load[2] || 0) * 100) / 100,
+  };
+}
+
 function logServer(msg) {
   console.log(msg);
 }
@@ -1626,6 +1660,32 @@ async function handleApi(req, res, url) {
     const dir = url.searchParams.get('dir') || settings.outDir || process.cwd();
     const disk = await getFreeDiskSpace(dir);
     return json(res, 200, { ok: true, disk });
+  }
+
+  if (req.method === 'GET' && p === '/api/system/resources') {
+    const dir = url.searchParams.get('dir') || settings.outDir || process.cwd();
+    const cpu = sampleCpuUsage();
+    const totalBytes = os.totalmem();
+    const freeBytes = os.freemem();
+    const usedBytes = Math.max(0, totalBytes - freeBytes);
+    const ramPercent = totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 1000) / 10 : 0;
+    const disk = await getFreeDiskSpace(dir);
+    const processRssMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
+    return json(res, 200, {
+      ok: true,
+      cpu,
+      ram: {
+        usedBytes,
+        totalBytes,
+        freeBytes,
+        usedMb: Math.round(usedBytes / 1048576),
+        totalMb: Math.round(totalBytes / 1048576),
+        percent: ramPercent,
+      },
+      disk,
+      processRssMb,
+      uptimeSec: Math.round(os.uptime()),
+    });
   }
 
   if (req.method === 'POST' && p === '/api/system/cancel-shutdown') {

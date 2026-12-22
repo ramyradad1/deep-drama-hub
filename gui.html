@@ -78,6 +78,7 @@
   }
   .badge.ok { color: var(--ok); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
   .badge.warn { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+  .badge.err { color: var(--err); border-color: rgba(248,113,113,.38); background: rgba(248,113,113,.12); }
   .badge.accent { color: #c4b5fd; border-color: rgba(124,92,255,.35); background: rgba(124,92,255,.12); }
 
   /* Main Navigation */
@@ -256,6 +257,8 @@
     <div class="badges">
       <span class="badge" id="badgeFfmpeg">ffmpeg...</span>
       <span class="badge hidden" id="badgeGpu">GPU</span>
+      <span class="badge" id="badgeCpu" title="ضغط المعالج (CPU)">⚡ CPU: ...%</span>
+      <span class="badge" id="badgeRam" title="استهلاك الذاكرة (RAM)">🧠 RAM: ...</span>
       <span class="badge" id="badgeDisk">💾 ...</span>
       <span class="badge ok" id="badgeAlwaysOn" title="إغلاق المتصفح لا يوقف الخادم أو الأتمتة">🟢 شغال دائماً</span>
       <span class="badge accent" id="badgeQueue">القائمة: 0</span>
@@ -1278,6 +1281,35 @@
     updateToolsUi();
     loadSiteMonitor();
     loadAutopilotState();
+    refreshSystemResources();
+    setInterval(() => { if (!document.hidden) refreshSystemResources(); }, 3000);
+  }
+
+  async function refreshSystemResources() {
+    try {
+      const r = await api('/api/system/resources');
+      if (!r || !r.ok) return;
+      const clsFor = (pct) => (pct >= 85 ? 'err' : (pct >= 65 ? 'warn' : 'ok'));
+      const cpuEl = $('badgeCpu');
+      if (cpuEl && r.cpu) {
+        const pct = Number(r.cpu.percent) || 0;
+        cpuEl.className = 'badge ' + clsFor(pct);
+        cpuEl.textContent = `⚡ CPU: ${pct.toFixed(0)}%`;
+        const loadStr = r.cpu.load1 ? ` | Load: ${r.cpu.load1}` : '';
+        cpuEl.title = `ضغط المعالج: ${pct.toFixed(1)}% (${r.cpu.cores || 1} أنوية${loadStr})`;
+      }
+      const ramEl = $('badgeRam');
+      if (ramEl && r.ram) {
+        const pct = Number(r.ram.percent) || 0;
+        ramEl.className = 'badge ' + clsFor(pct);
+        ramEl.textContent = `🧠 RAM: ${r.ram.usedMb || 0}/${r.ram.totalMb || 0} MB (${pct.toFixed(0)}%)`;
+        ramEl.title = `استهلاك الرام: ${pct.toFixed(1)}% | RSS العملية: ${r.processRssMb || 0} MB`;
+      }
+      const diskEl = $('badgeDisk');
+      if (diskEl && r.disk && typeof r.disk.freeBytes === 'number') {
+        diskEl.textContent = `💾 ${fmtBytes(r.disk.freeBytes)} متاح`;
+      }
+    } catch {}
   }
 
   /* ---------- Main Views ---------- */
