@@ -458,6 +458,7 @@ class DesktopHubApp:
         self.db_info = {}
         self.config_hydrated = False
         self.settings_loaded = False
+        self._last_processed_sig = None
         self.log_entries = []
         self.log_filter = "all"
         self.watcher_next_check_at = 0
@@ -1242,7 +1243,7 @@ class DesktopHubApp:
         self._cmd_refresh_db_info()
         self._cmd_reload_settings()
         self._cmd_refresh_history()
-        self._tick_resources()
+        self._update_resources_now()
 
     def _cmd_refresh_db_info(self):
         self.bridge.send_cmd(
@@ -1439,8 +1440,25 @@ class DesktopHubApp:
         else:
             self.pill_parallel.configure(text="⚡ التوازي: غير نشط", bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-        # Buttons
-        self.btn_arch_pause.configure(text="▶ استكمال" if arch_paused else "⏸ إيقاف مؤقت")
+        # Buttons state management
+        self.btn_arch_pause.configure(
+            text="▶ استكمال" if arch_paused else "⏸ إيقاف مؤقت",
+            state="normal" if arch_on else "disabled",
+        )
+        self.btn_arch_start.configure(state="disabled" if arch_on else "normal")
+        self.btn_arch_stop.configure(state="normal" if arch_on else "disabled")
+        self.btn_watch_start.configure(state="disabled" if watch_on else "normal")
+        self.btn_watch_stop.configure(state="normal" if watch_on else "disabled")
+        self.btn_watch_now.configure(state="disabled" if st.get("watcherChecking") else "normal")
+        self.btn_start_both.configure(state="disabled" if (arch_on and watch_on) else "normal")
+        self.btn_stop_all.configure(state="normal" if (arch_on or watch_on) else "disabled")
+
+        # Auto-refresh DB info and history table when processed counts change after initial hydration
+        proc_sig = (int(st.get("processedCount") or 0), int(st.get("processedEpisodesCount") or 0))
+        if self._last_processed_sig is not None and proc_sig != self._last_processed_sig:
+            self._cmd_refresh_db_info()
+            self._cmd_refresh_history()
+        self._last_processed_sig = proc_sig
 
         # Hydrate config once on load
         cfg = st.get("config") or {}
@@ -1502,7 +1520,7 @@ class DesktopHubApp:
         self._update_watcher_countdown_label()
         self.root.after(1000, self._tick_countdown)
 
-    def _tick_resources(self):
+    def _update_resources_now(self):
         used_mb, total_mb = get_memory_info()
         free_gb = get_disk_free_gb(self.current_out_dir)
         if total_mb > 0:
@@ -1510,6 +1528,9 @@ class DesktopHubApp:
         else:
             ram_str = "RAM: —"
         self.res_lbl.configure(text="%s  |  القرص الحر: %.1f GB" % (ram_str, free_gb))
+
+    def _tick_resources(self):
+        self._update_resources_now()
         self.root.after(3000, self._tick_resources)
 
     # ---------------- Logs ----------------
@@ -1579,13 +1600,20 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_arch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
-        return {
+        opts = {
             "category": self.var_arch_cat.get() or "all",
             "limit": limit,
             "concurrency": conc,
             "skipProcessed": bool(self.var_arch_skip.get()),
             "deleteLocalAfterVerify": bool(self.var_arch_del.get()),
         }
+        if self.settings_loaded:
+            opts["quality"] = self.set_vars["quality"].get() or "best"
+            opts["format"] = self.set_vars["format"].get() or "auto"
+            opts["subMode"] = self.set_vars["subMode"].get() or "soft"
+            opts["subLangs"] = self.set_vars["subLangs"].get() or "ar,en"
+            opts["autoTranslateSubs"] = bool(self.set_vars["autoTranslateSubs"].get())
+        return opts
 
     def _get_watcher_opts(self):
         try:
@@ -1596,13 +1624,20 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_watch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
-        return {
+        opts = {
             "intervalMinutes": interval,
             "concurrency": conc,
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
         }
+        if self.settings_loaded:
+            opts["quality"] = self.set_vars["quality"].get() or "best"
+            opts["format"] = self.set_vars["format"].get() or "auto"
+            opts["subMode"] = self.set_vars["subMode"].get() or "soft"
+            opts["subLangs"] = self.set_vars["subLangs"].get() or "ar,en"
+            opts["autoTranslateSubs"] = bool(self.set_vars["autoTranslateSubs"].get())
+        return opts
 
     # ---------------- Commands: Parallel / Archive / Watcher ----------------
     def _cmd_start_both(self):
@@ -1768,7 +1803,11 @@ class DesktopHubApp:
             return
         self.bridge.send_cmd(
             "resetProcessed",
-            callback=lambda r: (self._on_simple_result(r, "تم تصفير سجل الأتمتة"), self._cmd_refresh_history()),
+            callback=lambda r: (
+                self._on_simple_result(r, "تم تصفير سجل الأتمتة"),
+                self._cmd_refresh_db_info(),
+                self._cmd_refresh_history(),
+            ),
         )
 
     # ---------------- Commands: Settings ----------------
@@ -1790,6 +1829,16 @@ class DesktopHubApp:
             self.btn_save_settings.configure(state="normal")
             self.settings_msg.configure(text="✓ الإعدادات محمّلة من database.json", fg=COLORS["muted"])
             self.current_out_dir = s.get("outDir") or SCRIPT_DIR
+            defaults = {
+                "outDir": SCRIPT_DIR,
+                "quality": "best",
+                "format": "auto",
+                "subMode": "soft",
+                "subLangs": "ar,en",
+                "aflamStatus": "published",
+                "vidaraApiBase": "https://api.vidara.so/v1",
+                "aflamSiteUrl": "https://aflam.fun",
+            }
             for key, var in self.set_vars.items():
                 if key == "customDomains":
                     domains = s.get("customDomains") or []
@@ -1797,9 +1846,13 @@ class DesktopHubApp:
                 elif key in ("autoTranslateSubs", "cleanSubs"):
                     var.set(bool(s.get(key, True)))
                 elif key == "concurrency":
-                    var.set(str(s.get(key, 16)))
+                    var.set(str(s.get(key, 16) or 16))
                 else:
-                    var.set(str(s.get(key) if s.get(key) is not None else ""))
+                    raw_val = s.get(key)
+                    if raw_val is None or (isinstance(raw_val, str) and not raw_val.strip() and key in defaults):
+                        var.set(defaults.get(key, ""))
+                    else:
+                        var.set(str(raw_val))
 
         self.bridge.send_cmd("getSettings", callback=_done)
 
