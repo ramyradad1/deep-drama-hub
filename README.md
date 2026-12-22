@@ -28,8 +28,9 @@
 
 التشغيل والاستكمال على نفس `database.json`:
 - بتقرأ وتكمل **تلقائياً على نفس `database.json`** الموجود في مجلد المشروع (بنفس المفاتيح وسجل الأعمال والحلقات المنشورة بدون أي تكرار).
-- **Windows:** دبل كليك على **`start-desktop-windows.bat`** (أو `python hub-gui.py --db "C:\path\to\database.json" --resume`).
-- **Ubuntu:** `./start-desktop-ubuntu.sh` (أو دبل كليك على أيقونة **`Deep Drama Desktop (1GB RAM)`** بعد `./setup-ubuntu.sh`).
+- **Windows (تشغيل دائم 24/7):** دبل كليك على **`تشغيل-دائم-ديسكتوب.vbs`** (يعيد تشغيل نفسه تلقائياً خلال 3 ثوانٍ لو حصل أي خطأ أو قفل مفاجئ، ويمنع نوم الجهاز أثناء الرفع) — وللإيقاف اليدوي النهائي: **`إيقاف-ديسكتوب.bat`** أو زر **«🛑 إغلاق نهائي»** داخل البرنامج.
+- **Windows (تشغيل عادي):** دبل كليك على **`تشغيل-ديسكتوب.bat`** أو `hub-gui.pyw` أو `hub-gui.py`.
+- **Ubuntu (تشغيل دائم 24/7 + إقلاع تلقائي):** `./start-desktop-ubuntu.sh` (أو دبل كليك على أيقونة **`Deep Drama Desktop (1GB RAM)`** بعد `./setup-ubuntu.sh`، ويشتغل تلقائياً مع فتح الجهاز ويعيد تشغيل نفسه خلال 3 ثوانٍ لو اتقتل بسبب الرام) — وللإيقاف اليدوي: `./stop-desktop-ubuntu.sh` أو زر **«🛑 إغلاق نهائي»**.
   - لو خادم الويب (`gui.mjs`) كان شغال في الخلفية، `start-desktop-ubuntu.sh` بيوقفه بأمان قبل فتح واجهة سطح المكتب عشان مايحصلش تعارض كتابة على `database.json` وتوفير الرام، وبيمرّر `--resume` تلقائياً (تقدر تمنعه بـ `--no-resume`).
   - للاستكمال من ملف `database.json` في مسار تاني: `./start-desktop-ubuntu.sh --db /path/to/database.json`، أو من تبويب **«الإعدادات الكاملة»** بأزرار **«فتح واستكمال من database.json آخر»** و**«دمج database.json مع الحالي»**.
   - لو `tkinter` غير مثبتة: `sudo apt-get update && sudo apt-get install -y python3-tk`.

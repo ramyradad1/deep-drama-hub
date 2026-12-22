@@ -17,6 +17,7 @@ import os
 import platform
 import queue
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -28,6 +29,36 @@ import webbrowser
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ERROR_LOG_PATH = os.path.join(SCRIPT_DIR, "desktop-gui-error.log")
+MANUAL_STOP_FILE = os.path.join(SCRIPT_DIR, ".desktop-manual-stop")
+
+
+def _write_manual_stop_marker():
+    try:
+        with open(MANUAL_STOP_FILE, "w", encoding="utf-8") as f:
+            f.write(str(int(time.time())))
+    except Exception:
+        pass
+
+
+def _clear_manual_stop_marker():
+    try:
+        if os.path.exists(MANUAL_STOP_FILE):
+            os.remove(MANUAL_STOP_FILE)
+    except Exception:
+        pass
+
+
+def _set_windows_keep_awake(enabled):
+    """Prevent Windows from sleeping while Archive/Watcher is running."""
+    if os.name != "nt":
+        return
+    try:
+        ES_CONTINUOUS = 0x80000000
+        ES_SYSTEM_REQUIRED = 0x00000001
+        flags = (ES_CONTINUOUS | ES_SYSTEM_REQUIRED) if enabled else ES_CONTINUOUS
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    except Exception:
+        pass
 
 
 def _write_error_log(text):
@@ -299,7 +330,7 @@ def stop_background_web_gui_if_running():
 class BridgeClient:
     """Thread-safe JSON-lines client around node lib/desktop-bridge.mjs."""
 
-    def __init__(self, node_bin, bridge_path, db_path=None, auto_resume=False, on_ready=None, on_event=None, on_stderr=None):
+    def __init__(self, node_bin, bridge_path, db_path=None, auto_resume=False, on_ready=None, on_event=None, on_stderr=None, on_exit=None):
         self.node_bin = node_bin
         self.bridge_path = bridge_path
         self.db_path = db_path
@@ -307,6 +338,8 @@ class BridgeClient:
         self.on_ready = on_ready
         self.on_event = on_event
         self.on_stderr = on_stderr
+        self.on_exit = on_exit
+        self.intentional_stop = False
         self.proc = None
         self.msg_queue = queue.Queue()
         self.write_lock = threading.Lock()
@@ -392,8 +425,11 @@ class BridgeClient:
                 continue
             if channel == "exit":
                 self.running = False
-                if self.on_stderr:
-                    self.on_stderr("تم إغلاق الجسر الخلفي (Node bridge exited).")
+                if not self.intentional_stop:
+                    if self.on_stderr:
+                        self.on_stderr("تم إغلاق الجسر الخلفي بشكل غير متوقع — جاري إعادة التشغيل التلقائي.")
+                    if self.on_exit:
+                        self.on_exit(self)
                 continue
             try:
                 msg = json.loads(text)
@@ -419,6 +455,7 @@ class BridgeClient:
                             self.on_stderr("Callback error: %s" % exc)
 
     def stop(self):
+        self.intentional_stop = True
         self.running = False
         if not self.proc:
             return
@@ -463,6 +500,26 @@ class DesktopHubApp:
         self.log_filter = "all"
         self.watcher_next_check_at = 0
         self.current_out_dir = SCRIPT_DIR
+        self.user_requested_stop = False
+        self.closing = False
+        self.bridge_restarting = False
+        self.missed_pongs = 0
+        self._awake_active = False
+
+        # Never die silently from an uncaught Tkinter callback exception
+        def _tk_exc_handler(exc_type, exc_val, exc_tb):
+            tb_txt = "".join(traceback.format_exception(exc_type, exc_val, exc_tb))
+            _write_error_log("[TkCallback] " + tb_txt)
+            try:
+                self._append_log_entry({
+                    "t": int(time.time() * 1000),
+                    "level": "warn",
+                    "source": "system",
+                    "message": "⚠ خطأ تم احتواؤه لاستمرار التشغيل: %s" % (exc_val,),
+                })
+            except Exception:
+                pass
+        self.root.report_callback_exception = _tk_exc_handler
 
         # Configure ttk dark theme
         self._setup_styles()
@@ -475,13 +532,14 @@ class DesktopHubApp:
         # Start backend bridge
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
 
-        # Close handler
+        # Close handler (minimize to stay running or explicit manual exit)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        # Periodic UI loops
+        # Periodic never-dying UI loops
         self.root.after(100, self._poll_bridge)
         self.root.after(1000, self._tick_countdown)
         self.root.after(3000, self._tick_resources)
+        self.root.after(30000, self._tick_heartbeat)
 
     def _create_and_start_bridge(self, db_path=None, auto_resume=False):
         client = BridgeClient(
@@ -492,6 +550,7 @@ class DesktopHubApp:
             on_ready=self._on_bridge_ready,
             on_event=self._on_bridge_event,
             on_stderr=self._on_bridge_stderr,
+            on_exit=self._on_bridge_exit,
         )
         client.start()
         return client
@@ -676,6 +735,9 @@ class DesktopHubApp:
         self.pill_parallel = self._make_pill(top_row, "⚡ التوازي: غير نشط")
         self.pill_parallel.pack(side="left", padx=4)
 
+        self.pill_always_on = self._make_pill(top_row, "🔒 شغال دائم 24/7", bg="#064e3b", fg="#6ee7b7")
+        self.pill_always_on.pack(side="left", padx=4)
+
         # System resources meter on right
         self.res_lbl = tk.Label(
             top_row,
@@ -727,6 +789,18 @@ class DesktopHubApp:
             font_size=9,
         )
         self.btn_hdr_check.pack(side="left", padx=(0, 8))
+
+        self.btn_manual_exit = self._make_btn(
+            ctrl_row,
+            "🛑 إغلاق نهائي",
+            self._cmd_manual_exit,
+            bg="#450a0a",
+            hover="#7f1d1d",
+            pad_x=12,
+            pad_y=7,
+            font_size=9,
+        )
+        self.btn_manual_exit.pack(side="left", padx=(0, 8))
 
         self.hdr_toast = tk.Label(
             ctrl_row,
@@ -1399,10 +1473,79 @@ class DesktopHubApp:
     def _toast(self, text, color=None):
         self.hdr_toast.configure(text=text, fg=color or COLORS["text"])
 
-    # ---------------- Bridge Event Loop ----------------
+    # ---------------- Bridge Event Loop & Always-On Watchdog ----------------
     def _poll_bridge(self):
-        self.bridge.pump_messages()
-        self.root.after(100, self._poll_bridge)
+        try:
+            self.bridge.pump_messages()
+        except Exception as exc:
+            _write_error_log("poll_bridge error: %s" % exc)
+        finally:
+            if not self.closing:
+                self.root.after(100, self._poll_bridge)
+
+    def _on_bridge_exit(self, client):
+        if self.user_requested_stop or self.closing:
+            return
+        if client is not self.bridge:
+            return
+        self._schedule_bridge_restart("توقف الجسر الخلفي بشكل غير متوقع")
+
+    def _schedule_bridge_restart(self, reason="إعادة تشغيل تلقائية"):
+        if self.user_requested_stop or self.closing or self.bridge_restarting:
+            return
+        self.bridge_restarting = True
+        self.settings_loaded = False
+        self.config_hydrated = False
+        try:
+            self.btn_save_settings.configure(state="disabled")
+            self.status_lbl.configure(text="● %s — إعادة التشغيل خلال 3 ثوانٍ..." % reason, fg=COLORS["warn"])
+            self._toast("⚠ %s — جاري الاستكمال التلقائي خلال 3 ثوانٍ..." % reason, COLORS["warn"])
+            self._append_log_entry({
+                "t": int(time.time() * 1000),
+                "level": "warn",
+                "source": "system",
+                "message": "🔄 %s — جاري إعادة تشغيل المحرك الخلفي واستكمال الأتمتة والمراقبة..." % reason,
+            })
+        except Exception:
+            pass
+        self.root.after(3000, self._do_bridge_restart)
+
+    def _do_bridge_restart(self):
+        self.bridge_restarting = False
+        if self.user_requested_stop or self.closing:
+            return
+        try:
+            if self.bridge:
+                self.bridge.stop()
+        except Exception:
+            pass
+        self.missed_pongs = 0
+        self.auto_resume = True
+        self.bridge = self._create_and_start_bridge(self.db_path, auto_resume=True)
+
+    def _tick_heartbeat(self):
+        try:
+            if not self.user_requested_stop and not self.closing and not self.bridge_restarting:
+                if not self.bridge or not self.bridge.proc or self.bridge.proc.poll() is not None:
+                    self._schedule_bridge_restart("الجسر الخلفي غير نشط (Heartbeat)")
+                else:
+                    self.missed_pongs += 1
+                    if self.missed_pongs >= 3:
+                        try:
+                            self.bridge.proc.kill()
+                        except Exception:
+                            pass
+                        self._schedule_bridge_restart("الجسر الخلفي لم يستجب (Heartbeat timeout)")
+                    else:
+                        def _on_pong(resp):
+                            if resp.get("ok"):
+                                self.missed_pongs = 0
+                        self.bridge.send_cmd("ping", callback=_on_pong)
+        except Exception as exc:
+            _write_error_log("heartbeat error: %s" % exc)
+        finally:
+            if not self.closing:
+                self.root.after(30000, self._tick_heartbeat)
 
     def _update_db_info_ui(self, info):
         if not isinstance(info, dict):
@@ -1651,6 +1794,12 @@ class DesktopHubApp:
         else:
             self.pill_parallel.configure(text="⚡ التوازي: غير نشط", bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
+        # Keep Windows awake while any worker is active
+        should_stay_awake = bool(arch_on or watch_on)
+        if should_stay_awake != self._awake_active:
+            self._awake_active = should_stay_awake
+            _set_windows_keep_awake(should_stay_awake)
+
         # Buttons state management
         self.btn_arch_pause.configure(
             text="▶ استكمال" if arch_paused else "⏸ إيقاف مؤقت",
@@ -1746,8 +1895,13 @@ class DesktopHubApp:
             self.watch_stage_lbl.configure(text="الفحص القادم: —  |  آخر فحص: %s%s" % (last_str, extra))
 
     def _tick_countdown(self):
-        self._update_watcher_countdown_label()
-        self.root.after(1000, self._tick_countdown)
+        try:
+            self._update_watcher_countdown_label()
+        except Exception:
+            pass
+        finally:
+            if not self.closing:
+                self.root.after(1000, self._tick_countdown)
 
     def _update_resources_now(self):
         used_mb, total_mb = get_memory_info()
@@ -1759,8 +1913,13 @@ class DesktopHubApp:
         self.res_lbl.configure(text="%s  |  القرص الحر: %.1f GB" % (ram_str, free_gb))
 
     def _tick_resources(self):
-        self._update_resources_now()
-        self.root.after(3000, self._tick_resources)
+        try:
+            self._update_resources_now()
+        except Exception:
+            pass
+        finally:
+            if not self.closing:
+                self.root.after(3000, self._tick_resources)
 
     # ---------------- Logs ----------------
     def _matches_log_filter(self, entry):
@@ -2189,26 +2348,56 @@ class DesktopHubApp:
 
         self.bridge.send_cmd("testAflam", params, callback=_done)
 
-    # ---------------- Graceful Shutdown ----------------
+    # ---------------- Always-On Close Guard & Explicit Manual Exit ----------------
+    def _force_manual_shutdown(self, write_marker=True):
+        self.user_requested_stop = True
+        self.closing = True
+        if write_marker:
+            _write_manual_stop_marker()
+        _set_windows_keep_awake(False)
+        try:
+            if self.bridge:
+                self.bridge.stop()
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
+
+    def _cmd_manual_exit(self):
+        if messagebox.askyesno(
+            "تأكيد الإغلاق النهائي",
+            "هل أنت متأكد إنك عاوز تقفل الأداة تماماً؟\n"
+            "(بدون التأكيد ده هتفضل شغالة تلقائياً 24/7 ومش هتقفل أبداً.)",
+        ):
+            self._force_manual_shutdown(write_marker=True)
+
     def _on_close(self):
-        active = bool(
-            self.state.get("archiveRunning")
-            or self.state.get("archiveWorkerActive")
-            or self.state.get("watcherEnabled")
-            or self.state.get("watcherWorkerActive")
+        choice = messagebox.askyesnocancel(
+            "وضع التشغيل الدائم 24/7",
+            "الأداة مضبوطة إنها تفضل شغالة دائماً!\n\n"
+            "• اضغط «نعم / Yes» لتصغير النافذة وتفضل شغالة في الخلفية\n"
+            "• اضغط «لا / No» لإيقاف الأداة وإغلاقها نهائياً\n"
+            "• اضغط «إلغاء / Cancel» لإبقائها مفتوحة",
         )
-        if active:
-            if not messagebox.askyesno(
-                "إغلاق التطبيق",
-                "الأتمتة أو المراقبة تعمل حالياً!\nهل تريد إيقافهما وإغلاق البرنامج؟",
-            ):
-                return
-        self.bridge.stop()
-        self.root.destroy()
+        if choice is True:
+            self.root.iconify()
+            self._toast("🔒 تم التصغير — الأداة لسه شغالة في الخلفية 24/7", COLORS["ok"])
+        elif choice is False:
+            self._force_manual_shutdown(write_marker=True)
 
 
 def main():
     try:
+        # Survive terminal/SSH closure on Linux
+        if hasattr(signal, "SIGHUP"):
+            try:
+                signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            except Exception:
+                pass
+        _clear_manual_stop_marker()
+
         parser = argparse.ArgumentParser(description="Deep Drama Desktop Hub (Python Tkinter)")
         parser.add_argument("--db", dest="db_path", default=None, help="Path to existing database.json to continue from")
         parser.add_argument("--resume", action="store_true", help="Auto-resume active archive/watcher from database.json")

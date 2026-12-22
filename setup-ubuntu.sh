@@ -60,9 +60,12 @@ chmod +x "$SCRIPT_DIR/start-ubuntu.sh" \
          "$SCRIPT_DIR/install-service-ubuntu.sh" \
          "$SCRIPT_DIR/start-autopilot-ubuntu.sh" \
          "$SCRIPT_DIR/start-desktop-ubuntu.sh" \
+         "$SCRIPT_DIR/stop-desktop-ubuntu.sh" \
          "$SCRIPT_DIR/hub-gui.py" \
+         "$SCRIPT_DIR/hub-gui.pyw" \
          "$SCRIPT_DIR/setup-ubuntu.sh" \
          "$SCRIPT_DIR/Deep-Drama-Hub.desktop" \
+         "$SCRIPT_DIR/Deep-Drama-Desktop.desktop" \
          "$SCRIPT_DIR/gui.mjs" \
          "$SCRIPT_DIR/dd-download.mjs"
 
@@ -113,6 +116,13 @@ printf '%s' "$TK_DESKTOP_CONTENT" > "$SCRIPT_DIR/Deep-Drama-Desktop.desktop"
 chmod +x "$SCRIPT_DIR/Deep-Drama-Desktop.desktop"
 printf '%s' "$TK_DESKTOP_CONTENT" > "$APP_DIR/deep-drama-desktop.desktop"
 chmod +x "$APP_DIR/deep-drama-desktop.desktop"
+
+# Auto-start Always-On Desktop Hub on login/reboot
+AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+mkdir -p "$AUTOSTART_DIR"
+printf '%s' "$TK_DESKTOP_CONTENT" > "$AUTOSTART_DIR/deep-drama-desktop.desktop"
+chmod +x "$AUTOSTART_DIR/deep-drama-desktop.desktop"
+echo "✓ تم تفعيل التشغيل التلقائي عند فتح الجهاز: $AUTOSTART_DIR/deep-drama-desktop.desktop"
 
 # Install onto Desktop if available (Ubuntu GNOME double-click ready)
 if [ -d "$HOME/Desktop" ]; then

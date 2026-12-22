@@ -42,6 +42,9 @@ downloads/
 *.m3u8
 .stop-watchdog
 .watchdog.pid
+.desktop-manual-stop
+.desktop-watchdog.pid
+desktop-gui.log
 .server-out.log
 .server-err.log
 desktop-gui-error.log

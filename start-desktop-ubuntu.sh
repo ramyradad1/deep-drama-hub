@@ -51,13 +51,17 @@ if node -e "fetch('http://127.0.0.1:${TARGET_PORT}/api/config',{signal:AbortSign
   sleep 1
 fi
 
-# Detect explicit --db / --no-resume flags
+# Parse launcher flags
+FOREGROUND=0
 HAS_DB_FLAG=0
 HAS_NO_RESUME=0
+PASS_ARGS=()
 for arg in "$@"; do
   case "$arg" in
-    --db|--db=*) HAS_DB_FLAG=1 ;;
-    --no-resume) HAS_NO_RESUME=1 ;;
+    --foreground) FOREGROUND=1 ;;
+    --db|--db=*) HAS_DB_FLAG=1; PASS_ARGS+=("$arg") ;;
+    --no-resume) HAS_NO_RESUME=1; PASS_ARGS+=("$arg") ;;
+    *) PASS_ARGS+=("$arg") ;;
   esac
 done
 
@@ -65,9 +69,52 @@ if [ "$HAS_DB_FLAG" -eq 0 ] && [ -f "$SCRIPT_DIR/database.json" ]; then
   echo "✓ الاستكمال على نفس قاعدة البيانات: $SCRIPT_DIR/database.json"
 fi
 
-EXTRA_ARGS=()
 if [ "$HAS_NO_RESUME" -eq 0 ]; then
-  EXTRA_ARGS+=(--resume)
+  PASS_ARGS=(--resume "${PASS_ARGS[@]}")
 fi
 
-exec python3 "$SCRIPT_DIR/hub-gui.py" "${EXTRA_ARGS[@]}" "$@"
+STOP_FILE="$SCRIPT_DIR/.desktop-manual-stop"
+PID_FILE="$SCRIPT_DIR/.desktop-watchdog.pid"
+LOG_FILE="$SCRIPT_DIR/desktop-gui.log"
+rm -f "$STOP_FILE"
+
+if [ "$FOREGROUND" -eq 1 ]; then
+  exec python3 "$SCRIPT_DIR/hub-gui.py" "${PASS_ARGS[@]}"
+fi
+
+# Prevent duplicate Always-On watchdogs
+if [ -f "$PID_FILE" ]; then
+  OLD_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    echo "✓ Deep Drama Desktop يعمل بالفعل دائماً في الخلفية (watchdog PID: $OLD_PID)."
+    echo "   للإيقاف اليدوي: ./stop-desktop-ubuntu.sh"
+    exit 0
+  fi
+fi
+
+# Launch detached Always-On watchdog (survives terminal close, auto-restarts in 3s until explicit manual stop!)
+nohup bash -c '
+  trap "" HUP
+  SCRIPT_DIR="$1"
+  STOP_FILE="$2"
+  PID_FILE="$3"
+  shift 3
+  echo $$ > "$PID_FILE"
+  while [ ! -f "$STOP_FILE" ]; do
+    echo "[$(date "+%F %T")] ▶ Starting Deep Drama Desktop Hub..."
+    python3 "$SCRIPT_DIR/hub-gui.py" "$@"
+    RC=$?
+    if [ -f "$STOP_FILE" ]; then
+      echo "[$(date "+%F %T")] 🛑 Manual stop requested — exiting watchdog."
+      break
+    fi
+    echo "[$(date "+%F %T")] ⚠ Exited (code=$RC) — auto-restarting in 3s..."
+    sleep 3
+  done
+  rm -f "$PID_FILE"
+' _ "$SCRIPT_DIR" "$STOP_FILE" "$PID_FILE" "${PASS_ARGS[@]}" </dev/null >>"$LOG_FILE" 2>&1 &
+disown 2>/dev/null || true
+
+echo "🔒 تم تشغيل Deep Drama Desktop في الوضع الدائم 24/7 (مش هيقفل مهما حصل غير لما توقفه بنفسك)!"
+echo "   السجل: tail -f $LOG_FILE"
+echo "   للإيقاف اليدوي: ./stop-desktop-ubuntu.sh (أو زر «🛑 إغلاق نهائي» داخل البرنامج)"
