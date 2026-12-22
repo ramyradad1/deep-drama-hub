@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 hub-gui.py — Deep Drama Desktop Hub (Python 3 + Tkinter, Zero pip dependencies)
-واجهة سطح مكتب خفيفة جداً (بدون متصفح — مناسبة تماماً لخوادم Ubuntu برام 1 جيجا وللويندوز).
-تشغّل الأتمتة الشاملة (Archive Autopilot) والمراقبة الحية 24/7 (Live Watcher)
-معاً على التوازي في نفس الوقت عبر جسر Node الخلفي (lib/desktop-bridge.mjs)
-مع نفس قاعدة البيانات database.json ونفس كل الوظائف بنسبة 100%.
+Lightweight native desktop GUI (no browser — ideal for 1GB RAM Ubuntu & Windows).
+Supports English (default, crisp on Linux Tk) and Arabic with a 1-click live toggle.
+Runs Archive Autopilot and Live 24/7 Site Monitor genuinely in parallel via
+lib/desktop-bridge.mjs using the exact same database.json.
 """
 
 import argparse
@@ -30,6 +30,17 @@ import webbrowser
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ERROR_LOG_PATH = os.path.join(SCRIPT_DIR, "desktop-gui-error.log")
 MANUAL_STOP_FILE = os.path.join(SCRIPT_DIR, ".desktop-manual-stop")
+
+UI_FONT = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
+MONO_FONT = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
+
+
+def _write_error_log(text):
+    try:
+        with open(ERROR_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write("[%s] %s\n" % (datetime.datetime.now().isoformat(), text))
+    except Exception:
+        pass
 
 
 def _write_manual_stop_marker():
@@ -61,14 +72,6 @@ def _set_windows_keep_awake(enabled):
         pass
 
 
-def _write_error_log(text):
-    try:
-        with open(ERROR_LOG_PATH, "a", encoding="utf-8") as f:
-            f.write("[%s] %s\n" % (datetime.datetime.now().isoformat(), text))
-    except Exception:
-        pass
-
-
 def _show_fatal_popup(title, message):
     _write_error_log("%s: %s" % (title, message))
     try:
@@ -94,9 +97,9 @@ try:
     from tkinter import filedialog, messagebox, ttk
 except ImportError:
     _show_fatal_popup(
-        "tkinter غير مثبتة",
-        "مكتبة tkinter غير مثبتة في Python.\n"
-        "على Ubuntu / Debian ثبّتها بالأمر التالي:\n"
+        "tkinter is not installed",
+        "Python tkinter module is missing.\n"
+        "On Ubuntu / Debian install it with:\n"
         "sudo apt-get update && sudo apt-get install -y python3-tk",
     )
     sys.exit(1)
@@ -123,16 +126,447 @@ COLORS = {
     "dark_btn_hover": "#334155",
 }
 
-STAGE_LABELS = [
-    (1, "1.سحب"),
-    (2, "2.تنزيل"),
-    (3, "3.Vidara"),
-    (4, "4.نشر"),
-    (5, "5.تحقق"),
-    (6, "6.تنظيف"),
-]
-
 MAX_LOG_ENTRIES = 500
+
+# ---------------- Bilingual UI Strings (EN default / AR optional) ----------------
+STRINGS = {
+    "en": {
+        "win_title": "Deep Drama Desktop Hub — Parallel Automation & Monitor",
+        "hdr_title": "🎬 Deep Drama Desktop Hub",
+        "hdr_sub": "  |  Lightweight Native App (No Browser · 1GB RAM Ready)",
+        "lang_toggle_btn": "🌐 العربية",
+        "pill_arch_off": "📦 Archive: Stopped",
+        "pill_arch_on": "📦 Archive: Running",
+        "pill_arch_paused": "📦 Archive: Paused",
+        "pill_watch_off": "👁 Monitor: Stopped",
+        "pill_watch_on": "👁 Monitor: Live 24/7",
+        "pill_watch_chk": "👁 Monitor: Checking...",
+        "pill_par_off": "⚡ Parallel: Idle",
+        "pill_par_on": "⚡ Parallel: Active!",
+        "pill_always_on": "🔒 Always-On 24/7",
+        "ram_disk": "RAM: %s  |  Free Disk: %.1f GB",
+        "btn_start_both": "🚀 Start Archive + Monitor (Parallel)",
+        "btn_stop_all": "⏹ Stop All",
+        "btn_hdr_check": "🔍 Check Readiness",
+        "btn_manual_exit": "🛑 Quit App",
+        "toast_connecting": "Connecting to background engine...",
+        "toast_ready": "Ready — start Archive and Live Monitor in parallel",
+        "toast_ready_cont": "✓ Loaded database.json — continuing from %d published works & %d episodes (no duplicates)",
+        "toast_starting_both": "🚀 Starting Archive & Monitor in parallel...",
+        "toast_started_both": "⚡ Archive & Monitor are running in parallel!",
+        "toast_stopping_all": "⏹ Stopping all workers...",
+        "toast_stopped_all": "Archive & Monitor stopped",
+        "toast_arch_started": "Archive automation started",
+        "toast_arch_paused": "Archive state updated",
+        "toast_arch_stopped": "Archive stopped (Monitor keeps running)",
+        "toast_watch_started": "24/7 Live Monitor started",
+        "toast_watch_checking": "🔄 Checking latest releases...",
+        "toast_watch_checked": "👁 Check complete — %s new works queued",
+        "toast_watch_stopped": "Monitor stopped (Archive keeps running)",
+        "toast_checking_rd": "🔍 Checking all servers & SEO...",
+        "toast_rd_all_ok": "✅ All servers & SEO are 100% ready!",
+        "toast_rd_seo_warn": "⚠ Servers are online, but check SEO / robots / Sitemaps",
+        "toast_rd_warn": "⚠ One or more services need attention — see Stats & Readiness",
+        "toast_minimized": "🔒 Minimized — still running 24/7 in background",
+        "toast_saved_settings": "✓ Settings saved to database.json",
+        "toast_saved_daily": "Daily limit saved (%d uploads / %d episodes)",
+        "toast_reset_daily": "Daily counter reset for today",
+        "toast_reset_proc": "Autopilot processed history reset",
+        "toast_sync_checking": "🔍 Scanning & comparing Vidara vs aflam.fun...",
+        "toast_sync_running": "⚡ Syncing, cleaning duplicates & publishing missing...",
+        "toast_sync_stopped": "Sync stopped",
+        "toast_sync_dry_ok": "✓ Scan complete — duplicates: %d | missing: %d",
+        "toast_sync_run_ok": "✅ Deleted %d duplicates & published %d missing",
+        "toast_lang_saved": "✓ Language switched to English",
+        "toast_wait_settings": "⚠ Wait for settings to load from database.json first",
+        "tab_parallel": "  🤖 Parallel Automation  ",
+        "tab_sync": "  🔄 Sync & Dedupe  ",
+        "tab_stats": "  📊 Stats & Readiness  ",
+        "tab_settings": "  ⚙️ Settings  ",
+        "daily_label": "📊 Daily Limit:",
+        "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
+        "daily_uploads": "Uploads/day:",
+        "daily_episodes": "Episodes/day:",
+        "btn_save_daily": "💾 Save Limit",
+        "btn_reset_daily": "🔄 Reset Today",
+        "daily_hint": "(0 = unlimited · auto-resets at midnight)",
+        "arch_title": "📦 Archive Automation (Backfill)",
+        "badge_stopped": "Stopped",
+        "badge_running": "Running ●",
+        "badge_paused": "Paused",
+        "badge_checking": "Checking...",
+        "lbl_category": "Category:",
+        "lbl_limit": "Limit (0=All):",
+        "lbl_concurrency": "Threads:",
+        "chk_skip_proc": "Skip already published",
+        "chk_del_local": "Delete local after verifying on aflam.fun",
+        "chk_del_local_short": "Delete local after verify",
+        "btn_arch_start": "▶ Start Archive",
+        "btn_arch_pause": "⏸ Pause",
+        "btn_arch_resume": "▶ Resume",
+        "btn_arch_stop": "⏹ Stop Archive",
+        "stage_1": "1.Crawl",
+        "stage_2": "2.Download",
+        "stage_3": "3.Vidara",
+        "stage_4": "4.Publish",
+        "stage_5": "5.Verify",
+        "stage_6": "6.Cleanup",
+        "arch_idle_title": "No active archive job",
+        "arch_meta": "%.1f%%%s%s  |  Done: %d  |  Skipped: %d  |  Failed: %d  |  Queue: %d",
+        "watch_title": "👁 Live Monitor 24/7 (New Releases)",
+        "lbl_interval": "Every (min):",
+        "lbl_filter": "Include keywords:",
+        "lbl_exclude": "Exclude:",
+        "btn_watch_start": "♾️ Start Monitor",
+        "btn_watch_now": "🔄 Check Now",
+        "btn_watch_stop": "⏹ Stop Monitor",
+        "watch_idle_on": "Live Monitor active — waiting for new releases",
+        "watch_idle_off": "Live Monitor stopped",
+        "watch_checking_now": "Checking site for new releases...  |  Last check: %s",
+        "watch_next_check": "Next check in: %s  |  Last check: %s",
+        "watch_no_next": "Next check: —  |  Last check: %s%s",
+        "watch_meta": "%.1f%%%s%s  |  Found: %d  |  Published: %d  |  Failed: %d  |  Queue: %d",
+        "ep_fmt": " (Ep %d/%d)",
+        "eta_fmt": " | ETA %s",
+        "log_title": "📜 Unified Live Logs",
+        "flt_all": "All",
+        "flt_archive": "📦 Archive",
+        "flt_watcher": "👁 Monitor",
+        "flt_err": "⚠ Errors",
+        "btn_clear_logs": "🗑 Clear Logs",
+        "sync_kpi_vidara": "Vidara Videos",
+        "sync_kpi_af_series": "aflam.fun Series",
+        "sync_kpi_af_eps": "aflam.fun Episodes",
+        "sync_kpi_missing": "Missing on Site",
+        "sync_kpi_af_dup": "aflam.fun Duplicates",
+        "sync_kpi_vid_dup": "Vidara Duplicates",
+        "sync_chk_af": "Delete duplicates on aflam.fun (merges eps first)",
+        "sync_chk_vid": "Delete duplicates on Vidara",
+        "sync_chk_pub": "Auto-publish missing from Vidara",
+        "sync_chk_auto": "Auto-sync when automation starts",
+        "btn_sync_check": "🔍 Scan & Compare Only",
+        "btn_sync_run": "⚡ Sync, Dedupe & Publish Missing",
+        "btn_sync_stop": "⏹ Stop Sync",
+        "sync_idle_lbl": "Click 'Scan & Compare Only' to inspect duplicates and missing videos before cleanup.",
+        "sync_tree_title": "📋 Scan & Sync Results (Duplicates & Missing Videos)",
+        "col_kind": "Type",
+        "col_title": "Title",
+        "col_detail": "Details",
+        "col_action": "Action / Status",
+        "kind_af_dup": "aflam.fun Dup",
+        "kind_af_ep_dup": "Episode Dup",
+        "kind_vid_dup": "Vidara Dup",
+        "kind_missing": "Missing on Site",
+        "st_kpi_done": "Works Completed",
+        "st_kpi_vid": "Vidara Uploads",
+        "st_kpi_pub": "aflam.fun Published",
+        "st_kpi_freed": "Space Freed",
+        "st_kpi_proc": "Processed Works",
+        "st_kpi_sf": "Skipped / Failed",
+        "rd_title": "🩺 Servers, Tools & SEO Readiness",
+        "btn_rd_check": "🔍 Check Readiness Now",
+        "rd_unchecked": "Not checked yet",
+        "rd_checking": "Checking...",
+        "rd_connected": "Connected (%s)",
+        "rd_aflam_ok": "Connected (%s works)",
+        "rd_ready": "Ready",
+        "rd_missing": "Not installed",
+        "rd_missing_opt": "Not installed (optional)",
+        "rd_seo_ok": "OK (%d sitemaps + robots + meta)",
+        "rd_seo_title": "SEO (Meta + robots + Sitemaps)",
+        "hist_title": "📋 Recently Published on aflam.fun (double-click to open)",
+        "btn_reset_proc": "🗑 Reset History",
+        "btn_refresh_hist": "🔄 Refresh",
+        "col_ep": "Ep",
+        "col_cat": "Category",
+        "col_url": "URL",
+        "col_time": "Time",
+        "sec_db": "🗄️ Database (database.json) — Continue on Existing Server State",
+        "db_path_loading": "Active path: Loading...",
+        "db_path_fmt": "Active path: %s  (%s)",
+        "db_meta_loading": "Published works: —  |  Episodes: —  |  Vidara Key: —  |  aflam.fun Key: —",
+        "db_meta_fmt": "Published works (auto-skipped): %s  |  Episodes: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
+        "btn_switch_db": "📂 Open & Continue from Another database.json",
+        "btn_merge_db": "📥 Merge database.json into Current",
+        "sec_storage": "📁 Storage, Language & Download Defaults",
+        "lbl_outdir": "Output Folder (outDir):",
+        "btn_browse": "📁 Browse",
+        "lbl_quality": "Default Quality:",
+        "lbl_format": "Format:",
+        "lbl_conc_hint": "Threads (1GB RAM: 6-8):",
+        "lbl_submode": "Subtitle Mode (subMode):",
+        "lbl_sublangs": "Subtitle Languages:",
+        "lbl_domains": "Custom Domains (comma-sep):",
+        "lbl_ui_lang": "Desktop UI Language:",
+        "chk_auto_tr": "Auto-translate subtitles",
+        "chk_clean_rtl": "Clean RTL Arabic subtitles",
+        "btn_show_hide": "👁 Show/Hide",
+        "sec_vidara": "☁️ Vidara Upload Settings",
+        "lbl_vid_key": "Vidara API Key:",
+        "lbl_vid_base": "Vidara API Base:",
+        "lbl_vid_fld": "Vidara Folder ID (optional):",
+        "btn_test_vid": "🧪 Test Vidara Connection",
+        "sec_aflam": "🌐 aflam.fun Publishing Settings",
+        "lbl_af_url": "Site URL (aflamSiteUrl):",
+        "lbl_af_key": "INGEST_API_KEY:",
+        "lbl_af_status": "Publish Status (aflamStatus):",
+        "btn_test_af": "🧪 Test aflam.fun Connection",
+        "sec_tg": "🔔 Telegram Notifications (optional)",
+        "lbl_tg_token": "Telegram Bot Token:",
+        "lbl_tg_chat": "Telegram Chat ID:",
+        "btn_save_settings": "💾 Save Settings to database.json",
+        "btn_reload_settings": "🔄 Reload",
+        "settings_loading": "Loading current settings...",
+        "settings_loaded": "✓ Settings loaded from database.json",
+        "settings_load_err": "✖ Failed to load current settings",
+        "settings_saved": "✓ Settings saved to database.json",
+        "status_init": "● Initializing...",
+        "status_conn": "● Connected to backend engine (Node %s)",
+        "status_restarting": "● %s — auto-restarting in 3s...",
+        "dlg_reset_daily_t": "Reset Daily Counter",
+        "dlg_reset_daily_m": "Reset today's uploads and episodes counter to 0?",
+        "dlg_reset_proc_t": "Confirm Reset",
+        "dlg_reset_proc_m": "Reset autopilot processed works history?\nExisting videos on aflam.fun will NOT be deleted.",
+        "dlg_switch_db_t": "Switch Database",
+        "dlg_switch_db_m": "Archive or Monitor is currently running.\nStop safely and switch to the selected database.json?",
+        "dlg_merge_db_t": "Confirm Safe Merge",
+        "dlg_merge_db_m": "Merge settings and history from:\n%s\ninto the active database without losing published records?",
+        "dlg_sync_t": "Confirm Sync & Cleanup",
+        "dlg_sync_m": "This will:\n• Merge and delete duplicate works on aflam.fun\n• Delete duplicate videos on Vidara (if enabled)\n• Publish any missing videos from Vidara to aflam.fun\n\nContinue?",
+        "dlg_exit_t": "Confirm Final Quit",
+        "dlg_exit_m": "Are you sure you want to quit completely?\n(Without confirming, it keeps running 24/7.)",
+        "dlg_close_t": "Always-On 24/7 Mode",
+        "dlg_close_m": "This app is configured to stay running 24/7!\n\n• Click YES to minimize and keep running in background\n• Click NO to stop and quit completely\n• Click CANCEL to keep it open",
+        "stage_lbl_crawl": "1. Crawling site links...",
+        "stage_lbl_resolve": "1. Reading work & episodes...",
+        "stage_lbl_quota": "Paused — daily limit reached (auto-resumes after midnight)",
+        "stage_lbl_download": "2. Downloading episode...",
+        "stage_lbl_upload": "3. Uploading to Vidara...",
+        "stage_lbl_publish": "4. Publishing to aflam.fun...",
+        "stage_lbl_verify": "5. Verifying live on aflam.fun...",
+        "stage_lbl_cleanup": "6. Cleaning up local files...",
+        "stage_lbl_done": "Done ✓",
+        "err_bridge_offline": "Backend bridge is offline",
+    },
+    "ar": {
+        "win_title": "Deep Drama Desktop Hub — الأتمتة والمراقبة بالتوازي",
+        "hdr_title": "🎬 Deep Drama Desktop Hub",
+        "hdr_sub": "  |  نسخة خفيفة بدون متصفح (1GB RAM Ready)",
+        "lang_toggle_btn": "🌐 English",
+        "pill_arch_off": "📦 الأتمتة: متوقفة",
+        "pill_arch_on": "📦 الأتمتة: شغالة",
+        "pill_arch_paused": "📦 الأتمتة: متوقفة مؤقتاً",
+        "pill_watch_off": "👁 المراقبة: متوقفة",
+        "pill_watch_on": "👁 المراقبة: شغالة 24/7",
+        "pill_watch_chk": "👁 المراقبة: تفحص الآن...",
+        "pill_par_off": "⚡ التوازي: غير نشط",
+        "pill_par_on": "⚡ التوازي: نشط (معاً!)",
+        "pill_always_on": "🔒 شغال دائم 24/7",
+        "ram_disk": "RAM: %s  |  القرص الحر: %.1f GB",
+        "btn_start_both": "🚀 تشغيل الأتمتة + المراقبة بالتوازي",
+        "btn_stop_all": "⏹ إيقاف الكل",
+        "btn_hdr_check": "🔍 فحص الجاهزية",
+        "btn_manual_exit": "🛑 إغلاق نهائي",
+        "toast_connecting": "جاري الاتصال بالمحرك الخلفي...",
+        "toast_ready": "جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي",
+        "toast_ready_cont": "✓ تم تحميل database.json بنجاح — استكمال من %d عمل منشور و %d حلقة (لن يتم تكرارها)",
+        "toast_starting_both": "🚀 جاري تشغيل الأتمتة والمراقبة معاً بالتوازي...",
+        "toast_started_both": "⚡ الأتمتة والمراقبة شغالين معاً بالتوازي!",
+        "toast_stopping_all": "⏹ جاري إيقاف الكل...",
+        "toast_stopped_all": "تم إيقاف الأتمتة والمراقبة",
+        "toast_arch_started": "تم تشغيل أتمتة الأرشيف",
+        "toast_arch_paused": "تم تحديث حالة الأتمتة",
+        "toast_arch_stopped": "تم إيقاف أتمتة الأرشيف فقط",
+        "toast_watch_started": "تم تشغيل المراقبة الحية 24/7",
+        "toast_watch_checking": "🔄 جاري فحص أحدث الإصدارات...",
+        "toast_watch_checked": "👁 تم الفحص — أعمال جديدة مضافة: %s",
+        "toast_watch_stopped": "تم إيقاف المراقبة الحية فقط",
+        "toast_checking_rd": "🔍 جاري فحص جاهزية كل السيرفرات...",
+        "toast_rd_all_ok": "✅ كل السيرفرات والـ SEO جاهزة 100% للتشغيل بالتوازي!",
+        "toast_rd_seo_warn": "⚠ السيرفرات شغالة لكن يوجد تنبيه في SEO / robots / Sitemaps",
+        "toast_rd_warn": "⚠ يوجد سيرفر غير جاهز — راجع تبويب الإحصائيات والجاهزية",
+        "toast_minimized": "🔒 تم التصغير — الأداة لسه شغالة في الخلفية 24/7",
+        "toast_saved_settings": "✓ تم حفظ الإعدادات بنجاح",
+        "toast_saved_daily": "تم حفظ الحد اليومي (%d رفع / %d حلقة)",
+        "toast_reset_daily": "تم تصفير عداد الحد اليومي",
+        "toast_reset_proc": "تم تصفير سجل الأتمتة",
+        "toast_sync_checking": "🔍 جاري الفحص والمقارنة...",
+        "toast_sync_running": "⚡ جاري المزامنة والتنظيف...",
+        "toast_sync_stopped": "تم إيقاف المزامنة",
+        "toast_sync_dry_ok": "✓ الفحص انتهى — مكرر: %d | ناقص: %d",
+        "toast_sync_run_ok": "✅ حُذف %d مكرر ونُشر %d فيديو ناقص",
+        "toast_lang_saved": "✓ تم التحويل للغة العربية",
+        "toast_wait_settings": "⚠ انتظر حتى يتم تحميل الإعدادات من database.json أولاً",
+        "tab_parallel": "  🤖 الأتمتة والمراقبة بالتوازي  ",
+        "tab_sync": "  🔄 المزامنة ومنع التكرار  ",
+        "tab_stats": "  📊 الإحصائيات والجاهزية  ",
+        "tab_settings": "  ⚙️ الإعدادات الكاملة  ",
+        "daily_label": "📊 الحد اليومي:",
+        "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
+        "daily_uploads": "رفع/يوم:",
+        "daily_episodes": "حلقات/يوم:",
+        "btn_save_daily": "💾 حفظ الحد",
+        "btn_reset_daily": "🔄 تصفير اليوم",
+        "daily_hint": "(0 = بدون حد • يستكمل بعد منتصف الليل)",
+        "arch_title": "📦 الأتمتة الشاملة (الأرشيف)",
+        "badge_stopped": "متوقفة",
+        "badge_running": "شغالة ●",
+        "badge_paused": "مؤقتاً",
+        "badge_checking": "تفحص...",
+        "lbl_category": "التصنيف:",
+        "lbl_limit": "الحد (0=الكل):",
+        "lbl_concurrency": "الاتصالات:",
+        "chk_skip_proc": "تخطي المنشور سابقاً",
+        "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
+        "chk_del_local_short": "حذف المحلي بعد التحقق",
+        "btn_arch_start": "▶ تشغيل الأتمتة",
+        "btn_arch_pause": "⏸ إيقاف مؤقت",
+        "btn_arch_resume": "▶ استكمال",
+        "btn_arch_stop": "⏹ إيقاف الأتمتة",
+        "stage_1": "1.سحب",
+        "stage_2": "2.تنزيل",
+        "stage_3": "3.Vidara",
+        "stage_4": "4.نشر",
+        "stage_5": "5.تحقق",
+        "stage_6": "6.تنظيف",
+        "arch_idle_title": "لا يوجد عمل قيد المعالجة",
+        "arch_meta": "%.1f%%%s%s  |  مكتمل: %d  |  متخطّى: %d  |  فشل: %d  |  طابور: %d",
+        "watch_title": "👁 المراقبة الحية 24/7 (الجديد)",
+        "lbl_interval": "كل (دقيقة):",
+        "lbl_filter": "تصفية (كلمات):",
+        "lbl_exclude": "استبعاد:",
+        "btn_watch_start": "♾️ تشغيل المراقبة",
+        "btn_watch_now": "🔄 فحص الآن",
+        "btn_watch_stop": "⏹ إيقاف المراقبة",
+        "watch_idle_on": "المراقب الحي نشط — في انتظار أعمال جديدة",
+        "watch_idle_off": "المراقب الحي متوقف",
+        "watch_checking_now": "جاري فحص الموقع الآن...  |  آخر فحص: %s",
+        "watch_next_check": "الفحص القادم خلال: %s  |  آخر فحص: %s",
+        "watch_no_next": "الفحص القادم: —  |  آخر فحص: %s%s",
+        "watch_meta": "%.1f%%%s%s  |  مكتشف: %d  |  منشور: %d  |  فشل: %d  |  طابور: %d",
+        "ep_fmt": " (حلقة %d/%d)",
+        "eta_fmt": " | متبقي %s",
+        "log_title": "📜 السجل المباشر الموحّد",
+        "flt_all": "الكل",
+        "flt_archive": "📦 الأتمتة",
+        "flt_watcher": "👁 المراقبة",
+        "flt_err": "⚠ أخطاء",
+        "btn_clear_logs": "🗑 مسح السجل",
+        "sync_kpi_vidara": "فيديوهات Vidara",
+        "sync_kpi_af_series": "مسلسلات aflam.fun",
+        "sync_kpi_af_eps": "حلقات aflam.fun",
+        "sync_kpi_missing": "ناقص على الموقع",
+        "sync_kpi_af_dup": "مكرر aflam.fun",
+        "sync_kpi_vid_dup": "مكرر Vidara",
+        "sync_chk_af": "حذف المكرر من aflam.fun (بعد دمج الحلقات)",
+        "sync_chk_vid": "حذف المكرر من Vidara",
+        "sync_chk_pub": "نشر الناقص من Vidara تلقائياً",
+        "sync_chk_auto": "مزامنة تلقائية عند بدء الأتمتة",
+        "btn_sync_check": "🔍 فحص ومقارنة فقط",
+        "btn_sync_run": "⚡ مزامنة وتنظيف ونشر الناقص",
+        "btn_sync_stop": "⏹ إيقاف المزامنة",
+        "sync_idle_lbl": "اضغط «فحص ومقارنة فقط» لرؤية الفرق بين Vidara والموقع والتكرارات قبل الحذف.",
+        "sync_tree_title": "📋 نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)",
+        "col_kind": "النوع",
+        "col_title": "العنوان",
+        "col_detail": "التفاصيل",
+        "col_action": "الإجراء / الحالة",
+        "kind_af_dup": "مكرر aflam.fun",
+        "kind_af_ep_dup": "حلقة مكررة",
+        "kind_vid_dup": "مكرر Vidara",
+        "kind_missing": "ناقص على الموقع",
+        "st_kpi_done": "أعمال مكتملة",
+        "st_kpi_vid": "حلقات Vidara",
+        "st_kpi_pub": "حلقات aflam.fun",
+        "st_kpi_freed": "مساحة محرّرة",
+        "st_kpi_proc": "السجل المعالج",
+        "st_kpi_sf": "متخطّى / فاشل",
+        "rd_title": "🩺 جاهزية السيرفرات والأدوات",
+        "btn_rd_check": "🔍 فحص الجاهزية الآن",
+        "rd_unchecked": "غير مفحوص بعد",
+        "rd_checking": "جاري الفحص...",
+        "rd_connected": "متصل (%s)",
+        "rd_aflam_ok": "متصل (%s عمل)",
+        "rd_ready": "جاهز",
+        "rd_missing": "غير مثبت",
+        "rd_missing_opt": "غير مثبت (اختياري)",
+        "rd_seo_ok": "متاح (%d خرائط + robots + meta)",
+        "rd_seo_title": "SEO (Meta + robots + Sitemaps)",
+        "hist_title": "📋 آخر الأعمال المنشورة على aflam.fun (دبل كليك لفتح الرابط)",
+        "btn_reset_proc": "🗑 تصفير سجل الأتمتة",
+        "btn_refresh_hist": "🔄 تحديث البيانات",
+        "col_ep": "الحلقة",
+        "col_cat": "التصنيف",
+        "col_url": "الرابط",
+        "col_time": "الوقت",
+        "sec_db": "🗄️ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار",
+        "db_path_loading": "المسار النشط: جاري التحميل...",
+        "db_path_fmt": "المسار النشط: %s  (%s)",
+        "db_meta_loading": "الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  aflam.fun Key: —",
+        "db_meta_fmt": "أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
+        "btn_switch_db": "📂 فتح واستكمال من database.json آخر",
+        "btn_merge_db": "📥 دمج database.json مع الحالي",
+        "sec_storage": "📁 مجلد الحفظ واللغة وإعدادات التنزيل الافتراضية",
+        "lbl_outdir": "مجلد الحفظ (outDir):",
+        "btn_browse": "📁 تصفح",
+        "lbl_quality": "الجودة الافتراضية:",
+        "lbl_format": "الصيغة (Format):",
+        "lbl_conc_hint": "عدد الاتصالات (1GB RAM: 6-8):",
+        "lbl_submode": "وضع الترجمة (subMode):",
+        "lbl_sublangs": "لغات الترجمة (subLangs):",
+        "lbl_domains": "دومينات مخصصة (مفصولة بفاصلة):",
+        "lbl_ui_lang": "لغة واجهة البرنامج:",
+        "chk_auto_tr": "ترجمة تلقائية للترجمة (Auto-translate)",
+        "chk_clean_rtl": "تنظيف RTL للترجمة العربية",
+        "btn_show_hide": "👁 إظهار/إخفاء",
+        "sec_vidara": "☁️ إعدادات الرفع على Vidara",
+        "lbl_vid_key": "Vidara API Key:",
+        "lbl_vid_base": "Vidara API Base:",
+        "lbl_vid_fld": "Vidara Folder ID (اختياري):",
+        "btn_test_vid": "🧪 اختبار اتصال Vidara",
+        "sec_aflam": "🌐 إعدادات النشر على aflam.fun",
+        "lbl_af_url": "رابط الموقع (aflamSiteUrl):",
+        "lbl_af_key": "INGEST_API_KEY:",
+        "lbl_af_status": "حالة النشر (aflamStatus):",
+        "btn_test_af": "🧪 اختبار اتصال aflam.fun",
+        "sec_tg": "🔔 إشعارات Telegram (اختياري)",
+        "lbl_tg_token": "Telegram Bot Token:",
+        "lbl_tg_chat": "Telegram Chat ID:",
+        "btn_save_settings": "💾 حفظ الإعدادات في database.json",
+        "btn_reload_settings": "🔄 إعادة تحميل",
+        "settings_loading": "جاري تحميل الإعدادات الحالية...",
+        "settings_loaded": "✓ الإعدادات محمّلة من database.json",
+        "settings_load_err": "✖ تعذّر تحميل الإعدادات الحالية",
+        "settings_saved": "✓ تم حفظ الإعدادات بنجاح في database.json",
+        "status_init": "● جاري التهيئة...",
+        "status_conn": "● متصل بالمحرك الخلفي (Node %s)",
+        "status_restarting": "● %s — إعادة التشغيل خلال 3 ثوانٍ...",
+        "dlg_reset_daily_t": "تصفير عداد اليوم",
+        "dlg_reset_daily_m": "هل تريد تصفير عداد الرفع والحلقات لليوم؟",
+        "dlg_reset_proc_t": "تأكيد التصفير",
+        "dlg_reset_proc_m": "هل أنت متأكد من تصفير سجل الأعمال المنشورة في الأتمتة؟\nسيتم إعادة فحص كل الروابط عند تشغيل الأرشيف.",
+        "dlg_switch_db_t": "تبديل قاعدة البيانات",
+        "dlg_switch_db_m": "الأتمتة أو المراقبة تعمل حالياً.\nهل تريد إيقافهما بأمان والتحويل إلى الملف المحدد؟",
+        "dlg_merge_db_t": "تأكيد الدمج الآمن",
+        "dlg_merge_db_m": "سيتم دمج السجل والإعدادات من:\n%s\nمع قاعدة البيانات الحالية بدون حذف الأعمال المنشورة سابقاً.\nهل تريد المتابعة؟",
+        "dlg_sync_t": "تأكيد المزامنة والتنظيف",
+        "dlg_sync_m": "سيتم:\n• دمج وحذف الأعمال المكررة من aflam.fun\n• حذف الفيديوهات المكررة من Vidara (إن كان مفعلاً)\n• نشر أي فيديو ناقص من Vidara إلى الموقع\n\nهل تريد المتابعة؟",
+        "dlg_exit_t": "تأكيد الإغلاق النهائي",
+        "dlg_exit_m": "هل أنت متأكد إنك عاوز تقفل الأداة تماماً؟\n(بدون التأكيد ده هتفضل شغالة تلقائياً 24/7.)",
+        "dlg_close_t": "وضع التشغيل الدائم 24/7",
+        "dlg_close_m": "الأداة مضبوطة إنها تفضل شغالة دائماً!\n\n• اضغط «نعم / Yes» لتصغير النافذة وتفضل شغالة في الخلفية\n• اضغط «لا / No» لإيقاف الأداة وإغلاقها نهائياً\n• اضغط «إلغاء / Cancel» لإبقائها مفتوحة",
+        "stage_lbl_crawl": "1. سحب روابط الأعمال من الموقع...",
+        "stage_lbl_resolve": "1. قراءة صفحة العمل والحلقات...",
+        "stage_lbl_quota": "⏸ بلوغ الحد اليومي — استئناف تلقائي بعد منتصف الليل",
+        "stage_lbl_download": "2. تنزيل الحلقة...",
+        "stage_lbl_upload": "3. رفع الحلقة على Vidara...",
+        "stage_lbl_publish": "4. نشر الحلقة على aflam.fun...",
+        "stage_lbl_verify": "5. التحقق على aflam.fun...",
+        "stage_lbl_cleanup": "6. حذف الملف المحلي...",
+        "stage_lbl_done": "اكتمل ✓",
+        "err_bridge_offline": "الجسر الخلفي غير متصل",
+    },
+}
 
 
 def fmt_bytes(n):
@@ -212,9 +646,7 @@ def get_memory_info():
             total_kb = info.get("MemTotal", 0)
             avail_kb = info.get("MemAvailable", info.get("MemFree", 0))
             if total_kb > 0:
-                used_mb = (total_kb - avail_kb) / 1024.0
-                total_mb = total_kb / 1024.0
-                return (used_mb, total_mb)
+                return ((total_kb - avail_kb) / 1024.0, total_kb / 1024.0)
         elif system_name == "windows":
             class MEMORYSTATUSEX(ctypes.Structure):
                 _fields_ = [
@@ -369,10 +801,8 @@ class BridgeClient:
 
         self.proc = subprocess.Popen(cmd, **kwargs)
         self.running = True
-        t_out = threading.Thread(target=self._reader_loop, args=(self.proc.stdout, "stdout"), daemon=True)
-        t_err = threading.Thread(target=self._reader_loop, args=(self.proc.stderr, "stderr"), daemon=True)
-        t_out.start()
-        t_err.start()
+        threading.Thread(target=self._reader_loop, args=(self.proc.stdout, "stdout"), daemon=True).start()
+        threading.Thread(target=self._reader_loop, args=(self.proc.stderr, "stderr"), daemon=True).start()
 
     def _reader_loop(self, pipe, channel):
         try:
@@ -392,7 +822,7 @@ class BridgeClient:
     def send_cmd(self, cmd, params=None, callback=None):
         if not self.proc or self.proc.poll() is not None:
             if callback:
-                callback({"ok": False, "error": "الجسر الخلفي غير متصل"})
+                callback({"ok": False, "error": "Backend bridge is offline"})
             return None
         with self.write_lock:
             req_id = self.next_id
@@ -411,7 +841,6 @@ class BridgeClient:
             return req_id
 
     def pump_messages(self):
-        """Process queued messages on the Tkinter main thread."""
         handled = 0
         while handled < 80:
             try:
@@ -427,7 +856,7 @@ class BridgeClient:
                 self.running = False
                 if not self.intentional_stop:
                     if self.on_stderr:
-                        self.on_stderr("تم إغلاق الجسر الخلفي بشكل غير متوقع — جاري إعادة التشغيل التلقائي.")
+                        self.on_stderr("Backend bridge exited unexpectedly — auto-restarting.")
                     if self.on_exit:
                         self.on_exit(self)
                 continue
@@ -478,22 +907,26 @@ class BridgeClient:
 
 
 class DesktopHubApp:
-    def __init__(self, root, node_bin, db_path=None, auto_resume=False):
+    def __init__(self, root, node_bin, db_path=None, auto_resume=False, initial_lang="en"):
         self.root = root
         self.node_bin = node_bin
         self.db_path = db_path
         self.auto_resume = bool(auto_resume)
-        self.root.title("Deep Drama Desktop Hub — الأتمتة والمراقبة بالتوازي")
-        self.root.geometry("1200x780")
-        self.root.minsize(960, 650)
+        self.lang = "ar" if initial_lang == "ar" else "en"
+        self.lang_explicit_cli = False
+        self.root.title(self.t("win_title"))
+        self.root.geometry("1220x790")
+        self.root.minsize(980, 660)
         self.root.configure(bg=COLORS["bg"])
 
         # App state
         self.state = {}
+        self.sync_state = {}
         self.settings = {}
         self.history = {}
         self.db_info = {}
         self.config_hydrated = False
+        self.sync_cfg_hydrated = False
         self.settings_loaded = False
         self._last_processed_sig = None
         self.log_entries = []
@@ -506,7 +939,12 @@ class DesktopHubApp:
         self.missed_pongs = 0
         self._awake_active = False
 
-        # Never die silently from an uncaught Tkinter callback exception
+        # Registry for live i18n text updates: list of (widget, key)
+        self._i18n_widgets = []
+        self._i18n_chk = []
+        self._i18n_headings = []
+
+        # Global callback exception guard (never die silently)
         def _tk_exc_handler(exc_type, exc_val, exc_tb):
             tb_txt = "".join(traceback.format_exception(exc_type, exc_val, exc_tb))
             _write_error_log("[TkCallback] " + tb_txt)
@@ -515,16 +953,13 @@ class DesktopHubApp:
                     "t": int(time.time() * 1000),
                     "level": "warn",
                     "source": "system",
-                    "message": "⚠ خطأ تم احتواؤه لاستمرار التشغيل: %s" % (exc_val,),
+                    "message": "Contained UI error: %s" % (exc_val,),
                 })
             except Exception:
                 pass
         self.root.report_callback_exception = _tk_exc_handler
 
-        # Configure ttk dark theme
         self._setup_styles()
-
-        # Build UI layout
         self._build_header()
         self._build_tabs()
         self._build_statusbar()
@@ -532,14 +967,100 @@ class DesktopHubApp:
         # Start backend bridge
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
 
-        # Close handler (minimize to stay running or explicit manual exit)
+        # Close guard
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        # Periodic never-dying UI loops
+        # Periodic never-dying loops
         self.root.after(100, self._poll_bridge)
         self.root.after(1000, self._tick_countdown)
         self.root.after(3000, self._tick_resources)
         self.root.after(30000, self._tick_heartbeat)
+
+    # ---------------- i18n Helpers ----------------
+    def t(self, key, *args):
+        table = STRINGS.get(self.lang) or STRINGS["en"]
+        tmpl = table.get(key) or STRINGS["en"].get(key) or key
+        if args:
+            try:
+                return tmpl % args
+            except Exception:
+                return tmpl
+        return tmpl
+
+    def _reg_text(self, widget, key):
+        self._i18n_widgets.append((widget, key))
+        return widget
+
+    def _reg_heading(self, tree, col, key):
+        self._i18n_headings.append((tree, col, key))
+
+    def _stage_label_for_ui(self, stage, raw_label):
+        if self.lang == "en":
+            mapping = {
+                "crawl": "stage_lbl_crawl",
+                "resolve": "stage_lbl_resolve",
+                "quota": "stage_lbl_quota",
+                "download": "stage_lbl_download",
+                "upload": "stage_lbl_upload",
+                "publish": "stage_lbl_publish",
+                "verify": "stage_lbl_verify",
+                "cleanup": "stage_lbl_cleanup",
+                "done": "stage_lbl_done",
+            }
+            if stage in mapping:
+                return self.t(mapping[stage])
+        return raw_label or stage or "—"
+
+    def _cmd_toggle_lang(self):
+        self.lang = "ar" if self.lang == "en" else "en"
+        if "desktopLang" in self.set_vars:
+            self.set_vars["desktopLang"].set(self.lang)
+        self._apply_language()
+        self.bridge.send_cmd("saveSettings", {"desktopLang": self.lang})
+        self._toast(self.t("toast_lang_saved"), COLORS["ok"])
+
+    def _apply_language(self):
+        self.root.title(self.t("win_title"))
+        for w, key in self._i18n_widgets:
+            try:
+                w.configure(text=self.t(key))
+            except Exception:
+                pass
+        for tree, col, key in self._i18n_headings:
+            try:
+                tree.heading(col, text=self.t(key))
+            except Exception:
+                pass
+        # Tabs
+        self.notebook.tab(self.tab_parallel, text=self.t("tab_parallel"))
+        self.notebook.tab(self.tab_sync, text=self.t("tab_sync"))
+        self.notebook.tab(self.tab_stats, text=self.t("tab_stats"))
+        self.notebook.tab(self.tab_settings, text=self.t("tab_settings"))
+        # Stage pills
+        for idx in range(1, 7):
+            lbl_txt = self.t("stage_%d" % idx)
+            if idx in self.arch_stage_pills:
+                self.arch_stage_pills[idx].configure(text=lbl_txt)
+            if idx in self.watch_stage_pills:
+                self.watch_stage_pills[idx].configure(text=lbl_txt)
+        # Log filter buttons
+        flt_map = {"all": "flt_all", "archive": "flt_archive", "watcher": "flt_watcher", "err": "flt_err"}
+        for k, b in self.filter_btns.items():
+            b.configure(text=self.t(flt_map[k]))
+        # Dynamic states
+        if self.state:
+            self._apply_state(self.state)
+        else:
+            self._apply_progress(None, None, None, None, 0)
+        if self.sync_state:
+            self._apply_sync_state(self.sync_state)
+        if self.db_info:
+            self._update_db_info_ui(self.db_info)
+        self._update_resources_now()
+        if self.settings_loaded:
+            self.settings_msg.configure(text=self.t("settings_loaded"), fg=COLORS["muted"])
+        else:
+            self.settings_msg.configure(text=self.t("settings_loading"), fg=COLORS["muted"])
 
     def _create_and_start_bridge(self, db_path=None, auto_resume=False):
         client = BridgeClient(
@@ -560,14 +1081,14 @@ class DesktopHubApp:
         style = ttk.Style(self.root)
         style.theme_use("clam")
 
-        style.configure(".", background=COLORS["bg"], foreground=COLORS["text"], font=("Segoe UI", 9))
+        style.configure(".", background=COLORS["bg"], foreground=COLORS["text"], font=(UI_FONT, 9))
         style.configure("TFrame", background=COLORS["bg"])
         style.configure("Card.TFrame", background=COLORS["surface"], relief="flat")
         style.configure("TLabel", background=COLORS["bg"], foreground=COLORS["text"])
         style.configure("Card.TLabel", background=COLORS["surface"], foreground=COLORS["text"])
         style.configure("Muted.TLabel", background=COLORS["surface"], foreground=COLORS["muted"])
-        style.configure("Header.TLabel", background=COLORS["surface"], foreground=COLORS["text"], font=("Segoe UI", 13, "bold"))
-        style.configure("CardTitle.TLabel", background=COLORS["surface"], foreground=COLORS["text"], font=("Segoe UI", 11, "bold"))
+        style.configure("Header.TLabel", background=COLORS["surface"], foreground=COLORS["text"], font=(UI_FONT, 13, "bold"))
+        style.configure("CardTitle.TLabel", background=COLORS["surface"], foreground=COLORS["text"], font=(UI_FONT, 11, "bold"))
 
         style.configure("TNotebook", background=COLORS["bg"], borderwidth=0)
         style.configure(
@@ -576,7 +1097,7 @@ class DesktopHubApp:
             foreground=COLORS["muted"],
             padding=(16, 8),
             borderwidth=0,
-            font=("Segoe UI", 10, "bold"),
+            font=(UI_FONT, 10, "bold"),
         )
         style.map(
             "TNotebook.Tab",
@@ -588,7 +1109,7 @@ class DesktopHubApp:
             "TCheckbutton",
             background=COLORS["surface"],
             foreground=COLORS["text"],
-            font=("Segoe UI", 9),
+            font=(UI_FONT, 9),
         )
         style.map("TCheckbutton", background=[("active", COLORS["surface"])])
 
@@ -659,7 +1180,7 @@ class DesktopHubApp:
             "Treeview.Heading",
             background=COLORS["surface"],
             foreground=COLORS["text"],
-            font=("Segoe UI", 9, "bold"),
+            font=(UI_FONT, 9, "bold"),
             bordercolor=COLORS["border"],
         )
         style.map("Treeview", background=[("selected", COLORS["accent"])], foreground=[("selected", "#ffffff")])
@@ -667,7 +1188,7 @@ class DesktopHubApp:
     def _make_btn(self, parent, text, command, bg=None, fg="#ffffff", hover=None, pad_x=12, pad_y=6, font_size=9, bold=True):
         btn_bg = bg or COLORS["dark_btn"]
         btn_hover = hover or (COLORS["accent_hover"] if btn_bg == COLORS["accent"] else COLORS["dark_btn_hover"])
-        fnt = ("Segoe UI", font_size, "bold" if bold else "normal")
+        fnt = (UI_FONT, font_size, "bold" if bold else "normal")
         btn = tk.Button(
             parent,
             text=text,
@@ -688,16 +1209,15 @@ class DesktopHubApp:
         return btn
 
     def _make_pill(self, parent, text, bg=None, fg=None):
-        lbl = tk.Label(
+        return tk.Label(
             parent,
             text=text,
             bg=bg or COLORS["surface_alt"],
             fg=fg or COLORS["muted"],
-            font=("Segoe UI", 8, "bold"),
+            font=(UI_FONT, 8, "bold"),
             padx=8,
             pady=3,
         )
-        return lbl
 
     # ---------------- Header ----------------
     def _build_header(self):
@@ -707,108 +1227,46 @@ class DesktopHubApp:
         top_row = tk.Frame(hdr, bg=COLORS["surface"])
         top_row.pack(fill="x", padx=14, pady=(10, 6))
 
-        title_lbl = tk.Label(
-            top_row,
-            text="🎬 Deep Drama Desktop Hub",
-            bg=COLORS["surface"],
-            fg=COLORS["text"],
-            font=("Segoe UI", 14, "bold"),
-        )
-        title_lbl.pack(side="left")
+        title_lbl = tk.Label(top_row, text=self.t("hdr_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 14, "bold"))
+        self._reg_text(title_lbl, "hdr_title").pack(side="left")
 
-        sub_lbl = tk.Label(
-            top_row,
-            text="  |  نسخة خفيفة بدون متصفح (1GB RAM Ready)",
-            bg=COLORS["surface"],
-            fg=COLORS["muted"],
-            font=("Segoe UI", 9),
-        )
-        sub_lbl.pack(side="left", padx=(4, 14))
+        sub_lbl = tk.Label(top_row, text=self.t("hdr_sub"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9))
+        self._reg_text(sub_lbl, "hdr_sub").pack(side="left", padx=(4, 12))
 
-        # Status pills
-        self.pill_arch = self._make_pill(top_row, "📦 الأتمتة: متوقفة")
-        self.pill_arch.pack(side="left", padx=4)
+        self.pill_arch = self._make_pill(top_row, self.t("pill_arch_off"))
+        self.pill_arch.pack(side="left", padx=3)
 
-        self.pill_watch = self._make_pill(top_row, "👁 المراقبة: متوقفة")
-        self.pill_watch.pack(side="left", padx=4)
+        self.pill_watch = self._make_pill(top_row, self.t("pill_watch_off"))
+        self.pill_watch.pack(side="left", padx=3)
 
-        self.pill_parallel = self._make_pill(top_row, "⚡ التوازي: غير نشط")
-        self.pill_parallel.pack(side="left", padx=4)
+        self.pill_parallel = self._make_pill(top_row, self.t("pill_par_off"))
+        self.pill_parallel.pack(side="left", padx=3)
 
-        self.pill_always_on = self._make_pill(top_row, "🔒 شغال دائم 24/7", bg="#064e3b", fg="#6ee7b7")
-        self.pill_always_on.pack(side="left", padx=4)
+        self.pill_always_on = self._make_pill(top_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
+        self._reg_text(self.pill_always_on, "pill_always_on").pack(side="left", padx=3)
 
-        # System resources meter on right
-        self.res_lbl = tk.Label(
-            top_row,
-            text="RAM: ... | القرص الحر: ...",
-            bg=COLORS["surface_alt"],
-            fg=COLORS["muted"],
-            font=("Segoe UI", 8, "bold"),
-            padx=10,
-            pady=4,
-        )
+        self.res_lbl = tk.Label(top_row, text="RAM: ... | Free Disk: ...", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=10, pady=4)
         self.res_lbl.pack(side="right")
 
-        # Master controls row
         ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
         ctrl_row.pack(fill="x", padx=14, pady=(2, 10))
 
-        self.btn_start_both = self._make_btn(
-            ctrl_row,
-            "🚀 تشغيل الأتمتة + المراقبة بالتوازي",
-            self._cmd_start_both,
-            bg=COLORS["accent"],
-            hover=COLORS["accent_hover"],
-            pad_x=16,
-            pad_y=7,
-            font_size=10,
-        )
-        self.btn_start_both.pack(side="left", padx=(0, 8))
+        self.btn_start_both = self._make_btn(ctrl_row, self.t("btn_start_both"), self._cmd_start_both, bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=16, pad_y=7, font_size=10)
+        self._reg_text(self.btn_start_both, "btn_start_both").pack(side="left", padx=(0, 8))
 
-        self.btn_stop_all = self._make_btn(
-            ctrl_row,
-            "⏹ إيقاف الكل",
-            self._cmd_stop_all,
-            bg="#7f1d1d",
-            hover="#991b1b",
-            pad_x=14,
-            pad_y=7,
-            font_size=10,
-        )
-        self.btn_stop_all.pack(side="left", padx=(0, 8))
+        self.btn_stop_all = self._make_btn(ctrl_row, self.t("btn_stop_all"), self._cmd_stop_all, bg="#7f1d1d", hover="#991b1b", pad_x=14, pad_y=7, font_size=10)
+        self._reg_text(self.btn_stop_all, "btn_stop_all").pack(side="left", padx=(0, 8))
 
-        self.btn_hdr_check = self._make_btn(
-            ctrl_row,
-            "🔍 فحص الجاهزية",
-            self._cmd_header_check,
-            bg=COLORS["info"],
-            hover="#2563eb",
-            pad_x=12,
-            pad_y=7,
-            font_size=9,
-        )
-        self.btn_hdr_check.pack(side="left", padx=(0, 8))
+        self.btn_hdr_check = self._make_btn(ctrl_row, self.t("btn_hdr_check"), self._cmd_header_check, bg=COLORS["info"], hover="#2563eb", pad_x=12, pad_y=7, font_size=9)
+        self._reg_text(self.btn_hdr_check, "btn_hdr_check").pack(side="left", padx=(0, 8))
 
-        self.btn_manual_exit = self._make_btn(
-            ctrl_row,
-            "🛑 إغلاق نهائي",
-            self._cmd_manual_exit,
-            bg="#450a0a",
-            hover="#7f1d1d",
-            pad_x=12,
-            pad_y=7,
-            font_size=9,
-        )
-        self.btn_manual_exit.pack(side="left", padx=(0, 8))
+        self.btn_lang = self._make_btn(ctrl_row, self.t("lang_toggle_btn"), self._cmd_toggle_lang, bg=COLORS["purple"], hover="#7c3aed", pad_x=12, pad_y=7, font_size=9)
+        self._reg_text(self.btn_lang, "lang_toggle_btn").pack(side="left", padx=(0, 8))
 
-        self.hdr_toast = tk.Label(
-            ctrl_row,
-            text="جاري الاتصال بالمحرك الخلفي...",
-            bg=COLORS["surface"],
-            fg=COLORS["muted"],
-            font=("Segoe UI", 9),
-        )
+        self.btn_manual_exit = self._make_btn(ctrl_row, self.t("btn_manual_exit"), self._cmd_manual_exit, bg="#450a0a", hover="#7f1d1d", pad_x=12, pad_y=7, font_size=9)
+        self._reg_text(self.btn_manual_exit, "btn_manual_exit").pack(side="left", padx=(0, 8))
+
+        self.hdr_toast = tk.Label(ctrl_row, text=self.t("toast_connecting"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9))
         self.hdr_toast.pack(side="right")
 
     # ---------------- Tabs ----------------
@@ -821,10 +1279,10 @@ class DesktopHubApp:
         self.tab_stats = tk.Frame(self.notebook, bg=COLORS["bg"])
         self.tab_settings = tk.Frame(self.notebook, bg=COLORS["bg"])
 
-        self.notebook.add(self.tab_parallel, text="  🤖 الأتمتة والمراقبة بالتوازي  ")
-        self.notebook.add(self.tab_sync, text="  🔄 المزامنة ومنع التكرار  ")
-        self.notebook.add(self.tab_stats, text="  📊 الإحصائيات والجاهزية  ")
-        self.notebook.add(self.tab_settings, text="  ⚙️ الإعدادات الكاملة  ")
+        self.notebook.add(self.tab_parallel, text=self.t("tab_parallel"))
+        self.notebook.add(self.tab_sync, text=self.t("tab_sync"))
+        self.notebook.add(self.tab_stats, text=self.t("tab_stats"))
+        self.notebook.add(self.tab_settings, text=self.t("tab_settings"))
 
         self._build_parallel_tab()
         self._build_sync_tab()
@@ -833,27 +1291,33 @@ class DesktopHubApp:
 
     # ---------------- Tab 1: Parallel Automation & Monitor ----------------
     def _build_parallel_tab(self):
-        # Daily Quota Strip (Default: 400 uploads / 400 episodes per day)
         qbar = tk.Frame(self.tab_parallel, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         qbar.pack(fill="x", padx=2, pady=(8, 4))
         qrow = tk.Frame(qbar, bg=COLORS["surface"])
         qrow.pack(fill="x", padx=12, pady=7)
 
-        tk.Label(qrow, text="📊 الحد اليومي:", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 8))
-        self.daily_badge = self._make_pill(qrow, "اليوم: رفع 0/400 | حلقات 0/400", bg="#064e3b", fg="#6ee7b7")
+        lbl_dl = tk.Label(qrow, text=self.t("daily_label"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"))
+        self._reg_text(lbl_dl, "daily_label").pack(side="left", padx=(0, 8))
+        self.daily_badge = self._make_pill(qrow, self.t("daily_badge", 0, "400", 0, "400"), bg="#064e3b", fg="#6ee7b7")
         self.daily_badge.pack(side="left", padx=(0, 12))
 
-        tk.Label(qrow, text="رفع/يوم:", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="left", padx=(0, 3))
+        lbl_du = tk.Label(qrow, text=self.t("daily_uploads"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self._reg_text(lbl_du, "daily_uploads").pack(side="left", padx=(0, 3))
         self.var_max_uploads_day = tk.StringVar(value="400")
         ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_uploads_day, width=7).pack(side="left", padx=(0, 10))
 
-        tk.Label(qrow, text="حلقات/يوم:", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="left", padx=(0, 3))
+        lbl_de = tk.Label(qrow, text=self.t("daily_episodes"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self._reg_text(lbl_de, "daily_episodes").pack(side="left", padx=(0, 3))
         self.var_max_eps_day = tk.StringVar(value="400")
         ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_eps_day, width=7).pack(side="left", padx=(0, 10))
 
-        self._make_btn(qrow, "💾 حفظ الحد", self._cmd_save_daily_limits, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=3, font_size=8).pack(side="left", padx=(0, 6))
-        self._make_btn(qrow, "🔄 تصفير اليوم", self._cmd_reset_daily_usage, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8).pack(side="left")
-        tk.Label(qrow, text="(0 = بدون حد • يستكمل بعد منتصف الليل)", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="right")
+        b_sd = self._make_btn(qrow, self.t("btn_save_daily"), self._cmd_save_daily_limits, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=3, font_size=8)
+        self._reg_text(b_sd, "btn_save_daily").pack(side="left", padx=(0, 6))
+        b_rd = self._make_btn(qrow, self.t("btn_reset_daily"), self._cmd_reset_daily_usage, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8)
+        self._reg_text(b_rd, "btn_reset_daily").pack(side="left")
+
+        lbl_dh = tk.Label(qrow, text=self.t("daily_hint"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self._reg_text(lbl_dh, "daily_hint").pack(side="right")
 
         cards_frame = tk.Frame(self.tab_parallel, bg=COLORS["bg"])
         cards_frame.pack(fill="x", padx=2, pady=(2, 6))
@@ -868,26 +1332,25 @@ class DesktopHubApp:
         card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=2)
 
-        # Card header
         ch = tk.Frame(card, bg=COLORS["surface"])
         ch.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(ch, text="📦 الأتمتة الشاملة (الأرشيف)", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 11, "bold")).pack(side="left")
-        self.arch_state_badge = self._make_pill(ch, "متوقفة")
+        tl = tk.Label(ch, text=self.t("arch_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 11, "bold"))
+        self._reg_text(tl, "arch_title").pack(side="left")
+        self.arch_state_badge = self._make_pill(ch, self.t("badge_stopped"))
         self.arch_state_badge.pack(side="right")
 
-        # Options grid
         opt = tk.Frame(card, bg=COLORS["surface"])
         opt.pack(fill="x", padx=12, pady=4)
 
-        tk.Label(opt, text="التصنيف:", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
+        self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
         ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies"], state="readonly", width=11).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
-        tk.Label(opt, text="الحد (0=الكل):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
+        self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
         ttk.Entry(opt, textvariable=self.var_arch_limit, width=8).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
 
-        tk.Label(opt, text="الاتصالات:", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
+        self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_conc = tk.StringVar(value="16")
         ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_arch_conc, width=5).grid(row=0, column=5, sticky="w", pady=3)
 
@@ -895,38 +1358,35 @@ class DesktopHubApp:
         chk_row.pack(fill="x", padx=12, pady=(2, 6))
         self.var_arch_skip = tk.BooleanVar(value=True)
         self.var_arch_del = tk.BooleanVar(value=True)
-        ttk.Checkbutton(chk_row, text="تخطي المنشور سابقاً", variable=self.var_arch_skip).pack(side="left", padx=(0, 14))
-        ttk.Checkbutton(chk_row, text="حذف المحلي بعد التحقق على aflam.fun", variable=self.var_arch_del).pack(side="left")
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("chk_skip_proc"), variable=self.var_arch_skip), "chk_skip_proc").pack(side="left", padx=(0, 14))
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("chk_del_local"), variable=self.var_arch_del), "chk_del_local").pack(side="left")
 
-        # Buttons
         btns = tk.Frame(card, bg=COLORS["surface"])
         btns.pack(fill="x", padx=12, pady=(2, 8))
-        self.btn_arch_start = self._make_btn(btns, "▶ تشغيل الأتمتة", self._cmd_arch_start, bg=COLORS["accent"], hover=COLORS["accent_hover"])
-        self.btn_arch_start.pack(side="left", padx=(0, 6))
-        self.btn_arch_pause = self._make_btn(btns, "⏸ إيقاف مؤقت", self._cmd_arch_pause_toggle, bg=COLORS["warn"], fg="#111827", hover="#d97706")
+        self.btn_arch_start = self._make_btn(btns, self.t("btn_arch_start"), self._cmd_arch_start, bg=COLORS["accent"], hover=COLORS["accent_hover"])
+        self._reg_text(self.btn_arch_start, "btn_arch_start").pack(side="left", padx=(0, 6))
+        self.btn_arch_pause = self._make_btn(btns, self.t("btn_arch_pause"), self._cmd_arch_pause_toggle, bg=COLORS["warn"], fg="#111827", hover="#d97706")
         self.btn_arch_pause.pack(side="left", padx=(0, 6))
-        self.btn_arch_stop = self._make_btn(btns, "⏹ إيقاف الأتمتة", self._cmd_arch_stop, bg="#7f1d1d", hover="#991b1b")
-        self.btn_arch_stop.pack(side="left")
+        self.btn_arch_stop = self._make_btn(btns, self.t("btn_arch_stop"), self._cmd_arch_stop, bg="#7f1d1d", hover="#991b1b")
+        self._reg_text(self.btn_arch_stop, "btn_arch_stop").pack(side="left")
 
-        # Stage pills
         stages = tk.Frame(card, bg=COLORS["surface"])
         stages.pack(fill="x", padx=12, pady=(2, 6))
         self.arch_stage_pills = {}
-        for idx, label in STAGE_LABELS:
-            p = self._make_pill(stages, label, bg=COLORS["surface_alt"], fg=COLORS["muted"])
+        for idx in range(1, 7):
+            p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
             p.pack(side="left", padx=(0, 4))
             self.arch_stage_pills[idx] = p
 
-        # Progress box
         pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
         pbox.pack(fill="x", padx=12, pady=(2, 10))
-        self.arch_title_lbl = tk.Label(pbox, text="لا يوجد عمل قيد المعالجة", bg=COLORS["surface_alt"], fg=COLORS["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+        self.arch_title_lbl = tk.Label(pbox, text=self.t("arch_idle_title"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w")
         self.arch_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
-        self.arch_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.arch_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
         self.arch_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
         self.arch_progress = ttk.Progressbar(pbox, style="Archive.Horizontal.TProgressbar", maximum=100, value=0)
         self.arch_progress.pack(fill="x", padx=10, pady=(0, 4))
-        self.arch_meta_lbl = tk.Label(pbox, text="0.0%  |  مكتمل: 0  |  متخطّى: 0  |  فشل: 0  |  طابور: 0", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.arch_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
         self.arch_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
     def _build_watcher_card(self, parent):
@@ -935,61 +1395,62 @@ class DesktopHubApp:
 
         ch = tk.Frame(card, bg=COLORS["surface"])
         ch.pack(fill="x", padx=12, pady=(10, 6))
-        tk.Label(ch, text="👁 المراقبة الحية 24/7 (الجديد)", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 11, "bold")).pack(side="left")
-        self.watch_state_badge = self._make_pill(ch, "متوقفة")
+        tl = tk.Label(ch, text=self.t("watch_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 11, "bold"))
+        self._reg_text(tl, "watch_title").pack(side="left")
+        self.watch_state_badge = self._make_pill(ch, self.t("badge_stopped"))
         self.watch_state_badge.pack(side="right")
 
         opt = tk.Frame(card, bg=COLORS["surface"])
         opt.pack(fill="x", padx=12, pady=4)
 
-        tk.Label(opt, text="كل (دقيقة):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
+        self._reg_text(tk.Label(opt, text=self.t("lbl_interval"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_interval").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_watch_interval = tk.StringVar(value="10")
         ttk.Spinbox(opt, from_=1, to=180, textvariable=self.var_watch_interval, width=6).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
-        tk.Label(opt, text="الاتصالات:", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
+        self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_watch_conc = tk.StringVar(value="16")
         ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_watch_conc, width=5).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
 
         self.var_watch_del = tk.BooleanVar(value=True)
-        ttk.Checkbutton(opt, text="حذف المحلي بعد التحقق", variable=self.var_watch_del).grid(row=0, column=4, sticky="w", pady=3)
+        self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=4, sticky="w", pady=3)
 
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
         kw.grid_columnconfigure(1, weight=1)
         kw.grid_columnconfigure(3, weight=1)
-        tk.Label(kw, text="تصفية (كلمات):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=0, sticky="w", padx=(0, 4))
+        self._reg_text(tk.Label(kw, text=self.t("lbl_filter"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_filter").grid(row=0, column=0, sticky="w", padx=(0, 4))
         self.var_watch_filter = tk.StringVar(value="")
         ttk.Entry(kw, textvariable=self.var_watch_filter).grid(row=0, column=1, sticky="ew", padx=(0, 10))
-        tk.Label(kw, text="استبعاد:", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=0, column=2, sticky="w", padx=(0, 4))
+        self._reg_text(tk.Label(kw, text=self.t("lbl_exclude"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_exclude").grid(row=0, column=2, sticky="w", padx=(0, 4))
         self.var_watch_exclude = tk.StringVar(value="")
         ttk.Entry(kw, textvariable=self.var_watch_exclude).grid(row=0, column=3, sticky="ew")
 
         btns = tk.Frame(card, bg=COLORS["surface"])
         btns.pack(fill="x", padx=12, pady=(2, 8))
-        self.btn_watch_start = self._make_btn(btns, "♾️ تشغيل المراقبة", self._cmd_watch_start, bg=COLORS["ok"], fg="#041c13", hover="#059669")
-        self.btn_watch_start.pack(side="left", padx=(0, 6))
-        self.btn_watch_now = self._make_btn(btns, "🔄 فحص الآن", self._cmd_watch_now, bg=COLORS["info"], hover="#2563eb")
-        self.btn_watch_now.pack(side="left", padx=(0, 6))
-        self.btn_watch_stop = self._make_btn(btns, "⏹ إيقاف المراقبة", self._cmd_watch_stop, bg="#7f1d1d", hover="#991b1b")
-        self.btn_watch_stop.pack(side="left")
+        self.btn_watch_start = self._make_btn(btns, self.t("btn_watch_start"), self._cmd_watch_start, bg=COLORS["ok"], fg="#041c13", hover="#059669")
+        self._reg_text(self.btn_watch_start, "btn_watch_start").pack(side="left", padx=(0, 6))
+        self.btn_watch_now = self._make_btn(btns, self.t("btn_watch_now"), self._cmd_watch_now, bg=COLORS["info"], hover="#2563eb")
+        self._reg_text(self.btn_watch_now, "btn_watch_now").pack(side="left", padx=(0, 6))
+        self.btn_watch_stop = self._make_btn(btns, self.t("btn_watch_stop"), self._cmd_watch_stop, bg="#7f1d1d", hover="#991b1b")
+        self._reg_text(self.btn_watch_stop, "btn_watch_stop").pack(side="left")
 
         stages = tk.Frame(card, bg=COLORS["surface"])
         stages.pack(fill="x", padx=12, pady=(2, 6))
         self.watch_stage_pills = {}
-        for idx, label in STAGE_LABELS:
-            p = self._make_pill(stages, label, bg=COLORS["surface_alt"], fg=COLORS["muted"])
+        for idx in range(1, 7):
+            p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
             p.pack(side="left", padx=(0, 4))
             self.watch_stage_pills[idx] = p
 
         pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
         pbox.pack(fill="x", padx=12, pady=(2, 10))
-        self.watch_title_lbl = tk.Label(pbox, text="في انتظار تشغيل المراقب الحي", bg=COLORS["surface_alt"], fg=COLORS["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+        self.watch_title_lbl = tk.Label(pbox, text=self.t("watch_idle_off"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w")
         self.watch_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
-        self.watch_stage_lbl = tk.Label(pbox, text="الفحص القادم: —  |  آخر فحص: —", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.watch_stage_lbl = tk.Label(pbox, text=self.t("watch_no_next", "—", ""), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
         self.watch_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
         self.watch_progress = ttk.Progressbar(pbox, style="Watcher.Horizontal.TProgressbar", maximum=100, value=0)
         self.watch_progress.pack(fill="x", padx=10, pady=(0, 4))
-        self.watch_meta_lbl = tk.Label(pbox, text="0.0%  |  مكتشف: 0  |  منشور: 0  |  فشل: 0  |  طابور: 0", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.watch_meta_lbl = tk.Label(pbox, text=self.t("watch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
         self.watch_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
     def _build_log_panel(self, parent):
@@ -998,13 +1459,13 @@ class DesktopHubApp:
 
         bar = tk.Frame(box, bg=COLORS["surface"])
         bar.pack(fill="x", padx=12, pady=(8, 4))
-        tk.Label(bar, text="📜 السجل المباشر الموحّد", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0, 12))
+        self._reg_text(tk.Label(bar, text=self.t("log_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")), "log_title").pack(side="left", padx=(0, 12))
 
         self.filter_btns = {}
-        for key, label in [("all", "الكل"), ("archive", "📦 الأتمتة"), ("watcher", "👁 المراقبة"), ("err", "⚠ أخطاء")]:
+        for key, str_key in [("all", "flt_all"), ("archive", "flt_archive"), ("watcher", "flt_watcher"), ("err", "flt_err")]:
             b = self._make_btn(
                 bar,
-                label,
+                self.t(str_key),
                 lambda k=key: self._set_log_filter(k),
                 bg=COLORS["purple"] if key == "all" else COLORS["dark_btn"],
                 pad_x=10,
@@ -1014,23 +1475,13 @@ class DesktopHubApp:
             b.pack(side="left", padx=3)
             self.filter_btns[key] = b
 
-        self._make_btn(bar, "🗑 مسح السجل", self._clear_logs, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8).pack(side="right")
+        b_clr = self._make_btn(bar, self.t("btn_clear_logs"), self._clear_logs, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8)
+        self._reg_text(b_clr, "btn_clear_logs").pack(side="right")
 
         txt_wrap = tk.Frame(box, bg=COLORS["bg"])
         txt_wrap.pack(fill="both", expand=True, padx=10, pady=(2, 10))
 
-        self.log_text = tk.Text(
-            txt_wrap,
-            bg="#05070e",
-            fg=COLORS["text"],
-            font=("Consolas", 9),
-            wrap="word",
-            relief="flat",
-            bd=0,
-            state="disabled",
-            padx=8,
-            pady=6,
-        )
+        self.log_text = tk.Text(txt_wrap, bg="#05070e", fg=COLORS["text"], font=(MONO_FONT, 9), wrap="word", relief="flat", bd=0, state="disabled", padx=8, pady=6)
         sb = ttk.Scrollbar(txt_wrap, orient="vertical", command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -1044,33 +1495,28 @@ class DesktopHubApp:
         self.log_text.tag_configure("ok", foreground="#34d399")
         self.log_text.tag_configure("ts", foreground="#64748b")
 
-    # ---------------- Tab 2: Sync & Dedupe (Vidara <-> aflam.fun) ----------------
+    # ---------------- Tab 2: Sync & Dedupe ----------------
     def _build_sync_tab(self):
-        self.sync_state = {}
-        self.sync_cfg_hydrated = False
-
-        # KPI Row
         kpi_wrap = tk.Frame(self.tab_sync, bg=COLORS["bg"])
         kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
         self.sync_kpis = {}
         s_kpis = [
-            ("vidaraVideos", "فيديوهات Vidara", COLORS["info"]),
-            ("aflamSeries", "مسلسلات aflam.fun", COLORS["accent"]),
-            ("aflamEpisodes", "حلقات aflam.fun", COLORS["ok"]),
-            ("missingOnAflamFound", "ناقص على الموقع", COLORS["warn"]),
-            ("aflamDuplicatesFound", "مكرر aflam.fun", COLORS["err"]),
-            ("vidaraDuplicatesFound", "مكرر Vidara", COLORS["purple"]),
+            ("vidaraVideos", "sync_kpi_vidara", COLORS["info"]),
+            ("aflamSeries", "sync_kpi_af_series", COLORS["accent"]),
+            ("aflamEpisodes", "sync_kpi_af_eps", COLORS["ok"]),
+            ("missingOnAflamFound", "sync_kpi_missing", COLORS["warn"]),
+            ("aflamDuplicatesFound", "sync_kpi_af_dup", COLORS["err"]),
+            ("vidaraDuplicatesFound", "sync_kpi_vid_dup", COLORS["purple"]),
         ]
-        for col, (key, title, color) in enumerate(s_kpis):
+        for col, (key, str_key, color) in enumerate(s_kpis):
             kpi_wrap.grid_columnconfigure(col, weight=1, uniform="skpis")
             c = tk.Frame(kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
             c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
-            tk.Label(c, text=title, bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(pady=(8, 2))
-            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=("Segoe UI", 14, "bold"))
+            self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(8, 2))
+            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
             val.pack(pady=(0, 8))
             self.sync_kpis[key] = val
 
-        # Controls card
         ctrl = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         ctrl.pack(fill="x", padx=4, pady=6)
 
@@ -1080,40 +1526,38 @@ class DesktopHubApp:
         self.var_sync_dedupe_vidara = tk.BooleanVar(value=True)
         self.var_sync_publish_missing = tk.BooleanVar(value=True)
         self.var_sync_auto_start = tk.BooleanVar(value=True)
-        ttk.Checkbutton(chk_row, text="حذف المكرر من aflam.fun (بعد دمج الحلقات)", variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
-        ttk.Checkbutton(chk_row, text="حذف المكرر من Vidara", variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
-        ttk.Checkbutton(chk_row, text="نشر الناقص من Vidara تلقائياً", variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
-        ttk.Checkbutton(chk_row, text="مزامنة تلقائية عند بدء الأتمتة", variable=self.var_sync_auto_start, command=self._cmd_save_sync_config).pack(side="left")
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_af"), variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config), "sync_chk_af").pack(side="left", padx=(0, 12))
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_vid"), variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config), "sync_chk_vid").pack(side="left", padx=(0, 12))
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_pub"), variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config), "sync_chk_pub").pack(side="left", padx=(0, 12))
+        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_auto"), variable=self.var_sync_auto_start, command=self._cmd_save_sync_config), "sync_chk_auto").pack(side="left")
 
         btn_row = tk.Frame(ctrl, bg=COLORS["surface"])
         btn_row.pack(fill="x", padx=12, pady=(2, 8))
-        self.btn_sync_check = self._make_btn(btn_row, "🔍 فحص ومقارنة فقط", lambda: self._cmd_run_sync(True), bg=COLORS["info"], hover="#2563eb", pad_x=14, pad_y=6)
-        self.btn_sync_check.pack(side="left", padx=(0, 8))
-        self.btn_sync_run = self._make_btn(btn_row, "⚡ مزامنة وتنظيف ونشر الناقص", lambda: self._cmd_run_sync(False), bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=14, pad_y=6)
-        self.btn_sync_run.pack(side="left", padx=(0, 8))
-        self.btn_sync_stop = self._make_btn(btn_row, "⏹ إيقاف المزامنة", self._cmd_stop_sync, bg="#7f1d1d", hover="#991b1b", pad_x=12, pad_y=6)
+        self.btn_sync_check = self._make_btn(btn_row, self.t("btn_sync_check"), lambda: self._cmd_run_sync(True), bg=COLORS["info"], hover="#2563eb", pad_x=14, pad_y=6)
+        self._reg_text(self.btn_sync_check, "btn_sync_check").pack(side="left", padx=(0, 8))
+        self.btn_sync_run = self._make_btn(btn_row, self.t("btn_sync_run"), lambda: self._cmd_run_sync(False), bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=14, pad_y=6)
+        self._reg_text(self.btn_sync_run, "btn_sync_run").pack(side="left", padx=(0, 8))
+        self.btn_sync_stop = self._make_btn(btn_row, self.t("btn_sync_stop"), self._cmd_stop_sync, bg="#7f1d1d", hover="#991b1b", pad_x=12, pad_y=6)
         self.btn_sync_stop.configure(state="disabled")
-        self.btn_sync_stop.pack(side="left")
+        self._reg_text(self.btn_sync_stop, "btn_sync_stop").pack(side="left")
 
-        self.sync_status_lbl = tk.Label(ctrl, text="اضغط «فحص ومقارنة فقط» لرؤية الفرق بين Vidara والموقع والتكرارات قبل الحذف.", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 9), anchor="w")
-        self.sync_status_lbl.pack(fill="x", padx=12, pady=(0, 4))
+        self.sync_status_lbl = tk.Label(ctrl, text=self.t("sync_idle_lbl"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9), anchor="w")
+        self._reg_text(self.sync_status_lbl, "sync_idle_lbl").pack(fill="x", padx=12, pady=(0, 4))
         self.sync_progress = ttk.Progressbar(ctrl, style="Watcher.Horizontal.TProgressbar", maximum=100, value=0)
         self.sync_progress.pack(fill="x", padx=12, pady=(0, 10))
 
-        # Results Treeview
         box = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         box.pack(fill="both", expand=True, padx=4, pady=(2, 4))
-        tk.Label(box, text="📋 نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 4))
+        self._reg_text(tk.Label(box, text=self.t("sync_tree_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold"), anchor="w"), "sync_tree_title").pack(fill="x", padx=12, pady=(8, 4))
 
         tv_wrap = tk.Frame(box, bg=COLORS["surface"])
         tv_wrap.pack(fill="both", expand=True, padx=10, pady=(2, 10))
         cols = ("kind", "title", "detail", "action")
         self.sync_tree = ttk.Treeview(tv_wrap, columns=cols, show="headings")
-        self.sync_tree.heading("kind", text="النوع")
-        self.sync_tree.heading("title", text="العنوان")
-        self.sync_tree.heading("detail", text="التفاصيل")
-        self.sync_tree.heading("action", text="الإجراء / الحالة")
-        self.sync_tree.column("kind", width=120, anchor="center")
+        for col, hkey in [("kind", "col_kind"), ("title", "col_title"), ("detail", "col_detail"), ("action", "col_action")]:
+            self.sync_tree.heading(col, text=self.t(hkey))
+            self._reg_heading(self.sync_tree, col, hkey)
+        self.sync_tree.column("kind", width=130, anchor="center")
         self.sync_tree.column("title", width=250, anchor="w")
         self.sync_tree.column("detail", width=470, anchor="w")
         self.sync_tree.column("action", width=170, anchor="center")
@@ -1140,7 +1584,7 @@ class DesktopHubApp:
         pr = st.get("progress") or {}
         if pr:
             self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
-            if pr.get("label"):
+            if pr.get("label") and (is_running or self.lang == "ar"):
                 self.sync_status_lbl.configure(text=str(pr.get("label")))
         rep = st.get("lastReport") or {}
         summary = rep.get("summary") or {}
@@ -1150,10 +1594,10 @@ class DesktopHubApp:
             for row in self.sync_tree.get_children():
                 self.sync_tree.delete(row)
             kind_map = {
-                "aflam-dup": "مكرر aflam.fun",
-                "aflam-ep-dup": "حلقة مكررة",
-                "vidara-dup": "مكرر Vidara",
-                "missing": "ناقص على الموقع",
+                "aflam-dup": self.t("kind_af_dup"),
+                "aflam-ep-dup": self.t("kind_af_ep_dup"),
+                "vidara-dup": self.t("kind_vid_dup"),
+                "missing": self.t("kind_missing"),
             }
             for it in (rep.get("items") or []):
                 self.sync_tree.insert("", "end", values=(
@@ -1173,12 +1617,9 @@ class DesktopHubApp:
 
     def _cmd_run_sync(self, dry_run=True):
         if not dry_run:
-            if not messagebox.askyesno(
-                "تأكيد المزامنة والتنظيف",
-                "سيتم:\n• دمج وحذف الأعمال المكررة من aflam.fun\n• حذف الفيديوهات المكررة من Vidara (إن كان مفعلاً)\n• نشر أي فيديو ناقص من Vidara إلى الموقع\n\nهل تريد المتابعة؟",
-            ):
+            if not messagebox.askyesno(self.t("dlg_sync_t"), self.t("dlg_sync_m")):
                 return
-        self._toast("🔍 جاري الفحص والمقارنة..." if dry_run else "⚡ جاري المزامنة والتنظيف...", COLORS["info"])
+        self._toast(self.t("toast_sync_checking" if dry_run else "toast_sync_running"), COLORS["info"])
         params = {
             "dryRun": bool(dry_run),
             "dedupeAflam": bool(self.var_sync_dedupe_aflam.get()),
@@ -1195,62 +1636,54 @@ class DesktopHubApp:
             if d.get("ok"):
                 if dry_run:
                     self._toast(
-                        "✓ الفحص انتهى — مكرر: %d | ناقص: %d" % (
-                            s.get("aflamDuplicatesFound", 0) + s.get("vidaraDuplicatesFound", 0),
-                            s.get("missingOnAflamFound", 0),
-                        ),
+                        self.t("toast_sync_dry_ok", s.get("aflamDuplicatesFound", 0) + s.get("vidaraDuplicatesFound", 0), s.get("missingOnAflamFound", 0)),
                         COLORS["ok"],
                     )
                 else:
                     self._toast(
-                        "✅ حُذف %d مكرر ونُشر %d فيديو ناقص" % (
-                            s.get("aflamDuplicatesDeleted", 0) + s.get("vidaraDuplicatesDeleted", 0),
-                            s.get("missingPublished", 0),
-                        ),
+                        self.t("toast_sync_run_ok", s.get("aflamDuplicatesDeleted", 0) + s.get("vidaraDuplicatesDeleted", 0), s.get("missingPublished", 0)),
                         COLORS["ok"],
                     )
                     self._cmd_refresh_db_info()
                     self._cmd_refresh_history()
             else:
-                self._toast("⚠ " + str(d.get("error") or "تعذّرت المزامنة"), COLORS["warn"])
+                self._toast("⚠ " + str(d.get("error") or "Sync failed"), COLORS["warn"])
 
         self.bridge.send_cmd("runSync", params, callback=_done)
 
     def _cmd_stop_sync(self):
-        self.bridge.send_cmd("stopSync", callback=lambda r: self._on_simple_result(r, "تم إيقاف المزامنة"))
+        self.bridge.send_cmd("stopSync", callback=lambda r: self._on_simple_result(r, self.t("toast_sync_stopped")))
 
     # ---------------- Tab 3: Statistics & Readiness ----------------
     def _build_stats_tab(self):
-        # KPI row
         kpi_wrap = tk.Frame(self.tab_stats, bg=COLORS["bg"])
         kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
         self.kpi_labels = {}
         kpi_defs = [
-            ("worksCompleted", "أعمال مكتملة", COLORS["ok"]),
-            ("episodesUploaded", "حلقات Vidara", COLORS["info"]),
-            ("episodesPublished", "حلقات aflam.fun", COLORS["accent"]),
-            ("bytesFreed", "مساحة محرّرة", COLORS["purple"]),
-            ("processedCount", "السجل المعالج", COLORS["warn"]),
-            ("skipFail", "متخطّى / فاشل", COLORS["muted"]),
+            ("worksCompleted", "st_kpi_done", COLORS["ok"]),
+            ("episodesUploaded", "st_kpi_vid", COLORS["info"]),
+            ("episodesPublished", "st_kpi_pub", COLORS["accent"]),
+            ("bytesFreed", "st_kpi_freed", COLORS["purple"]),
+            ("processedCount", "st_kpi_proc", COLORS["warn"]),
+            ("skipFail", "st_kpi_sf", COLORS["muted"]),
         ]
-        for col, (key, title, color) in enumerate(kpi_defs):
+        for col, (key, str_key, color) in enumerate(kpi_defs):
             kpi_wrap.grid_columnconfigure(col, weight=1, uniform="kpis")
             c = tk.Frame(kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
             c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
-            tk.Label(c, text=title, bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(pady=(8, 2))
-            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=("Segoe UI", 14, "bold"))
+            self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(8, 2))
+            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
             val.pack(pady=(0, 8))
             self.kpi_labels[key] = val
 
-        # Readiness box
         rd_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         rd_box.pack(fill="x", padx=4, pady=6)
 
         rd_hdr = tk.Frame(rd_box, bg=COLORS["surface"])
         rd_hdr.pack(fill="x", padx=12, pady=(8, 4))
-        tk.Label(rd_hdr, text="🩺 جاهزية السيرفرات والأدوات", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold")).pack(side="left")
-        self.btn_rd_check = self._make_btn(rd_hdr, "🔍 فحص الجاهزية الآن", self._cmd_check_readiness, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8)
-        self.btn_rd_check.pack(side="right")
+        self._reg_text(tk.Label(rd_hdr, text=self.t("rd_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")), "rd_title").pack(side="left")
+        self.btn_rd_check = self._make_btn(rd_hdr, self.t("btn_rd_check"), self._cmd_check_readiness, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(self.btn_rd_check, "btn_rd_check").pack(side="right")
 
         rd_grid = tk.Frame(rd_box, bg=COLORS["surface"])
         rd_grid.pack(fill="x", padx=12, pady=(2, 10))
@@ -1260,7 +1693,7 @@ class DesktopHubApp:
             ("vidara", "Vidara API"),
             ("aflam", "aflam.fun (Health + Auth)"),
             ("ffmpeg", "ffmpeg"),
-            ("ytdlp", "yt-dlp (احتياطي)"),
+            ("ytdlp", "yt-dlp (fallback)"),
             ("aflamSeo", "SEO (Meta + robots + Sitemaps)"),
         ]
         for idx, (key, title) in enumerate(rd_items):
@@ -1269,30 +1702,29 @@ class DesktopHubApp:
             rd_grid.grid_columnconfigure(c, weight=1, uniform="rd")
             cell = tk.Frame(rd_grid, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
             cell.grid(row=r, column=c, sticky="nsew", padx=4, pady=3)
-            tk.Label(cell, text=title, bg=COLORS["surface_alt"], fg=COLORS["muted"], font=("Segoe UI", 8, "bold"), anchor="w").pack(fill="x", padx=8, pady=(5, 1))
-            lbl = tk.Label(cell, text="غير مفحوص بعد", bg=COLORS["surface_alt"], fg=COLORS["text"], font=("Segoe UI", 8), anchor="w")
+            tk.Label(cell, text=title, bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), anchor="w").pack(fill="x", padx=8, pady=(5, 1))
+            lbl = tk.Label(cell, text=self.t("rd_unchecked"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 8), anchor="w")
             lbl.pack(fill="x", padx=8, pady=(0, 5))
             self.rd_labels[key] = lbl
 
-        # Recent History Table
         hist_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         hist_box.pack(fill="both", expand=True, padx=4, pady=(2, 4))
 
         hh = tk.Frame(hist_box, bg=COLORS["surface"])
         hh.pack(fill="x", padx=12, pady=(8, 4))
-        tk.Label(hh, text="📋 آخر الأعمال المنشورة على aflam.fun (دبل كليك لفتح الرابط)", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold")).pack(side="left")
-        self._make_btn(hh, "🗑 تصفير سجل الأتمتة", self._cmd_reset_processed, bg="#7f1d1d", hover="#991b1b", pad_x=10, pad_y=4, font_size=8).pack(side="right", padx=(6, 0))
-        self._make_btn(hh, "🔄 تحديث البيانات", self._cmd_refresh_history, bg=COLORS["dark_btn"], pad_x=10, pad_y=4, font_size=8).pack(side="right")
+        self._reg_text(tk.Label(hh, text=self.t("hist_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")), "hist_title").pack(side="left")
+        b_rp = self._make_btn(hh, self.t("btn_reset_proc"), self._cmd_reset_processed, bg="#7f1d1d", hover="#991b1b", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(b_rp, "btn_reset_proc").pack(side="right", padx=(6, 0))
+        b_rh = self._make_btn(hh, self.t("btn_refresh_hist"), self._cmd_refresh_history, bg=COLORS["dark_btn"], pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(b_rh, "btn_refresh_hist").pack(side="right")
 
         tv_wrap = tk.Frame(hist_box, bg=COLORS["surface"])
         tv_wrap.pack(fill="both", expand=True, padx=10, pady=(2, 10))
         cols = ("title", "ep", "cat", "url", "time")
         self.hist_tree = ttk.Treeview(tv_wrap, columns=cols, show="headings")
-        self.hist_tree.heading("title", text="العمل")
-        self.hist_tree.heading("ep", text="الحلقة")
-        self.hist_tree.heading("cat", text="التصنيف")
-        self.hist_tree.heading("url", text="الرابط")
-        self.hist_tree.heading("time", text="الوقت")
+        for col, hkey in [("title", "col_title"), ("ep", "col_ep"), ("cat", "col_cat"), ("url", "col_url"), ("time", "col_time")]:
+            self.hist_tree.heading(col, text=self.t(hkey))
+            self._reg_heading(self.hist_tree, col, hkey)
         self.hist_tree.column("title", width=260, anchor="w")
         self.hist_tree.column("ep", width=70, anchor="center")
         self.hist_tree.column("cat", width=130, anchor="center")
@@ -1305,7 +1737,7 @@ class DesktopHubApp:
         self.hist_tree.pack(side="left", fill="both", expand=True)
         self.hist_tree.bind("<Double-1>", self._on_history_dblclick)
 
-    # ---------------- Tab 3: Full Settings ----------------
+    # ---------------- Tab 4: Full Settings ----------------
     def _build_settings_tab(self):
         canvas = tk.Canvas(self.tab_settings, bg=COLORS["bg"], highlightthickness=0)
         sb = ttk.Scrollbar(self.tab_settings, orient="vertical", command=canvas.yview)
@@ -1314,14 +1746,8 @@ class DesktopHubApp:
         inner_id = canvas.create_window((0, 0), window=inner, anchor="nw")
         canvas.configure(yscrollcommand=sb.set)
 
-        def _on_inner_cfg(_e):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-
-        def _on_canvas_cfg(e):
-            canvas.itemconfigure(inner_id, width=e.width)
-
-        inner.bind("<Configure>", _on_inner_cfg)
-        canvas.bind("<Configure>", _on_canvas_cfg)
+        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(inner_id, width=e.width))
 
         def _on_mousewheel(event):
             if platform.system().lower() == "linux":
@@ -1351,125 +1777,141 @@ class DesktopHubApp:
         self.set_vars = {}
         self.secret_entries = {}
 
-        def make_section(title):
+        def make_section(str_key):
             sec = tk.Frame(inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
             sec.pack(fill="x", padx=6, pady=5)
-            tk.Label(sec, text=title, bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 4))
+            self._reg_text(tk.Label(sec, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold"), anchor="w"), str_key).pack(fill="x", padx=12, pady=(8, 4))
             grid = tk.Frame(sec, bg=COLORS["surface"])
             grid.pack(fill="x", padx=12, pady=(0, 10))
             grid.grid_columnconfigure(1, weight=1)
             return grid
 
-        def add_entry(grid, row, label, key, default="", secret=False):
-            tk.Label(grid, text=label, bg=COLORS["surface"], fg=COLORS["muted"], anchor="w").grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
+        def add_entry(grid, row, str_key, key, default="", secret=False):
+            self._reg_text(tk.Label(grid, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], anchor="w"), str_key).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
             var = tk.StringVar(value=default)
             self.set_vars[key] = var
             ent = ttk.Entry(grid, textvariable=var, show="•" if secret else "")
             ent.grid(row=row, column=1, sticky="ew", pady=4)
             if secret:
                 self.secret_entries[key] = (ent, False)
+
                 def _toggle(k=key):
                     e_widget, shown = self.secret_entries[k]
                     new_state = not shown
                     e_widget.configure(show="" if new_state else "•")
                     self.secret_entries[k] = (e_widget, new_state)
-                self._make_btn(grid, "👁 إظهار/إخفاء", _toggle, bg=COLORS["dark_btn"], pad_x=8, pad_y=3, font_size=8).grid(row=row, column=2, padx=(6, 0), pady=4)
+
+                tb = self._make_btn(grid, self.t("btn_show_hide"), _toggle, bg=COLORS["dark_btn"], pad_x=8, pad_y=3, font_size=8)
+                self._reg_text(tb, "btn_show_hide").grid(row=row, column=2, padx=(6, 0), pady=4)
             return ent
 
-        # Section 0: Database Continuity (database.json)
-        s0 = make_section("🗄️ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار")
-        self.db_info_path_lbl = tk.Label(s0, text="المسار النشط: جاري التحميل...", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+        # Section 0: Database Continuity
+        s0 = make_section("sec_db")
+        self.db_info_path_lbl = tk.Label(s0, text=self.t("db_path_loading"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w")
         self.db_info_path_lbl.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 3))
-        self.db_info_meta_lbl = tk.Label(s0, text="الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  aflam.fun Key: —", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.db_info_meta_lbl = tk.Label(s0, text=self.t("db_meta_loading"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
         self.db_info_meta_lbl.grid(row=1, column=0, columnspan=3, sticky="w", pady=(0, 6))
         db_btns = tk.Frame(s0, bg=COLORS["surface"])
         db_btns.grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 2))
-        self._make_btn(db_btns, "📂 فتح واستكمال من database.json آخر", self._cmd_switch_db, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8).pack(side="left", padx=(0, 8))
-        self._make_btn(db_btns, "📥 دمج database.json مع الحالي", self._cmd_merge_db, bg=COLORS["purple"], hover="#7c3aed", pad_x=10, pad_y=4, font_size=8).pack(side="left")
+        self._reg_text(self._make_btn(db_btns, self.t("btn_switch_db"), self._cmd_switch_db, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_switch_db").pack(side="left", padx=(0, 8))
+        self._reg_text(self._make_btn(db_btns, self.t("btn_merge_db"), self._cmd_merge_db, bg=COLORS["purple"], hover="#7c3aed", pad_x=10, pad_y=4, font_size=8), "btn_merge_db").pack(side="left")
 
-        # Section 1: Storage & Download Defaults
-        s1 = make_section("📁 مجلد الحفظ وإعدادات التنزيل الافتراضية")
-        add_entry(s1, 0, "مجلد الحفظ (outDir):", "outDir", SCRIPT_DIR)
-        self._make_btn(s1, "📁 تصفح", self._cmd_browse_outdir, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8).grid(row=0, column=2, padx=(6, 0), pady=4)
+        # Section 1: Storage, Language & Download Defaults
+        s1 = make_section("sec_storage")
+        add_entry(s1, 0, "lbl_outdir", "outDir", SCRIPT_DIR)
+        self._reg_text(self._make_btn(s1, self.t("btn_browse"), self._cmd_browse_outdir, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8), "btn_browse").grid(row=0, column=2, padx=(6, 0), pady=4)
 
-        tk.Label(s1, text="الجودة الافتراضية:", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=1, column=0, sticky="w", pady=4)
+        self._reg_text(tk.Label(s1, text=self.t("lbl_quality"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_quality").grid(row=1, column=0, sticky="w", pady=4)
         self.set_vars["quality"] = tk.StringVar(value="best")
         ttk.Combobox(s1, textvariable=self.set_vars["quality"], values=["best", "1080p", "720p", "480p"], state="readonly").grid(row=1, column=1, sticky="ew", pady=4)
 
-        tk.Label(s1, text="الصيغة (Format):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=2, column=0, sticky="w", pady=4)
+        self._reg_text(tk.Label(s1, text=self.t("lbl_format"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_format").grid(row=2, column=0, sticky="w", pady=4)
         self.set_vars["format"] = tk.StringVar(value="auto")
         ttk.Combobox(s1, textvariable=self.set_vars["format"], values=["auto", "mp4", "ts"], state="readonly").grid(row=2, column=1, sticky="ew", pady=4)
 
-        tk.Label(s1, text="عدد الاتصالات (1GB RAM: 6-8):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=3, column=0, sticky="w", pady=4)
+        self._reg_text(tk.Label(s1, text=self.t("lbl_conc_hint"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_conc_hint").grid(row=3, column=0, sticky="w", pady=4)
         self.set_vars["concurrency"] = tk.StringVar(value="16")
         ttk.Spinbox(s1, from_=1, to=32, textvariable=self.set_vars["concurrency"]).grid(row=3, column=1, sticky="ew", pady=4)
 
-        tk.Label(s1, text="وضع الترجمة (subMode):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=4, column=0, sticky="w", pady=4)
+        self._reg_text(tk.Label(s1, text=self.t("lbl_submode"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_submode").grid(row=4, column=0, sticky="w", pady=4)
         self.set_vars["subMode"] = tk.StringVar(value="soft")
         ttk.Combobox(s1, textvariable=self.set_vars["subMode"], values=["soft", "external", "none"], state="readonly").grid(row=4, column=1, sticky="ew", pady=4)
 
-        tk.Label(s1, text="لغات الترجمة (subLangs):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=5, column=0, sticky="w", pady=4)
+        self._reg_text(tk.Label(s1, text=self.t("lbl_sublangs"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_sublangs").grid(row=5, column=0, sticky="w", pady=4)
         self.set_vars["subLangs"] = tk.StringVar(value="ar,en")
         ttk.Combobox(s1, textvariable=self.set_vars["subLangs"], values=["ar,en", "ar", "en", "all"], state="readonly").grid(row=5, column=1, sticky="ew", pady=4)
 
-        add_entry(s1, 6, "دومينات مخصصة (مفصولة بفاصلة):", "customDomains", "")
+        add_entry(s1, 6, "lbl_domains", "customDomains", "")
+
+        self._reg_text(tk.Label(s1, text=self.t("lbl_ui_lang"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_ui_lang").grid(row=7, column=0, sticky="w", pady=4)
+        self.set_vars["desktopLang"] = tk.StringVar(value=self.lang)
+        lang_cb = ttk.Combobox(s1, textvariable=self.set_vars["desktopLang"], values=["en", "ar"], state="readonly")
+        lang_cb.grid(row=7, column=1, sticky="ew", pady=4)
+        lang_cb.bind("<<ComboboxSelected>>", self._on_lang_combo_change)
 
         sub_chk = tk.Frame(s1, bg=COLORS["surface"])
-        sub_chk.grid(row=7, column=1, sticky="w", pady=(6, 2))
+        sub_chk.grid(row=8, column=1, sticky="w", pady=(6, 2))
         self.set_vars["autoTranslateSubs"] = tk.BooleanVar(value=True)
         self.set_vars["cleanSubs"] = tk.BooleanVar(value=True)
-        ttk.Checkbutton(sub_chk, text="ترجمة تلقائية للترجمة (Auto-translate)", variable=self.set_vars["autoTranslateSubs"]).pack(side="left", padx=(0, 14))
-        ttk.Checkbutton(sub_chk, text="تنظيف RTL للترجمة العربية", variable=self.set_vars["cleanSubs"]).pack(side="left")
+        self._reg_text(ttk.Checkbutton(sub_chk, text=self.t("chk_auto_tr"), variable=self.set_vars["autoTranslateSubs"]), "chk_auto_tr").pack(side="left", padx=(0, 14))
+        self._reg_text(ttk.Checkbutton(sub_chk, text=self.t("chk_clean_rtl"), variable=self.set_vars["cleanSubs"]), "chk_clean_rtl").pack(side="left")
 
         # Section 2: Vidara
-        s2 = make_section("☁️ إعدادات الرفع على Vidara")
-        add_entry(s2, 0, "Vidara API Key:", "vidaraApiKey", "", secret=True)
-        add_entry(s2, 1, "Vidara API Base:", "vidaraApiBase", "https://api.vidara.so/v1")
-        add_entry(s2, 2, "Vidara Folder ID (اختياري):", "vidaraFolderId", "")
+        s2 = make_section("sec_vidara")
+        add_entry(s2, 0, "lbl_vid_key", "vidaraApiKey", "", secret=True)
+        add_entry(s2, 1, "lbl_vid_base", "vidaraApiBase", "https://api.vidara.so/v1")
+        add_entry(s2, 2, "lbl_vid_fld", "vidaraFolderId", "")
         v_row = tk.Frame(s2, bg=COLORS["surface"])
         v_row.grid(row=3, column=1, sticky="w", pady=(6, 2))
-        self._make_btn(v_row, "🧪 اختبار اتصال Vidara", self._cmd_test_vidara, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8).pack(side="left")
-        self.vidara_test_lbl = tk.Label(v_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8))
+        self._reg_text(self._make_btn(v_row, self.t("btn_test_vid"), self._cmd_test_vidara, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_vid").pack(side="left")
+        self.vidara_test_lbl = tk.Label(v_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.vidara_test_lbl.pack(side="left", padx=10)
 
         # Section 3: aflam.fun
-        s3 = make_section("🌐 إعدادات النشر على aflam.fun")
-        add_entry(s3, 0, "رابط الموقع (aflamSiteUrl):", "aflamSiteUrl", "https://aflam.fun")
-        add_entry(s3, 1, "INGEST_API_KEY:", "aflamIngestKey", "", secret=True)
-        tk.Label(s3, text="حالة النشر (aflamStatus):", bg=COLORS["surface"], fg=COLORS["muted"]).grid(row=2, column=0, sticky="w", pady=4)
+        s3 = make_section("sec_aflam")
+        add_entry(s3, 0, "lbl_af_url", "aflamSiteUrl", "https://aflam.fun")
+        add_entry(s3, 1, "lbl_af_key", "aflamIngestKey", "", secret=True)
+        self._reg_text(tk.Label(s3, text=self.t("lbl_af_status"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_af_status").grid(row=2, column=0, sticky="w", pady=4)
         self.set_vars["aflamStatus"] = tk.StringVar(value="published")
         ttk.Combobox(s3, textvariable=self.set_vars["aflamStatus"], values=["published", "draft"], state="readonly").grid(row=2, column=1, sticky="ew", pady=4)
         a_row = tk.Frame(s3, bg=COLORS["surface"])
         a_row.grid(row=3, column=1, sticky="w", pady=(6, 2))
-        self._make_btn(a_row, "🧪 اختبار اتصال aflam.fun", self._cmd_test_aflam, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8).pack(side="left")
-        self.aflam_test_lbl = tk.Label(a_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8))
+        self._reg_text(self._make_btn(a_row, self.t("btn_test_af"), self._cmd_test_aflam, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_af").pack(side="left")
+        self.aflam_test_lbl = tk.Label(a_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.aflam_test_lbl.pack(side="left", padx=10)
 
         # Section 4: Telegram
-        s4 = make_section("🔔 إشعارات Telegram (اختياري)")
-        add_entry(s4, 0, "Telegram Bot Token:", "telegramBotToken", "", secret=True)
-        add_entry(s4, 1, "Telegram Chat ID:", "telegramChatId", "")
+        s4 = make_section("sec_tg")
+        add_entry(s4, 0, "lbl_tg_token", "telegramBotToken", "", secret=True)
+        add_entry(s4, 1, "lbl_tg_chat", "telegramChatId", "")
 
         # Save bar
         save_bar = tk.Frame(inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         save_bar.pack(fill="x", padx=6, pady=(6, 12))
-        self.btn_save_settings = self._make_btn(save_bar, "💾 حفظ الإعدادات في database.json", self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10)
+        self.btn_save_settings = self._make_btn(save_bar, self.t("btn_save_settings"), self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10)
         self.btn_save_settings.configure(state="disabled")
-        self.btn_save_settings.pack(side="left", padx=12, pady=10)
-        self._make_btn(save_bar, "🔄 إعادة تحميل", self._cmd_reload_settings, bg=COLORS["dark_btn"], pad_x=12, pad_y=7, font_size=9).pack(side="left", pady=10)
-        self.settings_msg = tk.Label(save_bar, text="جاري تحميل الإعدادات الحالية...", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 9, "bold"))
+        self._reg_text(self.btn_save_settings, "btn_save_settings").pack(side="left", padx=12, pady=10)
+        self._reg_text(self._make_btn(save_bar, self.t("btn_reload_settings"), self._cmd_reload_settings, bg=COLORS["dark_btn"], pad_x=12, pad_y=7, font_size=9), "btn_reload_settings").pack(side="left", pady=10)
+        self.settings_msg = tk.Label(save_bar, text=self.t("settings_loading"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"))
         self.settings_msg.pack(side="right", padx=14)
+
+    def _on_lang_combo_change(self, _event=None):
+        chosen = self.set_vars["desktopLang"].get()
+        if chosen in ("en", "ar") and chosen != self.lang:
+            self.lang = chosen
+            self._apply_language()
+            self.bridge.send_cmd("saveSettings", {"desktopLang": self.lang})
+            self._toast(self.t("toast_lang_saved"), COLORS["ok"])
 
     # ---------------- Bottom Status Bar ----------------
     def _build_statusbar(self):
         bar = tk.Frame(self.root, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         bar.pack(fill="x", padx=10, pady=(0, 8))
-        self.status_lbl = tk.Label(bar, text="● جاري التهيئة...", bg=COLORS["surface"], fg=COLORS["warn"], font=("Segoe UI", 8), anchor="w")
+        self.status_lbl = tk.Label(bar, text=self.t("status_init"), bg=COLORS["surface"], fg=COLORS["warn"], font=(UI_FONT, 8), anchor="w")
         self.status_lbl.pack(side="left", padx=10, pady=4)
-        self.db_lbl = tk.Label(bar, text="database.json", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="e")
+        self.db_lbl = tk.Label(bar, text="database.json", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="e")
         self.db_lbl.pack(side="right", padx=10, pady=4)
 
-    # ---------------- Toast helper ----------------
     def _toast(self, text, color=None):
         self.hdr_toast.configure(text=text, fg=color or COLORS["text"])
 
@@ -1488,9 +1930,9 @@ class DesktopHubApp:
             return
         if client is not self.bridge:
             return
-        self._schedule_bridge_restart("توقف الجسر الخلفي بشكل غير متوقع")
+        self._schedule_bridge_restart("Bridge exited unexpectedly")
 
-    def _schedule_bridge_restart(self, reason="إعادة تشغيل تلقائية"):
+    def _schedule_bridge_restart(self, reason="Auto-restart"):
         if self.user_requested_stop or self.closing or self.bridge_restarting:
             return
         self.bridge_restarting = True
@@ -1498,13 +1940,13 @@ class DesktopHubApp:
         self.config_hydrated = False
         try:
             self.btn_save_settings.configure(state="disabled")
-            self.status_lbl.configure(text="● %s — إعادة التشغيل خلال 3 ثوانٍ..." % reason, fg=COLORS["warn"])
-            self._toast("⚠ %s — جاري الاستكمال التلقائي خلال 3 ثوانٍ..." % reason, COLORS["warn"])
+            self.status_lbl.configure(text=self.t("status_restarting", reason), fg=COLORS["warn"])
+            self._toast("⚠ %s — restarting in 3s..." % reason, COLORS["warn"])
             self._append_log_entry({
                 "t": int(time.time() * 1000),
                 "level": "warn",
                 "source": "system",
-                "message": "🔄 %s — جاري إعادة تشغيل المحرك الخلفي واستكمال الأتمتة والمراقبة..." % reason,
+                "message": "🔄 %s — restarting backend engine & resuming..." % reason,
             })
         except Exception:
             pass
@@ -1527,7 +1969,7 @@ class DesktopHubApp:
         try:
             if not self.user_requested_stop and not self.closing and not self.bridge_restarting:
                 if not self.bridge or not self.bridge.proc or self.bridge.proc.poll() is not None:
-                    self._schedule_bridge_restart("الجسر الخلفي غير نشط (Heartbeat)")
+                    self._schedule_bridge_restart("Heartbeat: bridge down")
                 else:
                     self.missed_pongs += 1
                     if self.missed_pongs >= 3:
@@ -1535,7 +1977,7 @@ class DesktopHubApp:
                             self.bridge.proc.kill()
                         except Exception:
                             pass
-                        self._schedule_bridge_restart("الجسر الخلفي لم يستجب (Heartbeat timeout)")
+                        self._schedule_bridge_restart("Heartbeat timeout")
                     else:
                         def _on_pong(resp):
                             if resp.get("ok"):
@@ -1562,25 +2004,20 @@ class DesktopHubApp:
             ep_cnt = 0
         v_ok = "✓" if info.get("hasVidaraKey") else "✖"
         a_ok = "✓" if info.get("hasAflamKey") else "✖"
-        self.db_lbl.configure(text="DB: %s (%s) | أعمال: %s | Vidara:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, a_ok))
-        self.db_info_path_lbl.configure(text="المسار النشط: %s  (%s)" % (db_path, size_str))
-        self.db_info_meta_lbl.configure(
-            text="أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  aflam.fun Key: %s" % (p_cnt, ep_cnt, v_ok, a_ok)
-        )
+        self.db_lbl.configure(text="DB: %s (%s) | Works: %s | Vidara:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, a_ok))
+        self.db_info_path_lbl.configure(text=self.t("db_path_fmt", db_path, size_str))
+        self.db_info_meta_lbl.configure(text=self.t("db_meta_fmt", p_cnt, ep_cnt, v_ok, a_ok))
 
     def _on_bridge_ready(self, msg):
         ver = msg.get("nodeVersion", "")
-        self.status_lbl.configure(text="● متصل بالمحرك الخلفي (Node %s)" % ver, fg=COLORS["ok"])
+        self.status_lbl.configure(text=self.t("status_conn", ver), fg=COLORS["ok"])
         self._update_db_info_ui(msg)
         p_cnt = int(msg.get("processedCount") or 0)
         ep_cnt = int(msg.get("processedEpisodesCount") or 0)
         if p_cnt > 0:
-            self._toast(
-                "✓ تم تحميل database.json بنجاح — استكمال من %d عمل منشور و %d حلقة (لن يتم تكرارها)" % (p_cnt, ep_cnt),
-                COLORS["ok"],
-            )
+            self._toast(self.t("toast_ready_cont", p_cnt, ep_cnt), COLORS["ok"])
         else:
-            self._toast("جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي", COLORS["ok"])
+            self._toast(self.t("toast_ready"), COLORS["ok"])
         if msg.get("state"):
             self._apply_state(msg["state"])
         if msg.get("syncState"):
@@ -1598,7 +2035,7 @@ class DesktopHubApp:
 
     def _cmd_switch_db(self):
         chosen = filedialog.askopenfilename(
-            title="اختر ملف database.json للاستكمال عليه",
+            title=self.t("btn_switch_db"),
             initialdir=os.path.dirname(self.db_path) if self.db_path else SCRIPT_DIR,
             filetypes=[("JSON Database", "*.json"), ("All Files", "*.*")],
         )
@@ -1610,34 +2047,28 @@ class DesktopHubApp:
             or self.state.get("watcherEnabled")
             or self.state.get("watcherWorkerActive")
         )
-        if active:
-            if not messagebox.askyesno(
-                "تبديل قاعدة البيانات",
-                "الأتمتة أو المراقبة تعمل حالياً.\nهل تريد إيقافهما بأمان والتحويل إلى الملف المحدد؟",
-            ):
-                return
+        if active and not messagebox.askyesno(self.t("dlg_switch_db_t"), self.t("dlg_switch_db_m")):
+            return
         self.settings_loaded = False
         self.config_hydrated = False
+        self.sync_cfg_hydrated = False
         self.btn_save_settings.configure(state="disabled")
         self.log_entries.clear()
         self._set_log_filter(self.log_filter)
-        self._toast("🔄 جاري التبديل إلى %s ..." % chosen, COLORS["info"])
+        self._toast("🔄 Switching to %s ..." % chosen, COLORS["info"])
         self.bridge.stop()
         self.db_path = os.path.abspath(chosen)
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
 
     def _cmd_merge_db(self):
         chosen = filedialog.askopenfilename(
-            title="اختر ملف database.json لدمجه مع الملف الحالي بدون فقدان البيانات",
+            title=self.t("btn_merge_db"),
             initialdir=os.path.dirname(self.db_path) if self.db_path else SCRIPT_DIR,
             filetypes=[("JSON Database", "*.json"), ("All Files", "*.*")],
         )
         if not chosen:
             return
-        if not messagebox.askyesno(
-            "تأكيد الدمج الآمن",
-            "سيتم دمج السجل والإعدادات من:\n%s\nمع قاعدة البيانات الحالية بدون حذف الأعمال المنشورة سابقاً.\nهل تريد المتابعة؟" % chosen,
-        ):
+        if not messagebox.askyesno(self.t("dlg_merge_db_t"), self.t("dlg_merge_db_m", chosen)):
             return
 
         def _done(resp):
@@ -1648,11 +2079,11 @@ class DesktopHubApp:
                     self._apply_state(d["state"])
                 self._cmd_reload_settings()
                 self._cmd_refresh_history()
-                self.settings_msg.configure(text="✓ تم دمج قاعدة البيانات بنجاح!", fg=COLORS["ok"])
-                self._toast("✓ تم دمج database.json — إجمالي الأعمال المسجلة: %s" % d.get("processedCount", 0), COLORS["ok"])
+                self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
+                self._toast("✓ Merged database.json — total works: %s" % d.get("processedCount", 0), COLORS["ok"])
             else:
                 self.settings_msg.configure(text="✖ " + str(resp.get("error")), fg=COLORS["err"])
-                self._toast("✖ فشل الدمج: " + str(resp.get("error")), COLORS["err"])
+                self._toast("✖ Merge failed: " + str(resp.get("error")), COLORS["err"])
 
         self.bridge.send_cmd("importDb", {"filePath": os.path.abspath(chosen)}, callback=_done)
 
@@ -1697,69 +2128,53 @@ class DesktopHubApp:
         if next_check_at is not None:
             self.watcher_next_check_at = float(next_check_at or 0)
 
-        # Archive card progress
+        # Archive progress
         if arch_work:
             ep_str = ""
             if (arch_work.get("episodeTotal") or 0) > 1:
-                ep_str = " (حلقة %d/%d)" % (arch_work.get("episodeIndex") or 1, arch_work.get("episodeTotal") or 0)
+                ep_str = self.t("ep_fmt", arch_work.get("episodeIndex") or 1, arch_work.get("episodeTotal") or 0)
             self.arch_title_lbl.configure(text=(arch_work.get("title") or arch_work.get("url") or "") + ep_str)
-            self.arch_stage_lbl.configure(text=arch_work.get("stageLabel") or arch_work.get("stage") or "—")
+            self.arch_stage_lbl.configure(text=self._stage_label_for_ui(arch_work.get("stage"), arch_work.get("stageLabel")))
             self._set_stage_pills(self.arch_stage_pills, int(arch_work.get("stageIndex") or 0), arch_work.get("stage") or "")
             p = arch_work.get("progress") or {}
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
             self.arch_progress.configure(value=pct)
             sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
-            eta = (" | متبقي %s" % fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
+            eta = self.t("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
             ov = arch_ov or self.state.get("archiveOverall") or {}
             q_cnt = self.state.get("archiveQueuedCount", 0)
-            self.arch_meta_lbl.configure(
-                text="%.1f%%%s%s  |  مكتمل: %d  |  متخطّى: %d  |  فشل: %d  |  طابور: %d" % (
-                    pct, sp, eta, ov.get("doneWorks", 0), ov.get("skippedWorks", 0), ov.get("failedWorks", 0), q_cnt
-                )
-            )
+            self.arch_meta_lbl.configure(text=self.t("arch_meta", pct, sp, eta, ov.get("doneWorks", 0), ov.get("skippedWorks", 0), ov.get("failedWorks", 0), q_cnt))
         else:
             self._set_stage_pills(self.arch_stage_pills, 0, "")
             self.arch_progress.configure(value=0)
             ov = arch_ov or self.state.get("archiveOverall") or {}
             q_cnt = self.state.get("archiveQueuedCount", 0)
-            self.arch_title_lbl.configure(text="لا يوجد عمل قيد المعالجة")
+            self.arch_title_lbl.configure(text=self.t("arch_idle_title"))
             self.arch_stage_lbl.configure(text="—")
-            self.arch_meta_lbl.configure(
-                text="0.0%%  |  مكتمل: %d  |  متخطّى: %d  |  فشل: %d  |  طابور: %d" % (
-                    ov.get("doneWorks", 0), ov.get("skippedWorks", 0), ov.get("failedWorks", 0), q_cnt
-                )
-            )
+            self.arch_meta_lbl.configure(text=self.t("arch_meta", 0.0, "", "", ov.get("doneWorks", 0), ov.get("skippedWorks", 0), ov.get("failedWorks", 0), q_cnt))
 
-        # Watcher card progress
+        # Watcher progress
         w_ov = watch_ov or self.state.get("watcherOverall") or {}
         wq_cnt = self.state.get("watcherQueuedCount", 0)
         if watch_work:
             ep_str = ""
             if (watch_work.get("episodeTotal") or 0) > 1:
-                ep_str = " (حلقة %d/%d)" % (watch_work.get("episodeIndex") or 1, watch_work.get("episodeTotal") or 0)
+                ep_str = self.t("ep_fmt", watch_work.get("episodeIndex") or 1, watch_work.get("episodeTotal") or 0)
             self.watch_title_lbl.configure(text=(watch_work.get("title") or watch_work.get("url") or "") + ep_str)
-            self.watch_stage_lbl.configure(text=watch_work.get("stageLabel") or watch_work.get("stage") or "—")
+            self.watch_stage_lbl.configure(text=self._stage_label_for_ui(watch_work.get("stage"), watch_work.get("stageLabel")))
             self._set_stage_pills(self.watch_stage_pills, int(watch_work.get("stageIndex") or 0), watch_work.get("stage") or "")
             p = watch_work.get("progress") or {}
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
             self.watch_progress.configure(value=pct)
             sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
-            eta = (" | متبقي %s" % fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
-            self.watch_meta_lbl.configure(
-                text="%.1f%%%s%s  |  مكتشف: %d  |  منشور: %d  |  فشل: %d  |  طابور: %d" % (
-                    pct, sp, eta, w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt
-                )
-            )
+            eta = self.t("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
+            self.watch_meta_lbl.configure(text=self.t("watch_meta", pct, sp, eta, w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt))
         else:
             self._set_stage_pills(self.watch_stage_pills, 0, "")
             self.watch_progress.configure(value=0)
             w_enabled = bool(self.state.get("watcherEnabled"))
-            self.watch_title_lbl.configure(text="المراقب الحي نشط — في انتظار أعمال جديدة" if w_enabled else "المراقب الحي متوقف")
-            self.watch_meta_lbl.configure(
-                text="0.0%%  |  مكتشف: %d  |  منشور: %d  |  فشل: %d  |  طابور: %d" % (
-                    w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt
-                )
-            )
+            self.watch_title_lbl.configure(text=self.t("watch_idle_on" if w_enabled else "watch_idle_off"))
+            self.watch_meta_lbl.configure(text=self.t("watch_meta", 0.0, "", "", w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt))
             self._update_watcher_countdown_label()
 
     def _apply_state(self, st):
@@ -1770,39 +2185,36 @@ class DesktopHubApp:
         parallel_on = bool(st.get("parallelActive")) or (arch_on and watch_on)
         self.watcher_next_check_at = float(st.get("watcherNextCheckAt") or 0)
 
-        # Header pills
         if arch_on and arch_paused:
-            self.pill_arch.configure(text="📦 الأتمتة: متوقفة مؤقتاً", bg="#78350f", fg="#fde68a")
-            self.arch_state_badge.configure(text="مؤقتاً", bg="#78350f", fg="#fde68a")
+            self.pill_arch.configure(text=self.t("pill_arch_paused"), bg="#78350f", fg="#fde68a")
+            self.arch_state_badge.configure(text=self.t("badge_paused"), bg="#78350f", fg="#fde68a")
         elif arch_on:
-            self.pill_arch.configure(text="📦 الأتمتة: شغالة", bg="#881337", fg="#fecdd3")
-            self.arch_state_badge.configure(text="شغالة ●", bg="#881337", fg="#fecdd3")
+            self.pill_arch.configure(text=self.t("pill_arch_on"), bg="#881337", fg="#fecdd3")
+            self.arch_state_badge.configure(text=self.t("badge_running"), bg="#881337", fg="#fecdd3")
         else:
-            self.pill_arch.configure(text="📦 الأتمتة: متوقفة", bg=COLORS["surface_alt"], fg=COLORS["muted"])
-            self.arch_state_badge.configure(text="متوقفة", bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            self.pill_arch.configure(text=self.t("pill_arch_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            self.arch_state_badge.configure(text=self.t("badge_stopped"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
         if watch_on:
-            w_txt = "👁 المراقبة: تفحص الآن..." if st.get("watcherChecking") else "👁 المراقبة: شغالة 24/7"
-            self.pill_watch.configure(text=w_txt, bg="#064e3b", fg="#6ee7b7")
-            self.watch_state_badge.configure(text="تفحص..." if st.get("watcherChecking") else "شغالة ●", bg="#064e3b", fg="#6ee7b7")
+            checking = bool(st.get("watcherChecking"))
+            self.pill_watch.configure(text=self.t("pill_watch_chk" if checking else "pill_watch_on"), bg="#064e3b", fg="#6ee7b7")
+            self.watch_state_badge.configure(text=self.t("badge_checking" if checking else "badge_running"), bg="#064e3b", fg="#6ee7b7")
         else:
-            self.pill_watch.configure(text="👁 المراقبة: متوقفة", bg=COLORS["surface_alt"], fg=COLORS["muted"])
-            self.watch_state_badge.configure(text="متوقفة", bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            self.pill_watch.configure(text=self.t("pill_watch_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            self.watch_state_badge.configure(text=self.t("badge_stopped"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
         if parallel_on:
-            self.pill_parallel.configure(text="⚡ التوازي: نشط (معاً!)", bg="#4c1d95", fg="#ddd6fe")
+            self.pill_parallel.configure(text=self.t("pill_par_on"), bg="#4c1d95", fg="#ddd6fe")
         else:
-            self.pill_parallel.configure(text="⚡ التوازي: غير نشط", bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            self.pill_parallel.configure(text=self.t("pill_par_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-        # Keep Windows awake while any worker is active
         should_stay_awake = bool(arch_on or watch_on)
         if should_stay_awake != self._awake_active:
             self._awake_active = should_stay_awake
             _set_windows_keep_awake(should_stay_awake)
 
-        # Buttons state management
         self.btn_arch_pause.configure(
-            text="▶ استكمال" if arch_paused else "⏸ إيقاف مؤقت",
+            text=self.t("btn_arch_resume" if arch_paused else "btn_arch_pause"),
             state="normal" if arch_on else "disabled",
         )
         self.btn_arch_start.configure(state="disabled" if arch_on else "normal")
@@ -1813,25 +2225,21 @@ class DesktopHubApp:
         self.btn_start_both.configure(state="disabled" if (arch_on and watch_on) else "normal")
         self.btn_stop_all.configure(state="normal" if (arch_on or watch_on) else "disabled")
 
-        # Auto-refresh DB info and history table when processed counts change after initial hydration
         proc_sig = (int(st.get("processedCount") or 0), int(st.get("processedEpisodesCount") or 0))
         if self._last_processed_sig is not None and proc_sig != self._last_processed_sig:
             self._cmd_refresh_db_info()
             self._cmd_refresh_history()
         self._last_processed_sig = proc_sig
 
-        # Hydrate config once on load
         daily = st.get("daily") or {}
         if daily:
             u_val = int(daily.get("uploads") or 0)
             e_val = int(daily.get("episodes") or 0)
             u_max = int(daily.get("maxUploadsPerDay", 400))
             e_max = int(daily.get("maxEpisodesPerDay", 400))
-            u_max_str = str(u_max) if u_max > 0 else "∞"
-            e_max_str = str(e_max) if e_max > 0 else "∞"
             reached = bool(daily.get("limitReached"))
             self.daily_badge.configure(
-                text="اليوم: رفع %d/%s | حلقات %d/%s" % (u_val, u_max_str, e_val, e_max_str),
+                text=self.t("daily_badge", u_val, str(u_max) if u_max > 0 else "∞", e_val, str(e_max) if e_max > 0 else "∞"),
                 bg="#78350f" if reached else "#064e3b",
                 fg="#fde68a" if reached else "#6ee7b7",
             )
@@ -1855,7 +2263,6 @@ class DesktopHubApp:
             self.var_watch_exclude.set(", ".join(w_cfg.get("excludeKeywords") or []))
             self.var_watch_del.set(bool(w_cfg.get("deleteLocalAfterVerify", True)))
 
-        # KPIs
         ap_stats = st.get("stats") or {}
         self.kpi_labels["worksCompleted"].configure(text=str(ap_stats.get("worksCompleted", 0)))
         self.kpi_labels["episodesUploaded"].configure(text=str(ap_stats.get("episodesUploaded", 0)))
@@ -1864,7 +2271,6 @@ class DesktopHubApp:
         self.kpi_labels["processedCount"].configure(text=str(st.get("processedCount", 0)))
         self.kpi_labels["skipFail"].configure(text="%d / %d" % (ap_stats.get("worksSkipped", 0), ap_stats.get("worksFailed", 0)))
 
-        # Progress
         self._apply_progress(
             st.get("archiveWork"),
             st.get("watcherWork"),
@@ -1873,7 +2279,6 @@ class DesktopHubApp:
             st.get("watcherNextCheckAt", 0),
         )
 
-        # Initial logs hydration
         if not self.log_entries and st.get("logs"):
             for entry in st.get("logs") or []:
                 self._append_log_entry(entry)
@@ -1884,15 +2289,15 @@ class DesktopHubApp:
         w_cfg = (self.state.get("config") or {}).get("watcher") or {}
         last_str = fmt_timestamp(w_cfg.get("lastChecked"))
         if self.state.get("watcherChecking"):
-            self.watch_stage_lbl.configure(text="جاري فحص الموقع الآن...  |  آخر فحص: %s" % last_str)
+            self.watch_stage_lbl.configure(text=self.t("watch_checking_now", last_str))
             return
         if self.state.get("watcherEnabled") and self.watcher_next_check_at > 0:
             rem_sec = max(0, int((self.watcher_next_check_at - time.time() * 1000) / 1000))
-            self.watch_stage_lbl.configure(text="الفحص القادم خلال: %s  |  آخر فحص: %s" % (fmt_duration(rem_sec), last_str))
+            self.watch_stage_lbl.configure(text=self.t("watch_next_check", fmt_duration(rem_sec), last_str))
         else:
             err = w_cfg.get("lastError")
             extra = ("  |  ⚠ %s" % err) if err else ""
-            self.watch_stage_lbl.configure(text="الفحص القادم: —  |  آخر فحص: %s%s" % (last_str, extra))
+            self.watch_stage_lbl.configure(text=self.t("watch_no_next", last_str, extra))
 
     def _tick_countdown(self):
         try:
@@ -1906,11 +2311,8 @@ class DesktopHubApp:
     def _update_resources_now(self):
         used_mb, total_mb = get_memory_info()
         free_gb = get_disk_free_gb(self.current_out_dir)
-        if total_mb > 0:
-            ram_str = "RAM: %d/%d MB" % (int(used_mb), int(total_mb))
-        else:
-            ram_str = "RAM: —"
-        self.res_lbl.configure(text="%s  |  القرص الحر: %.1f GB" % (ram_str, free_gb))
+        ram_str = ("%d/%d MB" % (int(used_mb), int(total_mb))) if total_mb > 0 else "—"
+        self.res_lbl.configure(text=self.t("ram_disk", ram_str, free_gb))
 
     def _tick_resources(self):
         try:
@@ -1941,7 +2343,6 @@ class DesktopHubApp:
             tag = "warn"
         elif "✅" in msg or "✓" in msg:
             tag = "ok"
-
         if ts:
             self.log_text.insert("end", "[%s] " % ts, "ts")
         self.log_text.insert("end", msg + "\n", tag)
@@ -1995,19 +2396,13 @@ class DesktopHubApp:
         self.bridge.send_cmd(
             "saveAutopilotConfig",
             {"dailyLimits": dl},
-            callback=lambda r: self._on_simple_result(
-                r,
-                "تم حفظ الحد اليومي (%d رفع / %d حلقة)" % (dl["maxUploadsPerDay"], dl["maxEpisodesPerDay"]),
-            ),
+            callback=lambda r: self._on_simple_result(r, self.t("toast_saved_daily", dl["maxUploadsPerDay"], dl["maxEpisodesPerDay"])),
         )
 
     def _cmd_reset_daily_usage(self):
-        if not messagebox.askyesno("تصفير عداد اليوم", "هل تريد تصفير عداد الرفع والحلقات لليوم؟"):
+        if not messagebox.askyesno(self.t("dlg_reset_daily_t"), self.t("dlg_reset_daily_m")):
             return
-        self.bridge.send_cmd(
-            "resetDailyUsage",
-            callback=lambda r: self._on_simple_result(r, "تم تصفير عداد الحد اليومي"),
-        )
+        self.bridge.send_cmd("resetDailyUsage", callback=lambda r: self._on_simple_result(r, self.t("toast_reset_daily")))
 
     def _get_archive_opts(self):
         try:
@@ -2065,62 +2460,51 @@ class DesktopHubApp:
 
     # ---------------- Commands: Parallel / Archive / Watcher ----------------
     def _cmd_start_both(self):
-        self._toast("🚀 جاري تشغيل الأتمتة والمراقبة معاً بالتوازي...", COLORS["purple"])
+        self._toast(self.t("toast_starting_both"), COLORS["purple"])
         self.bridge.send_cmd(
             "startBoth",
             {"archive": self._get_archive_opts(), "watcher": self._get_watcher_opts()},
             callback=lambda r: self._toast(
-                "⚡ الأتمتة والمراقبة شغالين معاً بالتوازي!" if r.get("ok") else ("✖ " + str(r.get("error"))),
+                self.t("toast_started_both") if r.get("ok") else ("✖ " + str(r.get("error"))),
                 COLORS["ok"] if r.get("ok") else COLORS["err"],
             ),
         )
 
     def _cmd_stop_all(self):
-        self._toast("⏹ جاري إيقاف الكل...", COLORS["warn"])
+        self._toast(self.t("toast_stopping_all"), COLORS["warn"])
         self.bridge.send_cmd(
             "stopAll",
             callback=lambda r: self._toast(
-                "تم إيقاف الأتمتة والمراقبة" if r.get("ok") else ("✖ " + str(r.get("error"))),
+                self.t("toast_stopped_all") if r.get("ok") else ("✖ " + str(r.get("error"))),
                 COLORS["warn"] if r.get("ok") else COLORS["err"],
             ),
         )
 
     def _cmd_arch_start(self):
-        self.bridge.send_cmd(
-            "startArchive",
-            self._get_archive_opts(),
-            callback=lambda r: self._on_simple_result(r, "تم تشغيل أتمتة الأرشيف"),
-        )
+        self.bridge.send_cmd("startArchive", self._get_archive_opts(), callback=lambda r: self._on_simple_result(r, self.t("toast_arch_started")))
 
     def _cmd_arch_pause_toggle(self):
         cmd = "resumeArchive" if self.state.get("archivePaused") else "pauseArchive"
-        self.bridge.send_cmd(cmd, callback=lambda r: self._on_simple_result(r, "تم تحديث حالة الأتمتة"))
+        self.bridge.send_cmd(cmd, callback=lambda r: self._on_simple_result(r, self.t("toast_arch_paused")))
 
     def _cmd_arch_stop(self):
-        self.bridge.send_cmd("stopArchive", callback=lambda r: self._on_simple_result(r, "تم إيقاف أتمتة الأرشيف فقط"))
+        self.bridge.send_cmd("stopArchive", callback=lambda r: self._on_simple_result(r, self.t("toast_arch_stopped")))
 
     def _cmd_watch_start(self):
-        self.bridge.send_cmd(
-            "startWatcher",
-            self._get_watcher_opts(),
-            callback=lambda r: self._on_simple_result(r, "تم تشغيل المراقبة الحية 24/7"),
-        )
+        self.bridge.send_cmd("startWatcher", self._get_watcher_opts(), callback=lambda r: self._on_simple_result(r, self.t("toast_watch_started")))
 
     def _cmd_watch_now(self):
-        self._toast("🔄 جاري فحص أحدث الإصدارات...", COLORS["info"])
-        self.bridge.send_cmd(
-            "checkWatcherNow",
-            callback=lambda r: self._on_watch_check_result(r),
-        )
+        self._toast(self.t("toast_watch_checking"), COLORS["info"])
+        self.bridge.send_cmd("checkWatcherNow", callback=lambda r: self._on_watch_check_result(r))
 
     def _cmd_watch_stop(self):
-        self.bridge.send_cmd("stopWatcher", callback=lambda r: self._on_simple_result(r, "تم إيقاف المراقبة الحية فقط"))
+        self.bridge.send_cmd("stopWatcher", callback=lambda r: self._on_simple_result(r, self.t("toast_watch_stopped")))
 
     def _on_simple_result(self, resp, ok_msg):
         if resp.get("ok"):
             data = resp.get("data") or {}
             if isinstance(data, dict) and data.get("ok") is False:
-                self._toast("⚠ " + str(data.get("error") or "تعذّر التنفيذ"), COLORS["warn"])
+                self._toast("⚠ " + str(data.get("error") or "Error"), COLORS["warn"])
             else:
                 self._toast("✓ " + ok_msg, COLORS["ok"])
         else:
@@ -2132,9 +2516,9 @@ class DesktopHubApp:
             return
         d = resp.get("data") or {}
         if d.get("ok"):
-            self._toast("👁 تم الفحص — أعمال جديدة مضافة: %s" % d.get("added", 0), COLORS["ok"])
+            self._toast(self.t("toast_watch_checked", d.get("added", 0)), COLORS["ok"])
         else:
-            self._toast("⚠ " + str(d.get("error") or "خطأ في الفحص"), COLORS["warn"])
+            self._toast("⚠ " + str(d.get("error") or "Error"), COLORS["warn"])
 
     # ---------------- Commands: Readiness & Stats ----------------
     def _cmd_header_check(self):
@@ -2143,9 +2527,9 @@ class DesktopHubApp:
 
     def _cmd_check_readiness(self):
         self.btn_rd_check.configure(state="disabled")
-        self._toast("🔍 جاري فحص جاهزية كل السيرفرات...", COLORS["info"])
+        self._toast(self.t("toast_checking_rd"), COLORS["info"])
         for lbl in self.rd_labels.values():
-            lbl.configure(text="جاري الفحص...", fg=COLORS["muted"])
+            lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
 
         def _done(resp):
             self.btn_rd_check.configure(state="normal")
@@ -2157,23 +2541,22 @@ class DesktopHubApp:
             vid = r.get("vidara") or {}
             af = r.get("aflam") or {}
             af_h = af.get("health") or {}
-
-            self._set_rd("deepDrama", dd.get("ok"), "متصل (%s)" % (dd.get("source") or "ok") if dd.get("ok") else dd.get("error"))
-            self._set_rd("vidara", vid.get("ok"), ("متصل (%s)" % (vid.get("username") or "ok")) if vid.get("ok") else vid.get("error"))
-            self._set_rd("aflam", af.get("ok"), ("متصل (%s عمل)" % af_h.get("seriesCount", 0)) if af.get("ok") else af.get("error"))
-            self._set_rd("ffmpeg", r.get("ffmpeg"), "جاهز" if r.get("ffmpeg") else "غير مثبت")
-            self._set_rd("ytdlp", r.get("ytdlp"), "جاهز" if r.get("ytdlp") else "غير مثبت (اختياري)", optional=True)
             seo = r.get("aflamSeo") or {}
+
+            self._set_rd("deepDrama", dd.get("ok"), self.t("rd_connected", dd.get("source") or "ok") if dd.get("ok") else dd.get("error"))
+            self._set_rd("vidara", vid.get("ok"), self.t("rd_connected", vid.get("username") or "ok") if vid.get("ok") else vid.get("error"))
+            self._set_rd("aflam", af.get("ok"), self.t("rd_aflam_ok", af_h.get("seriesCount", 0)) if af.get("ok") else af.get("error"))
+            self._set_rd("ffmpeg", r.get("ffmpeg"), self.t("rd_ready") if r.get("ffmpeg") else self.t("rd_missing"))
+            self._set_rd("ytdlp", r.get("ytdlp"), self.t("rd_ready") if r.get("ytdlp") else self.t("rd_missing_opt"), optional=True)
             seo_issues = seo.get("issues") or []
-            seo_ok_txt = "متاح (%d خرائط + robots + meta)" % int(seo.get("sitemapCount") or 0)
-            self._set_rd("aflamSeo", bool(seo.get("ok")), seo_ok_txt if seo.get("ok") else (" | ".join(seo_issues) or "تعذّر الفحص"))
+            self._set_rd("aflamSeo", bool(seo.get("ok")), self.t("rd_seo_ok", int(seo.get("sitemapCount") or 0)) if seo.get("ok") else (" | ".join(seo_issues) or "Error"))
 
             if r.get("ok") and seo.get("ok"):
-                self._toast("✅ كل السيرفرات والـ SEO جاهزة 100% للتشغيل بالتوازي!", COLORS["ok"])
+                self._toast(self.t("toast_rd_all_ok"), COLORS["ok"])
             elif r.get("ok") and not seo.get("ok"):
-                self._toast("⚠ السيرفرات شغالة لكن يوجد تنبيه في SEO / robots / Sitemaps", COLORS["warn"])
+                self._toast(self.t("toast_rd_seo_warn"), COLORS["warn"])
             else:
-                self._toast("⚠ يوجد سيرفر غير جاهز — راجع تبويب الإحصائيات والجاهزية", COLORS["warn"])
+                self._toast(self.t("toast_rd_warn"), COLORS["warn"])
 
         self.bridge.send_cmd("checkReadiness", callback=_done)
 
@@ -2228,12 +2611,12 @@ class DesktopHubApp:
             webbrowser.open(str(vals[3]))
 
     def _cmd_reset_processed(self):
-        if not messagebox.askyesno("تأكيد التصفير", "هل أنت متأكد من تصفير سجل الأعمال المنشورة في الأتمتة؟\nسيتم إعادة فحص كل الروابط عند تشغيل الأرشيف."):
+        if not messagebox.askyesno(self.t("dlg_reset_proc_t"), self.t("dlg_reset_proc_m")):
             return
         self.bridge.send_cmd(
             "resetProcessed",
             callback=lambda r: (
-                self._on_simple_result(r, "تم تصفير سجل الأتمتة"),
+                self._on_simple_result(r, self.t("toast_reset_proc")),
                 self._cmd_refresh_db_info(),
                 self._cmd_refresh_history(),
             ),
@@ -2242,21 +2625,21 @@ class DesktopHubApp:
     # ---------------- Commands: Settings ----------------
     def _cmd_browse_outdir(self):
         cur = self.set_vars["outDir"].get().strip() or SCRIPT_DIR
-        chosen = filedialog.askdirectory(initialdir=cur if os.path.isdir(cur) else SCRIPT_DIR, title="اختر مجلد الحفظ")
+        chosen = filedialog.askdirectory(initialdir=cur if os.path.isdir(cur) else SCRIPT_DIR, title=self.t("lbl_outdir"))
         if chosen:
             self.set_vars["outDir"].set(chosen)
 
     def _cmd_reload_settings(self):
         def _done(resp):
             if not resp.get("ok"):
-                self.settings_msg.configure(text="✖ تعذّر تحميل الإعدادات الحالية", fg=COLORS["err"])
+                self.settings_msg.configure(text=self.t("settings_load_err"), fg=COLORS["err"])
                 return
             d = resp.get("data") or {}
             s = d.get("settings") or {}
             self.settings = s
             self.settings_loaded = True
             self.btn_save_settings.configure(state="normal")
-            self.settings_msg.configure(text="✓ الإعدادات محمّلة من database.json", fg=COLORS["muted"])
+            self.settings_msg.configure(text=self.t("settings_loaded"), fg=COLORS["muted"])
             self.current_out_dir = s.get("outDir") or SCRIPT_DIR
             defaults = {
                 "outDir": SCRIPT_DIR,
@@ -2267,6 +2650,7 @@ class DesktopHubApp:
                 "aflamStatus": "published",
                 "vidaraApiBase": "https://api.vidara.so/v1",
                 "aflamSiteUrl": "https://aflam.fun",
+                "desktopLang": "en",
             }
             for key, var in self.set_vars.items():
                 if key == "customDomains":
@@ -2276,6 +2660,15 @@ class DesktopHubApp:
                     var.set(bool(s.get(key, True)))
                 elif key == "concurrency":
                     var.set(str(s.get(key, 16) or 16))
+                elif key == "desktopLang":
+                    saved_lang = s.get("desktopLang")
+                    ui_lang = saved_lang if saved_lang in ("en", "ar") else "en"
+                    if self.lang_explicit_cli:
+                        ui_lang = self.lang
+                    var.set(ui_lang)
+                    if ui_lang != self.lang:
+                        self.lang = ui_lang
+                        self._apply_language()
                 else:
                     raw_val = s.get(key)
                     if raw_val is None or (isinstance(raw_val, str) and not raw_val.strip() and key in defaults):
@@ -2287,7 +2680,7 @@ class DesktopHubApp:
 
     def _cmd_save_settings(self):
         if not self.settings_loaded:
-            self._toast("⚠ انتظر حتى يتم تحميل الإعدادات من database.json أولاً", COLORS["warn"])
+            self._toast(self.t("toast_wait_settings"), COLORS["warn"])
             return
         payload = {}
         for key, var in self.set_vars.items():
@@ -2305,15 +2698,15 @@ class DesktopHubApp:
             if resp.get("ok"):
                 self.current_out_dir = payload.get("outDir") or SCRIPT_DIR
                 self._cmd_refresh_db_info()
-                self.settings_msg.configure(text="✓ تم حفظ الإعدادات بنجاح في database.json", fg=COLORS["ok"])
-                self._toast("✓ تم حفظ الإعدادات بنجاح", COLORS["ok"])
+                self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
+                self._toast(self.t("toast_saved_settings"), COLORS["ok"])
             else:
                 self.settings_msg.configure(text="✖ " + str(resp.get("error")), fg=COLORS["err"])
 
         self.bridge.send_cmd("saveSettings", payload, callback=_done)
 
     def _cmd_test_vidara(self):
-        self.vidara_test_lbl.configure(text="جاري الاختبار...", fg=COLORS["muted"])
+        self.vidara_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
         params = {
             "apiKey": self.set_vars["vidaraApiKey"].get().strip(),
             "apiBase": self.set_vars["vidaraApiBase"].get().strip(),
@@ -2322,14 +2715,14 @@ class DesktopHubApp:
         def _done(resp):
             if resp.get("ok"):
                 d = resp.get("data") or {}
-                self.vidara_test_lbl.configure(text="✓ متصل (%s)" % (d.get("username") or "ok"), fg=COLORS["ok"])
+                self.vidara_test_lbl.configure(text="✓ " + self.t("rd_connected", d.get("username") or "ok"), fg=COLORS["ok"])
             else:
                 self.vidara_test_lbl.configure(text="✖ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
         self.bridge.send_cmd("testVidara", params, callback=_done)
 
     def _cmd_test_aflam(self):
-        self.aflam_test_lbl.configure(text="جاري الاختبار...", fg=COLORS["muted"])
+        self.aflam_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
         params = {
             "siteUrl": self.set_vars["aflamSiteUrl"].get().strip(),
             "ingestKey": self.set_vars["aflamIngestKey"].get().strip(),
@@ -2342,9 +2735,9 @@ class DesktopHubApp:
             d = resp.get("data") or {}
             if d.get("ok"):
                 h = d.get("health") or {}
-                self.aflam_test_lbl.configure(text="✓ متصل (%s عمل / %s حلقة)" % (h.get("seriesCount", 0), h.get("episodesCount", 0)), fg=COLORS["ok"])
+                self.aflam_test_lbl.configure(text="✓ " + self.t("rd_aflam_ok", h.get("seriesCount", 0)), fg=COLORS["ok"])
             else:
-                self.aflam_test_lbl.configure(text="✖ " + str(d.get("error") or "فشل الاتصال")[:80], fg=COLORS["err"])
+                self.aflam_test_lbl.configure(text="✖ " + str(d.get("error") or "Connection failed")[:80], fg=COLORS["err"])
 
         self.bridge.send_cmd("testAflam", params, callback=_done)
 
@@ -2366,31 +2759,20 @@ class DesktopHubApp:
             pass
 
     def _cmd_manual_exit(self):
-        if messagebox.askyesno(
-            "تأكيد الإغلاق النهائي",
-            "هل أنت متأكد إنك عاوز تقفل الأداة تماماً؟\n"
-            "(بدون التأكيد ده هتفضل شغالة تلقائياً 24/7 ومش هتقفل أبداً.)",
-        ):
+        if messagebox.askyesno(self.t("dlg_exit_t"), self.t("dlg_exit_m")):
             self._force_manual_shutdown(write_marker=True)
 
     def _on_close(self):
-        choice = messagebox.askyesnocancel(
-            "وضع التشغيل الدائم 24/7",
-            "الأداة مضبوطة إنها تفضل شغالة دائماً!\n\n"
-            "• اضغط «نعم / Yes» لتصغير النافذة وتفضل شغالة في الخلفية\n"
-            "• اضغط «لا / No» لإيقاف الأداة وإغلاقها نهائياً\n"
-            "• اضغط «إلغاء / Cancel» لإبقائها مفتوحة",
-        )
+        choice = messagebox.askyesnocancel(self.t("dlg_close_t"), self.t("dlg_close_m"))
         if choice is True:
             self.root.iconify()
-            self._toast("🔒 تم التصغير — الأداة لسه شغالة في الخلفية 24/7", COLORS["ok"])
+            self._toast(self.t("toast_minimized"), COLORS["ok"])
         elif choice is False:
             self._force_manual_shutdown(write_marker=True)
 
 
 def main():
     try:
-        # Survive terminal/SSH closure on Linux
         if hasattr(signal, "SIGHUP"):
             try:
                 signal.signal(signal.SIGHUP, signal.SIG_IGN)
@@ -2402,15 +2784,17 @@ def main():
         parser.add_argument("--db", dest="db_path", default=None, help="Path to existing database.json to continue from")
         parser.add_argument("--resume", action="store_true", help="Auto-resume active archive/watcher from database.json")
         parser.add_argument("--no-resume", action="store_true", help="Disable auto-resume on boot")
+        parser.add_argument("--lang", choices=["en", "ar"], default=None, help="UI language (en or ar, default: en)")
         args = parser.parse_args()
 
         auto_resume = bool(args.resume and not args.no_resume)
         resolved_db = os.path.abspath(args.db_path) if args.db_path else None
+        initial_lang = args.lang if args.lang in ("en", "ar") else "en"
 
         if not os.path.exists(BRIDGE_PATH):
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror("خطأ", "ملف الجسر غير موجود:\n%s" % BRIDGE_PATH)
+            messagebox.showerror("Error", "Bridge file not found:\n%s" % BRIDGE_PATH)
             sys.exit(1)
 
         node_bin = find_node_binary()
@@ -2418,9 +2802,9 @@ def main():
             root = tk.Tk()
             root.withdraw()
             messagebox.showerror(
-                "Node.js 20+ مطلوب",
-                "لم يتم العثور على Node.js الإصدار 20 أو أحدث.\n"
-                "على Ubuntu ثبّته ثم أعد تشغيل الأداة:\n"
+                "Node.js 20+ Required",
+                "Node.js 20 or newer was not found.\n"
+                "On Ubuntu install it with:\n"
                 "curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -\n"
                 "sudo apt-get install -y nodejs",
             )
@@ -2429,7 +2813,9 @@ def main():
         stop_background_web_gui_if_running()
 
         root = tk.Tk()
-        DesktopHubApp(root, node_bin, db_path=resolved_db, auto_resume=auto_resume)
+        app = DesktopHubApp(root, node_bin, db_path=resolved_db, auto_resume=auto_resume, initial_lang=initial_lang)
+        if args.lang in ("en", "ar"):
+            app.lang_explicit_cli = True
         root.mainloop()
     except SystemExit:
         raise
@@ -2439,7 +2825,7 @@ def main():
         try:
             err_root = tk.Tk()
             err_root.withdraw()
-            messagebox.showerror("Deep Drama Desktop Hub — خطأ", "حدث خطأ غير متوقع (تم الحفظ في desktop-gui-error.log):\n\n" + err_tb[-900:])
+            messagebox.showerror("Deep Drama Desktop Hub — Error", "Unexpected error (saved to desktop-gui-error.log):\n\n" + err_tb[-900:])
             err_root.destroy()
         except Exception:
             pass
