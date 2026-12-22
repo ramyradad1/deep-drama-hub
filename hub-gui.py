@@ -16,6 +16,7 @@ import json
 import os
 import platform
 import queue
+import re
 import shutil
 import signal
 import subprocess
@@ -33,6 +34,143 @@ MANUAL_STOP_FILE = os.path.join(SCRIPT_DIR, ".desktop-manual-stop")
 
 UI_FONT = "Segoe UI" if os.name == "nt" else "DejaVu Sans"
 MONO_FONT = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
+
+IS_LINUX = platform.system().lower() == "linux"
+
+# Pure-Python Arabic Presentation Forms-B table: (isolated, final, initial, medial)
+_AR_FORMS = {
+    "\u0621": ("\ufe80", None, None, None),
+    "\u0622": ("\ufe81", "\ufe82", None, None),
+    "\u0623": ("\ufe83", "\ufe84", None, None),
+    "\u0624": ("\ufe85", "\ufe86", None, None),
+    "\u0625": ("\ufe87", "\ufe88", None, None),
+    "\u0626": ("\ufe89", "\ufe8a", "\ufe8b", "\ufe8c"),
+    "\u0627": ("\ufe8d", "\ufe8e", None, None),
+    "\u0628": ("\ufe8f", "\ufe90", "\ufe91", "\ufe92"),
+    "\u0629": ("\ufe93", "\ufe94", None, None),
+    "\u062a": ("\ufe95", "\ufe96", "\ufe97", "\ufe98"),
+    "\u062b": ("\ufe99", "\ufe9a", "\ufe9b", "\ufe9c"),
+    "\u062c": ("\ufe9d", "\ufe9e", "\ufe9f", "\ufea0"),
+    "\u062d": ("\ufea1", "\ufea2", "\ufea3", "\ufea4"),
+    "\u062e": ("\ufea5", "\ufea6", "\ufea7", "\ufea8"),
+    "\u062f": ("\ufea9", "\ufeaa", None, None),
+    "\u0630": ("\ufeab", "\ufeac", None, None),
+    "\u0631": ("\ufead", "\ufeae", None, None),
+    "\u0632": ("\ufeaf", "\ufeb0", None, None),
+    "\u0633": ("\ufeb1", "\ufeb2", "\ufeb3", "\ufeb4"),
+    "\u0634": ("\ufeb5", "\ufeb6", "\ufeb7", "\ufeb8"),
+    "\u0635": ("\ufeb9", "\ufeba", "\ufebb", "\ufebc"),
+    "\u0636": ("\ufebd", "\ufebe", "\ufebf", "\ufec0"),
+    "\u0637": ("\ufec1", "\ufec2", "\ufec3", "\ufec4"),
+    "\u0638": ("\ufec5", "\ufec6", "\ufec7", "\ufec8"),
+    "\u0639": ("\ufec9", "\ufeca", "\ufecb", "\ufecc"),
+    "\u063a": ("\ufecd", "\ufece", "\ufecf", "\ufed0"),
+    "\u0641": ("\ufed1", "\ufed2", "\ufed3", "\ufed4"),
+    "\u0642": ("\ufed5", "\ufed6", "\ufed7", "\ufed8"),
+    "\u0643": ("\ufed9", "\ufeda", "\ufedb", "\ufedc"),
+    "\u0644": ("\ufedd", "\ufede", "\ufedf", "\ufee0"),
+    "\u0645": ("\ufee1", "\ufee2", "\ufee3", "\ufee4"),
+    "\u0646": ("\ufee5", "\ufee6", "\ufee7", "\ufee8"),
+    "\u0647": ("\ufee9", "\ufeea", "\ufeeb", "\ufeec"),
+    "\u0648": ("\ufeed", "\ufeee", None, None),
+    "\u0649": ("\ufeef", "\ufef0", None, None),
+    "\u064a": ("\ufef1", "\ufef2", "\ufef3", "\ufef4"),
+    "\u067e": ("\ufb56", "\ufb57", "\ufb58", "\ufb59"),
+    "\u0686": ("\ufb7a", "\ufb7b", "\ufb7c", "\ufb7d"),
+    "\u0698": ("\ufb8a", "\ufb8b", None, None),
+    "\u06af": ("\ufb92", "\ufb93", "\ufb94", "\ufb95"),
+    "\u06a9": ("\ufb8e", "\ufb8f", "\ufb90", "\ufb91"),
+    "\u06cc": ("\ufbfc", "\ufbfd", "\ufbfe", "\ufbff"),
+}
+_LAM_ALEF = {
+    "\u0622": ("\ufef5", "\ufef6"),
+    "\u0623": ("\ufef7", "\ufef8"),
+    "\u0625": ("\ufef9", "\ufefa"),
+    "\u0627": ("\ufefb", "\ufefc"),
+}
+_MIRROR = {"(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"}
+_AR_RE = re.compile(r"[\u0600-\u06ff\u0750-\u077f\ufe70-\ufeff]")
+_DIAC_RE = re.compile(r"[\u064b-\u065f\u0670]")
+_LTR_RUN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./:%+\-@&=]*")
+
+
+def _can_connect_next(ch):
+    if ch == "\u0640":
+        return True
+    f = _AR_FORMS.get(ch)
+    return bool(f and f[2])
+
+
+def _can_connect_prev(ch):
+    if ch == "\u0640":
+        return True
+    f = _AR_FORMS.get(ch)
+    return bool(f and f[1])
+
+
+def _reshape_arabic_word(text):
+    clean = _DIAC_RE.sub("", text)
+    out = []
+    n = len(clean)
+    i = 0
+    while i < n:
+        ch = clean[i]
+        if ch == "\u0644" and i + 1 < n and clean[i + 1] in _LAM_ALEF:
+            prev_conn = i > 0 and _can_connect_next(clean[i - 1])
+            iso, fin = _LAM_ALEF[clean[i + 1]]
+            out.append(fin if prev_conn else iso)
+            i += 2
+            continue
+        forms = _AR_FORMS.get(ch)
+        if not forms:
+            out.append(ch)
+            i += 1
+            continue
+        prev_conn = i > 0 and _can_connect_next(clean[i - 1])
+        next_conn = i + 1 < n and _can_connect_prev(clean[i + 1])
+        iso, fin, ini, med = forms
+        if prev_conn and next_conn and med:
+            out.append(med)
+        elif prev_conn and fin:
+            out.append(fin)
+        elif next_conn and ini:
+            out.append(ini)
+        else:
+            out.append(iso)
+        i += 1
+    return "".join(out)
+
+
+def _bidi_line_visual(line):
+    if not _AR_RE.search(line):
+        return line
+    shaped = _reshape_arabic_word(line)
+    # Tokenize into LTR runs vs individual RTL/neutral chars
+    tokens = []
+    pos = 0
+    for m in _LTR_RUN_RE.finditer(shaped):
+        if m.start() > pos:
+            for ch in shaped[pos:m.start()]:
+                tokens.append(_MIRROR.get(ch, ch))
+        tokens.append(m.group(0))
+        pos = m.end()
+    if pos < len(shaped):
+        for ch in shaped[pos:]:
+            tokens.append(_MIRROR.get(ch, ch))
+    tokens.reverse()
+    return "".join(tokens)
+
+
+def shape_arabic_for_tk(text, force=False):
+    """Shape and visually reorder Arabic for Linux Tkinter (no-op on Windows which shapes natively)."""
+    s = "" if text is None else str(text)
+    if not s:
+        return s
+    if not force and not IS_LINUX:
+        return s
+    if not _AR_RE.search(s):
+        return s
+    return "\n".join(_bidi_line_visual(ln) for ln in s.split("\n"))
 
 
 def _write_error_log(text):
@@ -132,65 +270,65 @@ MAX_LOG_ENTRIES = 500
 STRINGS = {
     "en": {
         "win_title": "Deep Drama Desktop Hub — Parallel Automation & Monitor",
-        "hdr_title": "🎬 Deep Drama Desktop Hub",
+        "hdr_title": "◈ Deep Drama Desktop Hub",
         "hdr_sub": "  |  Lightweight Native App (No Browser · 1GB RAM Ready)",
-        "lang_toggle_btn": "🌐 العربية",
-        "pill_arch_off": "📦 Archive: Stopped",
-        "pill_arch_on": "📦 Archive: Running",
-        "pill_arch_paused": "📦 Archive: Paused",
-        "pill_watch_off": "👁 Monitor: Stopped",
-        "pill_watch_on": "👁 Monitor: Live 24/7",
-        "pill_watch_chk": "👁 Monitor: Checking...",
+        "lang_toggle_btn": "⇄ العربية",
+        "pill_arch_off": "■ Archive: Stopped",
+        "pill_arch_on": "■ Archive: Running",
+        "pill_arch_paused": "■ Archive: Paused",
+        "pill_watch_off": "◎ Monitor: Stopped",
+        "pill_watch_on": "◎ Monitor: Live 24/7",
+        "pill_watch_chk": "◎ Monitor: Checking...",
         "pill_par_off": "⚡ Parallel: Idle",
         "pill_par_on": "⚡ Parallel: Active!",
-        "pill_always_on": "🔒 Always-On 24/7",
+        "pill_always_on": "● Always-On 24/7",
         "ram_disk": "RAM: %s  |  Free Disk: %.1f GB",
-        "btn_start_both": "🚀 Start Archive + Monitor (Parallel)",
-        "btn_stop_all": "⏹ Stop All",
-        "btn_hdr_check": "🔍 Check Readiness",
-        "btn_manual_exit": "🛑 Quit App",
+        "btn_start_both": "▶ Start Archive + Monitor (Parallel)",
+        "btn_stop_all": "■ Stop All",
+        "btn_hdr_check": "⌕ Check Readiness",
+        "btn_manual_exit": "■ Quit App",
         "toast_connecting": "Connecting to background engine...",
         "toast_ready": "Ready — start Archive and Live Monitor in parallel",
         "toast_ready_cont": "✓ Loaded database.json — continuing from %d published works & %d episodes (no duplicates)",
-        "toast_starting_both": "🚀 Starting Archive & Monitor in parallel...",
+        "toast_starting_both": "▶ Starting Archive & Monitor in parallel...",
         "toast_started_both": "⚡ Archive & Monitor are running in parallel!",
-        "toast_stopping_all": "⏹ Stopping all workers...",
+        "toast_stopping_all": "■ Stopping all workers...",
         "toast_stopped_all": "Archive & Monitor stopped",
         "toast_arch_started": "Archive automation started",
         "toast_arch_paused": "Archive state updated",
         "toast_arch_stopped": "Archive stopped (Monitor keeps running)",
         "toast_watch_started": "24/7 Live Monitor started",
-        "toast_watch_checking": "🔄 Checking latest releases...",
-        "toast_watch_checked": "👁 Check complete — %s new works queued",
+        "toast_watch_checking": "↻ Checking latest releases...",
+        "toast_watch_checked": "◎ Check complete — %s new works queued",
         "toast_watch_stopped": "Monitor stopped (Archive keeps running)",
-        "toast_checking_rd": "🔍 Checking all servers & SEO...",
-        "toast_rd_all_ok": "✅ All servers & SEO are 100% ready!",
+        "toast_checking_rd": "⌕ Checking all servers & SEO...",
+        "toast_rd_all_ok": "✓ All servers & SEO are 100% ready!",
         "toast_rd_seo_warn": "⚠ Servers are online, but check SEO / robots / Sitemaps",
         "toast_rd_warn": "⚠ One or more services need attention — see Stats & Readiness",
-        "toast_minimized": "🔒 Minimized — still running 24/7 in background",
+        "toast_minimized": "● Minimized — still running 24/7 in background",
         "toast_saved_settings": "✓ Settings saved to database.json",
         "toast_saved_daily": "Daily limit saved (%d uploads / %d episodes)",
         "toast_reset_daily": "Daily counter reset for today",
         "toast_reset_proc": "Autopilot processed history reset",
-        "toast_sync_checking": "🔍 Scanning & comparing Vidara vs aflam.fun...",
+        "toast_sync_checking": "⌕ Scanning & comparing Vidara vs aflam.fun...",
         "toast_sync_running": "⚡ Syncing, cleaning duplicates & publishing missing...",
         "toast_sync_stopped": "Sync stopped",
         "toast_sync_dry_ok": "✓ Scan complete — duplicates: %d | missing: %d",
-        "toast_sync_run_ok": "✅ Deleted %d duplicates & published %d missing",
+        "toast_sync_run_ok": "✓ Deleted %d duplicates & published %d missing",
         "toast_lang_saved": "✓ Language switched to English",
         "toast_wait_settings": "⚠ Wait for settings to load from database.json first",
-        "tab_parallel": "  🤖 Parallel Automation  ",
-        "tab_sync": "  🔄 Sync & Dedupe  ",
-        "tab_stats": "  📊 Stats & Readiness  ",
-        "tab_settings": "  ⚙️ Settings  ",
-        "daily_label": "📊 Daily Limit:",
+        "tab_parallel": "  ◈ Parallel Automation  ",
+        "tab_sync": "  ↻ Sync & Dedupe  ",
+        "tab_stats": "  ▤ Stats & Readiness  ",
+        "tab_settings": "  ⚙ Settings  ",
+        "daily_label": "▤ Daily Limit:",
         "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
         "daily_uploads": "Uploads/day:",
         "daily_episodes": "Episodes/day:",
-        "btn_save_daily": "💾 Save Limit",
-        "btn_reset_daily": "🔄 Reset Today",
-        "daily_hint": "(0 = unlimited · auto-resets at midnight)",
-        "arch_title": "📦 Archive Automation (Backfill)",
+        "btn_save_daily": "✓ Save Limit",
+        "btn_reset_daily": "↻ Reset Today",
+        "daily_hint": "(0 = unlimited · auto-resets at 00:00 UTC)",
+        "arch_title": "■ Archive Automation (Backfill)",
         "badge_stopped": "Stopped",
         "badge_running": "Running ●",
         "badge_paused": "Paused",
@@ -204,7 +342,7 @@ STRINGS = {
         "btn_arch_start": "▶ Start Archive",
         "btn_arch_pause": "⏸ Pause",
         "btn_arch_resume": "▶ Resume",
-        "btn_arch_stop": "⏹ Stop Archive",
+        "btn_arch_stop": "■ Stop Archive",
         "stage_1": "1.Crawl",
         "stage_2": "2.Download",
         "stage_3": "3.Vidara",
@@ -213,13 +351,13 @@ STRINGS = {
         "stage_6": "6.Cleanup",
         "arch_idle_title": "No active archive job",
         "arch_meta": "%.1f%%%s%s  |  Done: %d  |  Skipped: %d  |  Failed: %d  |  Queue: %d",
-        "watch_title": "👁 Live Monitor 24/7 (New Releases)",
+        "watch_title": "◎ Live Monitor 24/7 (New Releases)",
         "lbl_interval": "Every (min):",
         "lbl_filter": "Include keywords:",
         "lbl_exclude": "Exclude:",
-        "btn_watch_start": "♾️ Start Monitor",
-        "btn_watch_now": "🔄 Check Now",
-        "btn_watch_stop": "⏹ Stop Monitor",
+        "btn_watch_start": "∞ Start Monitor",
+        "btn_watch_now": "↻ Check Now",
+        "btn_watch_stop": "■ Stop Monitor",
         "watch_idle_on": "Live Monitor active — waiting for new releases",
         "watch_idle_off": "Live Monitor stopped",
         "watch_checking_now": "Checking site for new releases...  |  Last check: %s",
@@ -228,12 +366,12 @@ STRINGS = {
         "watch_meta": "%.1f%%%s%s  |  Found: %d  |  Published: %d  |  Failed: %d  |  Queue: %d",
         "ep_fmt": " (Ep %d/%d)",
         "eta_fmt": " | ETA %s",
-        "log_title": "📜 Unified Live Logs",
+        "log_title": "≡ Unified Live Logs",
         "flt_all": "All",
-        "flt_archive": "📦 Archive",
-        "flt_watcher": "👁 Monitor",
+        "flt_archive": "■ Archive",
+        "flt_watcher": "◎ Monitor",
         "flt_err": "⚠ Errors",
-        "btn_clear_logs": "🗑 Clear Logs",
+        "btn_clear_logs": "✕ Clear Logs",
         "sync_kpi_vidara": "Vidara Videos",
         "sync_kpi_af_series": "aflam.fun Series",
         "sync_kpi_af_eps": "aflam.fun Episodes",
@@ -244,11 +382,11 @@ STRINGS = {
         "sync_chk_vid": "Delete duplicates on Vidara",
         "sync_chk_pub": "Auto-publish missing from Vidara",
         "sync_chk_auto": "Auto-sync when automation starts",
-        "btn_sync_check": "🔍 Scan & Compare Only",
+        "btn_sync_check": "⌕ Scan & Compare Only",
         "btn_sync_run": "⚡ Sync, Dedupe & Publish Missing",
-        "btn_sync_stop": "⏹ Stop Sync",
+        "btn_sync_stop": "■ Stop Sync",
         "sync_idle_lbl": "Click 'Scan & Compare Only' to inspect duplicates and missing videos before cleanup.",
-        "sync_tree_title": "📋 Scan & Sync Results (Duplicates & Missing Videos)",
+        "sync_tree_title": "≡ Scan & Sync Results (Duplicates & Missing Videos)",
         "col_kind": "Type",
         "col_title": "Title",
         "col_detail": "Details",
@@ -263,8 +401,8 @@ STRINGS = {
         "st_kpi_freed": "Space Freed",
         "st_kpi_proc": "Processed Works",
         "st_kpi_sf": "Skipped / Failed",
-        "rd_title": "🩺 Servers, Tools & SEO Readiness",
-        "btn_rd_check": "🔍 Check Readiness Now",
+        "rd_title": "● Servers, Tools & SEO Readiness",
+        "btn_rd_check": "⌕ Check Readiness Now",
         "rd_unchecked": "Not checked yet",
         "rd_checking": "Checking...",
         "rd_connected": "Connected (%s)",
@@ -274,23 +412,23 @@ STRINGS = {
         "rd_missing_opt": "Not installed (optional)",
         "rd_seo_ok": "OK (%d sitemaps + robots + meta)",
         "rd_seo_title": "SEO (Meta + robots + Sitemaps)",
-        "hist_title": "📋 Recently Published on aflam.fun (double-click to open)",
-        "btn_reset_proc": "🗑 Reset History",
-        "btn_refresh_hist": "🔄 Refresh",
+        "hist_title": "≡ Recently Published on aflam.fun (double-click to open)",
+        "btn_reset_proc": "✕ Reset History",
+        "btn_refresh_hist": "↻ Refresh",
         "col_ep": "Ep",
         "col_cat": "Category",
         "col_url": "URL",
         "col_time": "Time",
-        "sec_db": "🗄️ Database (database.json) — Continue on Existing Server State",
+        "sec_db": "▤ Database (database.json) — Continue on Existing Server State",
         "db_path_loading": "Active path: Loading...",
         "db_path_fmt": "Active path: %s  (%s)",
         "db_meta_loading": "Published works: —  |  Episodes: —  |  Vidara Key: —  |  aflam.fun Key: —",
         "db_meta_fmt": "Published works (auto-skipped): %s  |  Episodes: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
-        "btn_switch_db": "📂 Open & Continue from Another database.json",
-        "btn_merge_db": "📥 Merge database.json into Current",
-        "sec_storage": "📁 Storage, Language & Download Defaults",
+        "btn_switch_db": "▪ Open & Continue from Another database.json",
+        "btn_merge_db": "↓ Merge database.json into Current",
+        "sec_storage": "▪ Storage, Language & Download Defaults",
         "lbl_outdir": "Output Folder (outDir):",
-        "btn_browse": "📁 Browse",
+        "btn_browse": "▪ Browse",
         "lbl_quality": "Default Quality:",
         "lbl_format": "Format:",
         "lbl_conc_hint": "Threads (1GB RAM: 6-8):",
@@ -300,25 +438,25 @@ STRINGS = {
         "lbl_ui_lang": "Desktop UI Language:",
         "chk_auto_tr": "Auto-translate subtitles",
         "chk_clean_rtl": "Clean RTL Arabic subtitles",
-        "btn_show_hide": "👁 Show/Hide",
-        "sec_vidara": "☁️ Vidara Upload Settings",
+        "btn_show_hide": "◎ Show/Hide",
+        "sec_vidara": "☁ Vidara Upload Settings",
         "lbl_vid_key": "Vidara API Key:",
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (optional):",
-        "btn_test_vid": "🧪 Test Vidara Connection",
-        "sec_aflam": "🌐 aflam.fun Publishing Settings",
+        "btn_test_vid": "◇ Test Vidara Connection",
+        "sec_aflam": "⇄ aflam.fun Publishing Settings",
         "lbl_af_url": "Site URL (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
         "lbl_af_status": "Publish Status (aflamStatus):",
-        "btn_test_af": "🧪 Test aflam.fun Connection",
-        "sec_tg": "🔔 Telegram Notifications (optional)",
+        "btn_test_af": "◇ Test aflam.fun Connection",
+        "sec_tg": "● Telegram Notifications (optional)",
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
-        "btn_save_settings": "💾 Save Settings to database.json",
-        "btn_reload_settings": "🔄 Reload",
+        "btn_save_settings": "✓ Save Settings to database.json",
+        "btn_reload_settings": "↻ Reload",
         "settings_loading": "Loading current settings...",
         "settings_loaded": "✓ Settings loaded from database.json",
-        "settings_load_err": "✖ Failed to load current settings",
+        "settings_load_err": "✕ Failed to load current settings",
         "settings_saved": "✓ Settings saved to database.json",
         "status_init": "● Initializing...",
         "status_conn": "● Connected to backend engine (Node %s)",
@@ -339,7 +477,7 @@ STRINGS = {
         "dlg_close_m": "This app is configured to stay running 24/7!\n\n• Click YES to minimize and keep running in background\n• Click NO to stop and quit completely\n• Click CANCEL to keep it open",
         "stage_lbl_crawl": "1. Crawling site links...",
         "stage_lbl_resolve": "1. Reading work & episodes...",
-        "stage_lbl_quota": "Paused — daily limit reached (auto-resumes after midnight)",
+        "stage_lbl_quota": "Paused — daily limit reached (auto-resumes after 00:00 UTC)",
         "stage_lbl_download": "2. Downloading episode...",
         "stage_lbl_upload": "3. Uploading to Vidara...",
         "stage_lbl_publish": "4. Publishing to aflam.fun...",
@@ -350,65 +488,65 @@ STRINGS = {
     },
     "ar": {
         "win_title": "Deep Drama Desktop Hub — الأتمتة والمراقبة بالتوازي",
-        "hdr_title": "🎬 Deep Drama Desktop Hub",
+        "hdr_title": "◈ Deep Drama Desktop Hub",
         "hdr_sub": "  |  نسخة خفيفة بدون متصفح (1GB RAM Ready)",
-        "lang_toggle_btn": "🌐 English",
-        "pill_arch_off": "📦 الأتمتة: متوقفة",
-        "pill_arch_on": "📦 الأتمتة: شغالة",
-        "pill_arch_paused": "📦 الأتمتة: متوقفة مؤقتاً",
-        "pill_watch_off": "👁 المراقبة: متوقفة",
-        "pill_watch_on": "👁 المراقبة: شغالة 24/7",
-        "pill_watch_chk": "👁 المراقبة: تفحص الآن...",
+        "lang_toggle_btn": "⇄ English",
+        "pill_arch_off": "■ الأتمتة: متوقفة",
+        "pill_arch_on": "■ الأتمتة: شغالة",
+        "pill_arch_paused": "■ الأتمتة: متوقفة مؤقتاً",
+        "pill_watch_off": "◎ المراقبة: متوقفة",
+        "pill_watch_on": "◎ المراقبة: شغالة 24/7",
+        "pill_watch_chk": "◎ المراقبة: تفحص الآن...",
         "pill_par_off": "⚡ التوازي: غير نشط",
         "pill_par_on": "⚡ التوازي: نشط (معاً!)",
-        "pill_always_on": "🔒 شغال دائم 24/7",
+        "pill_always_on": "● شغال دائم 24/7",
         "ram_disk": "RAM: %s  |  القرص الحر: %.1f GB",
-        "btn_start_both": "🚀 تشغيل الأتمتة + المراقبة بالتوازي",
-        "btn_stop_all": "⏹ إيقاف الكل",
-        "btn_hdr_check": "🔍 فحص الجاهزية",
-        "btn_manual_exit": "🛑 إغلاق نهائي",
+        "btn_start_both": "▶ تشغيل الأتمتة + المراقبة بالتوازي",
+        "btn_stop_all": "■ إيقاف الكل",
+        "btn_hdr_check": "⌕ فحص الجاهزية",
+        "btn_manual_exit": "■ إغلاق نهائي",
         "toast_connecting": "جاري الاتصال بالمحرك الخلفي...",
         "toast_ready": "جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي",
         "toast_ready_cont": "✓ تم تحميل database.json بنجاح — استكمال من %d عمل منشور و %d حلقة (لن يتم تكرارها)",
-        "toast_starting_both": "🚀 جاري تشغيل الأتمتة والمراقبة معاً بالتوازي...",
+        "toast_starting_both": "▶ جاري تشغيل الأتمتة والمراقبة معاً بالتوازي...",
         "toast_started_both": "⚡ الأتمتة والمراقبة شغالين معاً بالتوازي!",
-        "toast_stopping_all": "⏹ جاري إيقاف الكل...",
+        "toast_stopping_all": "■ جاري إيقاف الكل...",
         "toast_stopped_all": "تم إيقاف الأتمتة والمراقبة",
         "toast_arch_started": "تم تشغيل أتمتة الأرشيف",
         "toast_arch_paused": "تم تحديث حالة الأتمتة",
         "toast_arch_stopped": "تم إيقاف أتمتة الأرشيف فقط",
         "toast_watch_started": "تم تشغيل المراقبة الحية 24/7",
-        "toast_watch_checking": "🔄 جاري فحص أحدث الإصدارات...",
-        "toast_watch_checked": "👁 تم الفحص — أعمال جديدة مضافة: %s",
+        "toast_watch_checking": "↻ جاري فحص أحدث الإصدارات...",
+        "toast_watch_checked": "◎ تم الفحص — أعمال جديدة مضافة: %s",
         "toast_watch_stopped": "تم إيقاف المراقبة الحية فقط",
-        "toast_checking_rd": "🔍 جاري فحص جاهزية كل السيرفرات...",
-        "toast_rd_all_ok": "✅ كل السيرفرات والـ SEO جاهزة 100% للتشغيل بالتوازي!",
+        "toast_checking_rd": "⌕ جاري فحص جاهزية كل السيرفرات...",
+        "toast_rd_all_ok": "✓ كل السيرفرات والـ SEO جاهزة 100% للتشغيل بالتوازي!",
         "toast_rd_seo_warn": "⚠ السيرفرات شغالة لكن يوجد تنبيه في SEO / robots / Sitemaps",
         "toast_rd_warn": "⚠ يوجد سيرفر غير جاهز — راجع تبويب الإحصائيات والجاهزية",
-        "toast_minimized": "🔒 تم التصغير — الأداة لسه شغالة في الخلفية 24/7",
+        "toast_minimized": "● تم التصغير — الأداة لسه شغالة في الخلفية 24/7",
         "toast_saved_settings": "✓ تم حفظ الإعدادات بنجاح",
         "toast_saved_daily": "تم حفظ الحد اليومي (%d رفع / %d حلقة)",
         "toast_reset_daily": "تم تصفير عداد الحد اليومي",
         "toast_reset_proc": "تم تصفير سجل الأتمتة",
-        "toast_sync_checking": "🔍 جاري الفحص والمقارنة...",
+        "toast_sync_checking": "⌕ جاري الفحص والمقارنة...",
         "toast_sync_running": "⚡ جاري المزامنة والتنظيف...",
         "toast_sync_stopped": "تم إيقاف المزامنة",
         "toast_sync_dry_ok": "✓ الفحص انتهى — مكرر: %d | ناقص: %d",
-        "toast_sync_run_ok": "✅ حُذف %d مكرر ونُشر %d فيديو ناقص",
+        "toast_sync_run_ok": "✓ حُذف %d مكرر ونُشر %d فيديو ناقص",
         "toast_lang_saved": "✓ تم التحويل للغة العربية",
         "toast_wait_settings": "⚠ انتظر حتى يتم تحميل الإعدادات من database.json أولاً",
-        "tab_parallel": "  🤖 الأتمتة والمراقبة بالتوازي  ",
-        "tab_sync": "  🔄 المزامنة ومنع التكرار  ",
-        "tab_stats": "  📊 الإحصائيات والجاهزية  ",
-        "tab_settings": "  ⚙️ الإعدادات الكاملة  ",
-        "daily_label": "📊 الحد اليومي:",
+        "tab_parallel": "  ◈ الأتمتة والمراقبة بالتوازي  ",
+        "tab_sync": "  ↻ المزامنة ومنع التكرار  ",
+        "tab_stats": "  ▤ الإحصائيات والجاهزية  ",
+        "tab_settings": "  ⚙ الإعدادات الكاملة  ",
+        "daily_label": "▤ الحد اليومي:",
         "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
         "daily_uploads": "رفع/يوم:",
         "daily_episodes": "حلقات/يوم:",
-        "btn_save_daily": "💾 حفظ الحد",
-        "btn_reset_daily": "🔄 تصفير اليوم",
-        "daily_hint": "(0 = بدون حد • يستكمل بعد منتصف الليل)",
-        "arch_title": "📦 الأتمتة الشاملة (الأرشيف)",
+        "btn_save_daily": "✓ حفظ الحد",
+        "btn_reset_daily": "↻ تصفير اليوم",
+        "daily_hint": "(0 = بدون حد • يستكمل بعد 00:00 UTC)",
+        "arch_title": "■ الأتمتة الشاملة (الأرشيف)",
         "badge_stopped": "متوقفة",
         "badge_running": "شغالة ●",
         "badge_paused": "مؤقتاً",
@@ -422,7 +560,7 @@ STRINGS = {
         "btn_arch_start": "▶ تشغيل الأتمتة",
         "btn_arch_pause": "⏸ إيقاف مؤقت",
         "btn_arch_resume": "▶ استكمال",
-        "btn_arch_stop": "⏹ إيقاف الأتمتة",
+        "btn_arch_stop": "■ إيقاف الأتمتة",
         "stage_1": "1.سحب",
         "stage_2": "2.تنزيل",
         "stage_3": "3.Vidara",
@@ -431,13 +569,13 @@ STRINGS = {
         "stage_6": "6.تنظيف",
         "arch_idle_title": "لا يوجد عمل قيد المعالجة",
         "arch_meta": "%.1f%%%s%s  |  مكتمل: %d  |  متخطّى: %d  |  فشل: %d  |  طابور: %d",
-        "watch_title": "👁 المراقبة الحية 24/7 (الجديد)",
+        "watch_title": "◎ المراقبة الحية 24/7 (الجديد)",
         "lbl_interval": "كل (دقيقة):",
         "lbl_filter": "تصفية (كلمات):",
         "lbl_exclude": "استبعاد:",
-        "btn_watch_start": "♾️ تشغيل المراقبة",
-        "btn_watch_now": "🔄 فحص الآن",
-        "btn_watch_stop": "⏹ إيقاف المراقبة",
+        "btn_watch_start": "∞ تشغيل المراقبة",
+        "btn_watch_now": "↻ فحص الآن",
+        "btn_watch_stop": "■ إيقاف المراقبة",
         "watch_idle_on": "المراقب الحي نشط — في انتظار أعمال جديدة",
         "watch_idle_off": "المراقب الحي متوقف",
         "watch_checking_now": "جاري فحص الموقع الآن...  |  آخر فحص: %s",
@@ -446,12 +584,12 @@ STRINGS = {
         "watch_meta": "%.1f%%%s%s  |  مكتشف: %d  |  منشور: %d  |  فشل: %d  |  طابور: %d",
         "ep_fmt": " (حلقة %d/%d)",
         "eta_fmt": " | متبقي %s",
-        "log_title": "📜 السجل المباشر الموحّد",
+        "log_title": "≡ السجل المباشر الموحّد",
         "flt_all": "الكل",
-        "flt_archive": "📦 الأتمتة",
-        "flt_watcher": "👁 المراقبة",
+        "flt_archive": "■ الأتمتة",
+        "flt_watcher": "◎ المراقبة",
         "flt_err": "⚠ أخطاء",
-        "btn_clear_logs": "🗑 مسح السجل",
+        "btn_clear_logs": "✕ مسح السجل",
         "sync_kpi_vidara": "فيديوهات Vidara",
         "sync_kpi_af_series": "مسلسلات aflam.fun",
         "sync_kpi_af_eps": "حلقات aflam.fun",
@@ -462,11 +600,11 @@ STRINGS = {
         "sync_chk_vid": "حذف المكرر من Vidara",
         "sync_chk_pub": "نشر الناقص من Vidara تلقائياً",
         "sync_chk_auto": "مزامنة تلقائية عند بدء الأتمتة",
-        "btn_sync_check": "🔍 فحص ومقارنة فقط",
+        "btn_sync_check": "⌕ فحص ومقارنة فقط",
         "btn_sync_run": "⚡ مزامنة وتنظيف ونشر الناقص",
-        "btn_sync_stop": "⏹ إيقاف المزامنة",
+        "btn_sync_stop": "■ إيقاف المزامنة",
         "sync_idle_lbl": "اضغط «فحص ومقارنة فقط» لرؤية الفرق بين Vidara والموقع والتكرارات قبل الحذف.",
-        "sync_tree_title": "📋 نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)",
+        "sync_tree_title": "≡ نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)",
         "col_kind": "النوع",
         "col_title": "العنوان",
         "col_detail": "التفاصيل",
@@ -481,8 +619,8 @@ STRINGS = {
         "st_kpi_freed": "مساحة محرّرة",
         "st_kpi_proc": "السجل المعالج",
         "st_kpi_sf": "متخطّى / فاشل",
-        "rd_title": "🩺 جاهزية السيرفرات والأدوات",
-        "btn_rd_check": "🔍 فحص الجاهزية الآن",
+        "rd_title": "● جاهزية السيرفرات والأدوات",
+        "btn_rd_check": "⌕ فحص الجاهزية الآن",
         "rd_unchecked": "غير مفحوص بعد",
         "rd_checking": "جاري الفحص...",
         "rd_connected": "متصل (%s)",
@@ -492,23 +630,23 @@ STRINGS = {
         "rd_missing_opt": "غير مثبت (اختياري)",
         "rd_seo_ok": "متاح (%d خرائط + robots + meta)",
         "rd_seo_title": "SEO (Meta + robots + Sitemaps)",
-        "hist_title": "📋 آخر الأعمال المنشورة على aflam.fun (دبل كليك لفتح الرابط)",
-        "btn_reset_proc": "🗑 تصفير سجل الأتمتة",
-        "btn_refresh_hist": "🔄 تحديث البيانات",
+        "hist_title": "≡ آخر الأعمال المنشورة على aflam.fun (دبل كليك لفتح الرابط)",
+        "btn_reset_proc": "✕ تصفير سجل الأتمتة",
+        "btn_refresh_hist": "↻ تحديث البيانات",
         "col_ep": "الحلقة",
         "col_cat": "التصنيف",
         "col_url": "الرابط",
         "col_time": "الوقت",
-        "sec_db": "🗄️ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار",
+        "sec_db": "▤ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار",
         "db_path_loading": "المسار النشط: جاري التحميل...",
         "db_path_fmt": "المسار النشط: %s  (%s)",
         "db_meta_loading": "الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  aflam.fun Key: —",
         "db_meta_fmt": "أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
-        "btn_switch_db": "📂 فتح واستكمال من database.json آخر",
-        "btn_merge_db": "📥 دمج database.json مع الحالي",
-        "sec_storage": "📁 مجلد الحفظ واللغة وإعدادات التنزيل الافتراضية",
+        "btn_switch_db": "▪ فتح واستكمال من database.json آخر",
+        "btn_merge_db": "↓ دمج database.json مع الحالي",
+        "sec_storage": "▪ مجلد الحفظ واللغة وإعدادات التنزيل الافتراضية",
         "lbl_outdir": "مجلد الحفظ (outDir):",
-        "btn_browse": "📁 تصفح",
+        "btn_browse": "▪ تصفح",
         "lbl_quality": "الجودة الافتراضية:",
         "lbl_format": "الصيغة (Format):",
         "lbl_conc_hint": "عدد الاتصالات (1GB RAM: 6-8):",
@@ -518,25 +656,25 @@ STRINGS = {
         "lbl_ui_lang": "لغة واجهة البرنامج:",
         "chk_auto_tr": "ترجمة تلقائية للترجمة (Auto-translate)",
         "chk_clean_rtl": "تنظيف RTL للترجمة العربية",
-        "btn_show_hide": "👁 إظهار/إخفاء",
-        "sec_vidara": "☁️ إعدادات الرفع على Vidara",
+        "btn_show_hide": "◎ إظهار/إخفاء",
+        "sec_vidara": "☁ إعدادات الرفع على Vidara",
         "lbl_vid_key": "Vidara API Key:",
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (اختياري):",
-        "btn_test_vid": "🧪 اختبار اتصال Vidara",
-        "sec_aflam": "🌐 إعدادات النشر على aflam.fun",
+        "btn_test_vid": "◇ اختبار اتصال Vidara",
+        "sec_aflam": "⇄ إعدادات النشر على aflam.fun",
         "lbl_af_url": "رابط الموقع (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
         "lbl_af_status": "حالة النشر (aflamStatus):",
-        "btn_test_af": "🧪 اختبار اتصال aflam.fun",
-        "sec_tg": "🔔 إشعارات Telegram (اختياري)",
+        "btn_test_af": "◇ اختبار اتصال aflam.fun",
+        "sec_tg": "● إشعارات Telegram (اختياري)",
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
-        "btn_save_settings": "💾 حفظ الإعدادات في database.json",
-        "btn_reload_settings": "🔄 إعادة تحميل",
+        "btn_save_settings": "✓ حفظ الإعدادات في database.json",
+        "btn_reload_settings": "↻ إعادة تحميل",
         "settings_loading": "جاري تحميل الإعدادات الحالية...",
         "settings_loaded": "✓ الإعدادات محمّلة من database.json",
-        "settings_load_err": "✖ تعذّر تحميل الإعدادات الحالية",
+        "settings_load_err": "✕ تعذّر تحميل الإعدادات الحالية",
         "settings_saved": "✓ تم حفظ الإعدادات بنجاح في database.json",
         "status_init": "● جاري التهيئة...",
         "status_conn": "● متصل بالمحرك الخلفي (Node %s)",
@@ -557,7 +695,7 @@ STRINGS = {
         "dlg_close_m": "الأداة مضبوطة إنها تفضل شغالة دائماً!\n\n• اضغط «نعم / Yes» لتصغير النافذة وتفضل شغالة في الخلفية\n• اضغط «لا / No» لإيقاف الأداة وإغلاقها نهائياً\n• اضغط «إلغاء / Cancel» لإبقائها مفتوحة",
         "stage_lbl_crawl": "1. سحب روابط الأعمال من الموقع...",
         "stage_lbl_resolve": "1. قراءة صفحة العمل والحلقات...",
-        "stage_lbl_quota": "⏸ بلوغ الحد اليومي — استئناف تلقائي بعد منتصف الليل",
+        "stage_lbl_quota": "⏸ بلوغ الحد اليومي — استئناف تلقائي بعد 00:00 UTC",
         "stage_lbl_download": "2. تنزيل الحلقة...",
         "stage_lbl_upload": "3. رفع الحلقة على Vidara...",
         "stage_lbl_publish": "4. نشر الحلقة على aflam.fun...",
@@ -982,10 +1120,14 @@ class DesktopHubApp:
         tmpl = table.get(key) or STRINGS["en"].get(key) or key
         if args:
             try:
-                return tmpl % args
+                out = tmpl % args
             except Exception:
-                return tmpl
-        return tmpl
+                out = tmpl
+        else:
+            out = tmpl
+        if key == "win_title":
+            return out
+        return shape_arabic_for_tk(out)
 
     def _reg_text(self, widget, key):
         self._i18n_widgets.append((widget, key))
@@ -1585,7 +1727,7 @@ class DesktopHubApp:
         if pr:
             self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
             if pr.get("label") and (is_running or self.lang == "ar"):
-                self.sync_status_lbl.configure(text=str(pr.get("label")))
+                self.sync_status_lbl.configure(text=shape_arabic_for_tk(str(pr.get("label"))))
         rep = st.get("lastReport") or {}
         summary = rep.get("summary") or {}
         if summary:
@@ -1602,9 +1744,9 @@ class DesktopHubApp:
             for it in (rep.get("items") or []):
                 self.sync_tree.insert("", "end", values=(
                     kind_map.get(it.get("kind"), it.get("kind") or ""),
-                    it.get("title") or "",
-                    it.get("detail") or "",
-                    it.get("action") or "",
+                    shape_arabic_for_tk(it.get("title") or ""),
+                    shape_arabic_for_tk(it.get("detail") or ""),
+                    shape_arabic_for_tk(it.get("action") or ""),
                 ))
 
     def _cmd_save_sync_config(self):
@@ -1629,7 +1771,7 @@ class DesktopHubApp:
 
         def _done(resp):
             if not resp.get("ok"):
-                self._toast("✖ " + str(resp.get("error")), COLORS["err"])
+                self._toast("✕ " + str(resp.get("error")), COLORS["err"])
                 return
             d = resp.get("data") or {}
             s = d.get("summary") or {}
@@ -1913,7 +2055,7 @@ class DesktopHubApp:
         self.db_lbl.pack(side="right", padx=10, pady=4)
 
     def _toast(self, text, color=None):
-        self.hdr_toast.configure(text=text, fg=color or COLORS["text"])
+        self.hdr_toast.configure(text=shape_arabic_for_tk(text), fg=color or COLORS["text"])
 
     # ---------------- Bridge Event Loop & Always-On Watchdog ----------------
     def _poll_bridge(self):
@@ -1946,7 +2088,7 @@ class DesktopHubApp:
                 "t": int(time.time() * 1000),
                 "level": "warn",
                 "source": "system",
-                "message": "🔄 %s — restarting backend engine & resuming..." % reason,
+                "message": "↻ %s — restarting backend engine & resuming..." % reason,
             })
         except Exception:
             pass
@@ -2002,8 +2144,8 @@ class DesktopHubApp:
         ep_cnt = info.get("processedEpisodesCount")
         if ep_cnt is None:
             ep_cnt = 0
-        v_ok = "✓" if info.get("hasVidaraKey") else "✖"
-        a_ok = "✓" if info.get("hasAflamKey") else "✖"
+        v_ok = "✓" if info.get("hasVidaraKey") else "✕"
+        a_ok = "✓" if info.get("hasAflamKey") else "✕"
         self.db_lbl.configure(text="DB: %s (%s) | Works: %s | Vidara:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, a_ok))
         self.db_info_path_lbl.configure(text=self.t("db_path_fmt", db_path, size_str))
         self.db_info_meta_lbl.configure(text=self.t("db_meta_fmt", p_cnt, ep_cnt, v_ok, a_ok))
@@ -2055,7 +2197,7 @@ class DesktopHubApp:
         self.btn_save_settings.configure(state="disabled")
         self.log_entries.clear()
         self._set_log_filter(self.log_filter)
-        self._toast("🔄 Switching to %s ..." % chosen, COLORS["info"])
+        self._toast("↻ Switching to %s ..." % chosen, COLORS["info"])
         self.bridge.stop()
         self.db_path = os.path.abspath(chosen)
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
@@ -2082,8 +2224,8 @@ class DesktopHubApp:
                 self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
                 self._toast("✓ Merged database.json — total works: %s" % d.get("processedCount", 0), COLORS["ok"])
             else:
-                self.settings_msg.configure(text="✖ " + str(resp.get("error")), fg=COLORS["err"])
-                self._toast("✖ Merge failed: " + str(resp.get("error")), COLORS["err"])
+                self.settings_msg.configure(text="✕ " + str(resp.get("error")), fg=COLORS["err"])
+                self._toast("✕ Merge failed: " + str(resp.get("error")), COLORS["err"])
 
         self.bridge.send_cmd("importDb", {"filePath": os.path.abspath(chosen)}, callback=_done)
 
@@ -2107,7 +2249,7 @@ class DesktopHubApp:
             pr = ev["progress"]
             self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
             if pr.get("label"):
-                self.sync_status_lbl.configure(text=str(pr.get("label")))
+                self.sync_status_lbl.configure(text=shape_arabic_for_tk(str(pr.get("label"))))
         elif etype == "syncLog" and ev.get("entry"):
             self._append_log_entry(ev["entry"])
 
@@ -2133,8 +2275,8 @@ class DesktopHubApp:
             ep_str = ""
             if (arch_work.get("episodeTotal") or 0) > 1:
                 ep_str = self.t("ep_fmt", arch_work.get("episodeIndex") or 1, arch_work.get("episodeTotal") or 0)
-            self.arch_title_lbl.configure(text=(arch_work.get("title") or arch_work.get("url") or "") + ep_str)
-            self.arch_stage_lbl.configure(text=self._stage_label_for_ui(arch_work.get("stage"), arch_work.get("stageLabel")))
+            self.arch_title_lbl.configure(text=shape_arabic_for_tk((arch_work.get("title") or arch_work.get("url") or "") + ep_str))
+            self.arch_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(arch_work.get("stage"), arch_work.get("stageLabel"))))
             self._set_stage_pills(self.arch_stage_pills, int(arch_work.get("stageIndex") or 0), arch_work.get("stage") or "")
             p = arch_work.get("progress") or {}
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
@@ -2160,8 +2302,8 @@ class DesktopHubApp:
             ep_str = ""
             if (watch_work.get("episodeTotal") or 0) > 1:
                 ep_str = self.t("ep_fmt", watch_work.get("episodeIndex") or 1, watch_work.get("episodeTotal") or 0)
-            self.watch_title_lbl.configure(text=(watch_work.get("title") or watch_work.get("url") or "") + ep_str)
-            self.watch_stage_lbl.configure(text=self._stage_label_for_ui(watch_work.get("stage"), watch_work.get("stageLabel")))
+            self.watch_title_lbl.configure(text=shape_arabic_for_tk((watch_work.get("title") or watch_work.get("url") or "") + ep_str))
+            self.watch_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(watch_work.get("stage"), watch_work.get("stageLabel"))))
             self._set_stage_pills(self.watch_stage_pills, int(watch_work.get("stageIndex") or 0), watch_work.get("stage") or "")
             p = watch_work.get("progress") or {}
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
@@ -2341,11 +2483,11 @@ class DesktopHubApp:
             tag = "err"
         elif lvl == "warn":
             tag = "warn"
-        elif "✅" in msg or "✓" in msg:
+        elif "✓" in msg or "✓" in msg:
             tag = "ok"
         if ts:
             self.log_text.insert("end", "[%s] " % ts, "ts")
-        self.log_text.insert("end", msg + "\n", tag)
+        self.log_text.insert("end", shape_arabic_for_tk(msg) + "\n", tag)
 
     def _append_log_entry(self, entry):
         self.log_entries.append(entry)
@@ -2465,7 +2607,7 @@ class DesktopHubApp:
             "startBoth",
             {"archive": self._get_archive_opts(), "watcher": self._get_watcher_opts()},
             callback=lambda r: self._toast(
-                self.t("toast_started_both") if r.get("ok") else ("✖ " + str(r.get("error"))),
+                self.t("toast_started_both") if r.get("ok") else ("✕ " + str(r.get("error"))),
                 COLORS["ok"] if r.get("ok") else COLORS["err"],
             ),
         )
@@ -2475,7 +2617,7 @@ class DesktopHubApp:
         self.bridge.send_cmd(
             "stopAll",
             callback=lambda r: self._toast(
-                self.t("toast_stopped_all") if r.get("ok") else ("✖ " + str(r.get("error"))),
+                self.t("toast_stopped_all") if r.get("ok") else ("✕ " + str(r.get("error"))),
                 COLORS["warn"] if r.get("ok") else COLORS["err"],
             ),
         )
@@ -2508,11 +2650,11 @@ class DesktopHubApp:
             else:
                 self._toast("✓ " + ok_msg, COLORS["ok"])
         else:
-            self._toast("✖ " + str(resp.get("error")), COLORS["err"])
+            self._toast("✕ " + str(resp.get("error")), COLORS["err"])
 
     def _on_watch_check_result(self, resp):
         if not resp.get("ok"):
-            self._toast("✖ " + str(resp.get("error")), COLORS["err"])
+            self._toast("✕ " + str(resp.get("error")), COLORS["err"])
             return
         d = resp.get("data") or {}
         if d.get("ok"):
@@ -2534,7 +2676,7 @@ class DesktopHubApp:
         def _done(resp):
             self.btn_rd_check.configure(state="normal")
             if not resp.get("ok"):
-                self._toast("✖ " + str(resp.get("error")), COLORS["err"])
+                self._toast("✕ " + str(resp.get("error")), COLORS["err"])
                 return
             r = resp.get("data") or {}
             dd = r.get("deepDrama") or {}
@@ -2570,7 +2712,7 @@ class DesktopHubApp:
         elif optional:
             lbl.configure(text="○ " + msg, fg=COLORS["muted"])
         else:
-            lbl.configure(text="✖ " + msg[:90], fg=COLORS["err"])
+            lbl.configure(text="✕ " + msg[:90], fg=COLORS["err"])
 
     def _cmd_refresh_history(self):
         def _done(resp):
@@ -2584,18 +2726,18 @@ class DesktopHubApp:
             if rows:
                 for rec in rows:
                     self.hist_tree.insert("", "end", values=(
-                        rec.get("title") or rec.get("slug") or "",
+                        shape_arabic_for_tk(rec.get("title") or rec.get("slug") or ""),
                         str(rec.get("epNum") or ""),
-                        rec.get("category") or "",
+                        shape_arabic_for_tk(rec.get("category") or ""),
                         rec.get("seriesUrl") or rec.get("embedUrl") or "",
                         fmt_timestamp(rec.get("uploadedAt") or rec.get("publishedAt") or rec.get("at") or 0),
                     ))
             else:
                 for rec in d.get("processedUrls") or []:
                     self.hist_tree.insert("", "end", values=(
-                        rec.get("title") or rec.get("slug") or "",
+                        shape_arabic_for_tk(rec.get("title") or rec.get("slug") or ""),
                         str(rec.get("episodesCount") or ""),
-                        rec.get("category") or "",
+                        shape_arabic_for_tk(rec.get("category") or ""),
                         rec.get("seriesUrl") or rec.get("url") or "",
                         fmt_timestamp(rec.get("completedAt") or 0),
                     ))
@@ -2701,7 +2843,7 @@ class DesktopHubApp:
                 self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
                 self._toast(self.t("toast_saved_settings"), COLORS["ok"])
             else:
-                self.settings_msg.configure(text="✖ " + str(resp.get("error")), fg=COLORS["err"])
+                self.settings_msg.configure(text="✕ " + str(resp.get("error")), fg=COLORS["err"])
 
         self.bridge.send_cmd("saveSettings", payload, callback=_done)
 
@@ -2717,7 +2859,7 @@ class DesktopHubApp:
                 d = resp.get("data") or {}
                 self.vidara_test_lbl.configure(text="✓ " + self.t("rd_connected", d.get("username") or "ok"), fg=COLORS["ok"])
             else:
-                self.vidara_test_lbl.configure(text="✖ " + str(resp.get("error"))[:80], fg=COLORS["err"])
+                self.vidara_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
         self.bridge.send_cmd("testVidara", params, callback=_done)
 
@@ -2730,14 +2872,14 @@ class DesktopHubApp:
 
         def _done(resp):
             if not resp.get("ok"):
-                self.aflam_test_lbl.configure(text="✖ " + str(resp.get("error"))[:80], fg=COLORS["err"])
+                self.aflam_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
                 return
             d = resp.get("data") or {}
             if d.get("ok"):
                 h = d.get("health") or {}
                 self.aflam_test_lbl.configure(text="✓ " + self.t("rd_aflam_ok", h.get("seriesCount", 0)), fg=COLORS["ok"])
             else:
-                self.aflam_test_lbl.configure(text="✖ " + str(d.get("error") or "Connection failed")[:80], fg=COLORS["err"])
+                self.aflam_test_lbl.configure(text="✕ " + str(d.get("error") or "Connection failed")[:80], fg=COLORS["err"])
 
         self.bridge.send_cmd("testAflam", params, callback=_done)
 
