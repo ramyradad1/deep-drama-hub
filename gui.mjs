@@ -69,6 +69,7 @@ import {
   verifyAflamPublished,
 } from './lib/aflam-publish.mjs';
 import { createAutopilotEngine } from './lib/autopilot.mjs';
+import { createSyncEngine } from './lib/sync-engine.mjs';
 import { createLocalDb } from './lib/db.mjs';
 
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1271,9 +1272,17 @@ loadPulledLinks();
 
 /* ---------------- محرك الأتمتة الكاملة (Autopilot Workflow) ---------------- */
 
+const syncEngine = createSyncEngine({
+  db,
+  getSettings: () => settings,
+  onEvent: (evt) => broadcastQueue(evt),
+  onRecordAflam: (rec) => recordAflamPublish(rec),
+});
+
 const autopilot = createAutopilotEngine({
   db,
   getSettings: () => settings,
+  syncEngine,
   workDir: SCRIPT_DIR,
   onEvent: (evt) => broadcastQueue(evt),
   onRecordVidara: (rec) => recordVidaraUpload(rec),
@@ -2494,6 +2503,28 @@ async function handleApi(req, res, url) {
   if (req.method === 'POST' && p === '/api/autopilot/stop-all') {
     const out = await autopilot.stopAll();
     return json(res, 200, out);
+  }
+
+  /* ---------------- المزامنة ومنع التكرار (Vidara ↔ aflam.fun Sync API) ---------------- */
+
+  if (req.method === 'GET' && p === '/api/sync/state') {
+    return json(res, 200, { ok: true, state: syncEngine.getState() });
+  }
+
+  if (req.method === 'POST' && p === '/api/sync/config') {
+    const body = await readBody(req).catch(() => ({}));
+    const out = await syncEngine.saveConfig(body);
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/sync/run') {
+    const body = await readBody(req).catch(() => ({}));
+    const out = await syncEngine.runSync(body);
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/sync/stop') {
+    return json(res, 200, syncEngine.stopSync());
   }
 
   if (req.method === 'GET' && p === '/api/clipboard') {

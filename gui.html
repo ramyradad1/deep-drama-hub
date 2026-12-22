@@ -831,6 +831,38 @@
 
       <div class="log" id="apLogs" style="max-height:240px"></div>
     </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🔄 المزامنة الذكية ومنع التكرار (Vidara ↔ aflam.fun)</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-ghost btn-sm" id="btnSyncCheck" type="button">🔍 فحص ومقارنة فقط</button>
+          <button class="btn-primary btn-sm" id="btnSyncRun" type="button">⚡ مزامنة وتنظيف ونشر الناقص</button>
+          <button class="btn-ghost btn-sm hidden" id="btnSyncStop" type="button">⏹ إيقاف</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px">
+        <label class="switch" style="margin:0"><input type="checkbox" id="syncDedupeAflam" checked> حذف المكرر من aflam.fun</label>
+        <label class="switch" style="margin:0"><input type="checkbox" id="syncDedupeVidara" checked> حذف المكرر من Vidara</label>
+        <label class="switch" style="margin:0"><input type="checkbox" id="syncPublishMissing" checked> نشر الناقص من Vidara</label>
+        <label class="switch" style="margin:0"><input type="checkbox" id="syncAutoStart" checked> مزامنة تلقائية عند بدء الأتمتة</label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px">
+        <div class="kpi"><div class="num-big" id="syncKpiVidara">0</div><div class="lbl">فيديوهات Vidara</div></div>
+        <div class="kpi"><div class="num-big" id="syncKpiAflamSeries">0</div><div class="lbl">مسلسلات aflam.fun</div></div>
+        <div class="kpi"><div class="num-big" id="syncKpiAflamEps">0</div><div class="lbl">حلقات aflam.fun</div></div>
+        <div class="kpi"><div class="num-big" id="syncKpiMissing">0</div><div class="lbl">ناقص على الموقع</div></div>
+        <div class="kpi"><div class="num-big" id="syncKpiAflamDup">0</div><div class="lbl">مكرر aflam.fun</div></div>
+        <div class="kpi"><div class="num-big" id="syncKpiVidaraDup">0</div><div class="lbl">مكرر Vidara</div></div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div class="hint" id="syncProgText" style="margin:0 0 4px">في انتظار الفحص أو المزامنة...</div>
+        <div class="bar"><div id="syncProgFill" style="width:0%"></div></div>
+      </div>
+      <div id="syncItemsBox" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12px;background:rgba(255,255,255,.02)">
+        <div class="hint" style="margin:4px 0">اضغط «🔍 فحص ومقارنة فقط» لمشاهدة التكرار والفيديوهات الناقصة قبل التنظيف.</div>
+      </div>
+    </section>
   </div>
 
   <!-- ==================== VIEW 6: الإحصائيات والإعدادات ==================== -->
@@ -1584,6 +1616,12 @@
       } else if (e.type === 'autopilotProgress') {
         renderAutopilotProgress(e.currentWork, e.overall);
       } else if (e.type === 'autopilotLog') {
+        appendAutopilotLog(e.entry);
+      } else if (e.type === 'syncState') {
+        renderSyncState(e.state);
+      } else if (e.type === 'syncProgress') {
+        renderSyncProgress(e.progress);
+      } else if (e.type === 'syncLog') {
         appendAutopilotLog(e.entry);
       }
       else if (e.type === 'item') {
@@ -2553,7 +2591,83 @@
       const r = await api('/api/autopilot/state');
       if (r.ok) renderAutopilotState(r.state);
     } catch {}
+    try {
+      const sr = await api('/api/sync/state');
+      if (sr.ok) renderSyncState(sr.state);
+    } catch {}
   }
+
+  let syncConfigHydrated = false;
+  function renderSyncProgress(pr) {
+    if (!pr) return;
+    const pct = Math.max(0, Math.min(100, Number(pr.percent) || 0));
+    $('syncProgFill').style.width = pct + '%';
+    $('syncProgText').textContent = pr.label || '—';
+  }
+  function renderSyncState(st) {
+    if (!st) return;
+    $('btnSyncCheck').disabled = !!st.running;
+    $('btnSyncRun').disabled = !!st.running;
+    $('btnSyncStop').classList.toggle('hidden', !st.running);
+    if (!syncConfigHydrated && st.config) {
+      syncConfigHydrated = true;
+      $('syncDedupeAflam').checked = st.config.dedupeAflam !== false;
+      $('syncDedupeVidara').checked = st.config.dedupeVidara !== false;
+      $('syncPublishMissing').checked = st.config.publishMissingFromVidara !== false;
+      $('syncAutoStart').checked = st.config.autoSyncOnStart !== false;
+    }
+    if (st.progress) renderSyncProgress(st.progress);
+    const rep = st.lastReport;
+    if (rep && rep.summary) {
+      const s = rep.summary;
+      $('syncKpiVidara').textContent = String(s.vidaraVideos || 0);
+      $('syncKpiAflamSeries').textContent = String(s.aflamSeries || 0);
+      $('syncKpiAflamEps').textContent = String(s.aflamEpisodes || 0);
+      $('syncKpiMissing').textContent = String(s.missingOnAflamFound || 0);
+      $('syncKpiAflamDup').textContent = String(s.aflamDuplicatesFound || 0);
+      $('syncKpiVidaraDup').textContent = String(s.vidaraDuplicatesFound || 0);
+      const box = $('syncItemsBox');
+      const items = Array.isArray(rep.items) ? rep.items : [];
+      if (!items.length) {
+        box.innerHTML = '<div class="hint" style="margin:4px 0;color:var(--ok)">✅ كل شيء متطابق ولا يوجد تكرار أو نقص!</div>';
+      } else {
+        box.innerHTML = items.map((it) => {
+          const col = it.status === 'ok' ? 'var(--ok)' : it.status === 'error' ? 'var(--err)' : 'var(--warn)';
+          return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span><strong>${esc(it.title)}</strong> — <span style="color:var(--muted)">${esc(it.detail)}</span></span><span style="color:${col};white-space:nowrap">${esc(it.action)}</span></div>`;
+        }).join('');
+      }
+    }
+  }
+  const saveSyncCfgNow = () => api('/api/sync/config', {
+    dedupeAflam: $('syncDedupeAflam').checked,
+    dedupeVidara: $('syncDedupeVidara').checked,
+    publishMissingFromVidara: $('syncPublishMissing').checked,
+    autoSyncOnStart: $('syncAutoStart').checked,
+  }).catch(() => {});
+  ['syncDedupeAflam', 'syncDedupeVidara', 'syncPublishMissing', 'syncAutoStart'].forEach((id) => {
+    $(id).addEventListener('change', saveSyncCfgNow);
+  });
+  $('btnSyncCheck').addEventListener('click', async () => {
+    toast('🔍 جاري الفحص والمقارنة بين Vidara و aflam.fun...', 'info');
+    const r = await api('/api/sync/run', { dryRun: true });
+    if (r.ok && r.summary) {
+      toast(`✅ الفحص انتهى — مكرر: ${r.summary.aflamDuplicatesFound + r.summary.vidaraDuplicatesFound} | ناقص: ${r.summary.missingOnAflamFound}`, 'ok');
+    } else if (r.error) toast('⚠ ' + r.error, 'err');
+  });
+  $('btnSyncRun').addEventListener('click', async () => {
+    if (!confirm('تشغيل المزامنة الكاملة (حذف المكرر بعد دمج الحلقات + نشر الفيديوهات الناقصة من Vidara)؟')) return;
+    toast('⚡ جاري المزامنة وتنظيف التكرار ونشر الناقص...', 'info');
+    const r = await api('/api/sync/run', {
+      dryRun: false,
+      dedupeAflam: $('syncDedupeAflam').checked,
+      dedupeVidara: $('syncDedupeVidara').checked,
+      publishMissingFromVidara: $('syncPublishMissing').checked,
+    });
+    if (r.ok && r.summary) {
+      toast(`✅ تم! حُذف ${r.summary.aflamDuplicatesDeleted + r.summary.vidaraDuplicatesDeleted} مكرر ونُشر ${r.summary.missingPublished} ناقص`, 'ok');
+    } else if (r.error) toast('⚠ ' + r.error, 'err');
+  });
+  $('btnSyncStop').addEventListener('click', () => api('/api/sync/stop', {}));
 
   $('btnApCheck').addEventListener('click', async () => {
     $('btnApCheck').disabled = true;

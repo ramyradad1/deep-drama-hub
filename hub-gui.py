@@ -743,14 +743,17 @@ class DesktopHubApp:
         self.notebook.pack(fill="both", expand=True, padx=10, pady=(0, 6))
 
         self.tab_parallel = tk.Frame(self.notebook, bg=COLORS["bg"])
+        self.tab_sync = tk.Frame(self.notebook, bg=COLORS["bg"])
         self.tab_stats = tk.Frame(self.notebook, bg=COLORS["bg"])
         self.tab_settings = tk.Frame(self.notebook, bg=COLORS["bg"])
 
         self.notebook.add(self.tab_parallel, text="  🤖 الأتمتة والمراقبة بالتوازي  ")
+        self.notebook.add(self.tab_sync, text="  🔄 المزامنة ومنع التكرار  ")
         self.notebook.add(self.tab_stats, text="  📊 الإحصائيات والجاهزية  ")
         self.notebook.add(self.tab_settings, text="  ⚙️ الإعدادات الكاملة  ")
 
         self._build_parallel_tab()
+        self._build_sync_tab()
         self._build_stats_tab()
         self._build_settings_tab()
 
@@ -945,7 +948,182 @@ class DesktopHubApp:
         self.log_text.tag_configure("ok", foreground="#34d399")
         self.log_text.tag_configure("ts", foreground="#64748b")
 
-    # ---------------- Tab 2: Statistics & Readiness ----------------
+    # ---------------- Tab 2: Sync & Dedupe (Vidara <-> aflam.fun) ----------------
+    def _build_sync_tab(self):
+        self.sync_state = {}
+        self.sync_cfg_hydrated = False
+
+        # KPI Row
+        kpi_wrap = tk.Frame(self.tab_sync, bg=COLORS["bg"])
+        kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
+        self.sync_kpis = {}
+        s_kpis = [
+            ("vidaraVideos", "فيديوهات Vidara", COLORS["info"]),
+            ("aflamSeries", "مسلسلات aflam.fun", COLORS["accent"]),
+            ("aflamEpisodes", "حلقات aflam.fun", COLORS["ok"]),
+            ("missingOnAflamFound", "ناقص على الموقع", COLORS["warn"]),
+            ("aflamDuplicatesFound", "مكرر aflam.fun", COLORS["err"]),
+            ("vidaraDuplicatesFound", "مكرر Vidara", COLORS["purple"]),
+        ]
+        for col, (key, title, color) in enumerate(s_kpis):
+            kpi_wrap.grid_columnconfigure(col, weight=1, uniform="skpis")
+            c = tk.Frame(kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+            c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
+            tk.Label(c, text=title, bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(pady=(8, 2))
+            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=("Segoe UI", 14, "bold"))
+            val.pack(pady=(0, 8))
+            self.sync_kpis[key] = val
+
+        # Controls card
+        ctrl = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        ctrl.pack(fill="x", padx=4, pady=6)
+
+        chk_row = tk.Frame(ctrl, bg=COLORS["surface"])
+        chk_row.pack(fill="x", padx=12, pady=(10, 6))
+        self.var_sync_dedupe_aflam = tk.BooleanVar(value=True)
+        self.var_sync_dedupe_vidara = tk.BooleanVar(value=True)
+        self.var_sync_publish_missing = tk.BooleanVar(value=True)
+        self.var_sync_auto_start = tk.BooleanVar(value=True)
+        ttk.Checkbutton(chk_row, text="حذف المكرر من aflam.fun (بعد دمج الحلقات)", variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
+        ttk.Checkbutton(chk_row, text="حذف المكرر من Vidara", variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
+        ttk.Checkbutton(chk_row, text="نشر الناقص من Vidara تلقائياً", variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config).pack(side="left", padx=(0, 14))
+        ttk.Checkbutton(chk_row, text="مزامنة تلقائية عند بدء الأتمتة", variable=self.var_sync_auto_start, command=self._cmd_save_sync_config).pack(side="left")
+
+        btn_row = tk.Frame(ctrl, bg=COLORS["surface"])
+        btn_row.pack(fill="x", padx=12, pady=(2, 8))
+        self.btn_sync_check = self._make_btn(btn_row, "🔍 فحص ومقارنة فقط", lambda: self._cmd_run_sync(True), bg=COLORS["info"], hover="#2563eb", pad_x=14, pad_y=6)
+        self.btn_sync_check.pack(side="left", padx=(0, 8))
+        self.btn_sync_run = self._make_btn(btn_row, "⚡ مزامنة وتنظيف ونشر الناقص", lambda: self._cmd_run_sync(False), bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=14, pad_y=6)
+        self.btn_sync_run.pack(side="left", padx=(0, 8))
+        self.btn_sync_stop = self._make_btn(btn_row, "⏹ إيقاف المزامنة", self._cmd_stop_sync, bg="#7f1d1d", hover="#991b1b", pad_x=12, pad_y=6)
+        self.btn_sync_stop.configure(state="disabled")
+        self.btn_sync_stop.pack(side="left")
+
+        self.sync_status_lbl = tk.Label(ctrl, text="اضغط «فحص ومقارنة فقط» لرؤية الفرق بين Vidara والموقع والتكرارات قبل الحذف.", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 9), anchor="w")
+        self.sync_status_lbl.pack(fill="x", padx=12, pady=(0, 4))
+        self.sync_progress = ttk.Progressbar(ctrl, style="Watcher.Horizontal.TProgressbar", maximum=100, value=0)
+        self.sync_progress.pack(fill="x", padx=12, pady=(0, 10))
+
+        # Results Treeview
+        box = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        box.pack(fill="both", expand=True, padx=4, pady=(2, 4))
+        tk.Label(box, text="📋 نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x", padx=12, pady=(8, 4))
+
+        tv_wrap = tk.Frame(box, bg=COLORS["surface"])
+        tv_wrap.pack(fill="both", expand=True, padx=10, pady=(2, 10))
+        cols = ("kind", "title", "detail", "action")
+        self.sync_tree = ttk.Treeview(tv_wrap, columns=cols, show="headings")
+        self.sync_tree.heading("kind", text="النوع")
+        self.sync_tree.heading("title", text="العنوان")
+        self.sync_tree.heading("detail", text="التفاصيل")
+        self.sync_tree.heading("action", text="الإجراء / الحالة")
+        self.sync_tree.column("kind", width=120, anchor="center")
+        self.sync_tree.column("title", width=250, anchor="w")
+        self.sync_tree.column("detail", width=470, anchor="w")
+        self.sync_tree.column("action", width=170, anchor="center")
+        sb = ttk.Scrollbar(tv_wrap, orient="vertical", command=self.sync_tree.yview)
+        self.sync_tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        self.sync_tree.pack(side="left", fill="both", expand=True)
+
+    def _apply_sync_state(self, st):
+        if not isinstance(st, dict):
+            return
+        self.sync_state = st
+        is_running = bool(st.get("running"))
+        self.btn_sync_check.configure(state="disabled" if is_running else "normal")
+        self.btn_sync_run.configure(state="disabled" if is_running else "normal")
+        self.btn_sync_stop.configure(state="normal" if is_running else "disabled")
+        cfg = st.get("config") or {}
+        if not self.sync_cfg_hydrated and cfg:
+            self.sync_cfg_hydrated = True
+            self.var_sync_dedupe_aflam.set(bool(cfg.get("dedupeAflam", True)))
+            self.var_sync_dedupe_vidara.set(bool(cfg.get("dedupeVidara", True)))
+            self.var_sync_publish_missing.set(bool(cfg.get("publishMissingFromVidara", True)))
+            self.var_sync_auto_start.set(bool(cfg.get("autoSyncOnStart", True)))
+        pr = st.get("progress") or {}
+        if pr:
+            self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
+            if pr.get("label"):
+                self.sync_status_lbl.configure(text=str(pr.get("label")))
+        rep = st.get("lastReport") or {}
+        summary = rep.get("summary") or {}
+        if summary:
+            for k, lbl in self.sync_kpis.items():
+                lbl.configure(text=str(summary.get(k, 0)))
+            for row in self.sync_tree.get_children():
+                self.sync_tree.delete(row)
+            kind_map = {
+                "aflam-dup": "مكرر aflam.fun",
+                "aflam-ep-dup": "حلقة مكررة",
+                "vidara-dup": "مكرر Vidara",
+                "missing": "ناقص على الموقع",
+            }
+            for it in (rep.get("items") or []):
+                self.sync_tree.insert("", "end", values=(
+                    kind_map.get(it.get("kind"), it.get("kind") or ""),
+                    it.get("title") or "",
+                    it.get("detail") or "",
+                    it.get("action") or "",
+                ))
+
+    def _cmd_save_sync_config(self):
+        self.bridge.send_cmd("saveSyncConfig", {
+            "dedupeAflam": bool(self.var_sync_dedupe_aflam.get()),
+            "dedupeVidara": bool(self.var_sync_dedupe_vidara.get()),
+            "publishMissingFromVidara": bool(self.var_sync_publish_missing.get()),
+            "autoSyncOnStart": bool(self.var_sync_auto_start.get()),
+        })
+
+    def _cmd_run_sync(self, dry_run=True):
+        if not dry_run:
+            if not messagebox.askyesno(
+                "تأكيد المزامنة والتنظيف",
+                "سيتم:\n• دمج وحذف الأعمال المكررة من aflam.fun\n• حذف الفيديوهات المكررة من Vidara (إن كان مفعلاً)\n• نشر أي فيديو ناقص من Vidara إلى الموقع\n\nهل تريد المتابعة؟",
+            ):
+                return
+        self._toast("🔍 جاري الفحص والمقارنة..." if dry_run else "⚡ جاري المزامنة والتنظيف...", COLORS["info"])
+        params = {
+            "dryRun": bool(dry_run),
+            "dedupeAflam": bool(self.var_sync_dedupe_aflam.get()),
+            "dedupeVidara": bool(self.var_sync_dedupe_vidara.get()),
+            "publishMissingFromVidara": bool(self.var_sync_publish_missing.get()),
+        }
+
+        def _done(resp):
+            if not resp.get("ok"):
+                self._toast("✖ " + str(resp.get("error")), COLORS["err"])
+                return
+            d = resp.get("data") or {}
+            s = d.get("summary") or {}
+            if d.get("ok"):
+                if dry_run:
+                    self._toast(
+                        "✓ الفحص انتهى — مكرر: %d | ناقص: %d" % (
+                            s.get("aflamDuplicatesFound", 0) + s.get("vidaraDuplicatesFound", 0),
+                            s.get("missingOnAflamFound", 0),
+                        ),
+                        COLORS["ok"],
+                    )
+                else:
+                    self._toast(
+                        "✅ حُذف %d مكرر ونُشر %d فيديو ناقص" % (
+                            s.get("aflamDuplicatesDeleted", 0) + s.get("vidaraDuplicatesDeleted", 0),
+                            s.get("missingPublished", 0),
+                        ),
+                        COLORS["ok"],
+                    )
+                    self._cmd_refresh_db_info()
+                    self._cmd_refresh_history()
+            else:
+                self._toast("⚠ " + str(d.get("error") or "تعذّرت المزامنة"), COLORS["warn"])
+
+        self.bridge.send_cmd("runSync", params, callback=_done)
+
+    def _cmd_stop_sync(self):
+        self.bridge.send_cmd("stopSync", callback=lambda r: self._on_simple_result(r, "تم إيقاف المزامنة"))
+
+    # ---------------- Tab 3: Statistics & Readiness ----------------
     def _build_stats_tab(self):
         # KPI row
         kpi_wrap = tk.Frame(self.tab_stats, bg=COLORS["bg"])
@@ -1240,6 +1418,8 @@ class DesktopHubApp:
             self._toast("جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي", COLORS["ok"])
         if msg.get("state"):
             self._apply_state(msg["state"])
+        if msg.get("syncState"):
+            self._apply_sync_state(msg["syncState"])
         self._cmd_refresh_db_info()
         self._cmd_reload_settings()
         self._cmd_refresh_history()
@@ -1324,6 +1504,15 @@ class DesktopHubApp:
                 ev.get("watcherNextCheckAt", 0),
             )
         elif etype == "autopilotLog" and ev.get("entry"):
+            self._append_log_entry(ev["entry"])
+        elif etype == "syncState" and ev.get("state"):
+            self._apply_sync_state(ev["state"])
+        elif etype == "syncProgress" and ev.get("progress"):
+            pr = ev["progress"]
+            self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
+            if pr.get("label"):
+                self.sync_status_lbl.configure(text=str(pr.get("label")))
+        elif etype == "syncLog" and ev.get("entry"):
             self._append_log_entry(ev["entry"])
 
     def _on_bridge_stderr(self, line):
