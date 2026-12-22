@@ -514,6 +514,9 @@ async function main() {
       log(`  deep-drama.net : ${r.deepDrama.ok ? '✓ متصل (' + r.deepDrama.source + ')' : '✖ ' + r.deepDrama.error}`);
       log(`  Vidara API     : ${r.vidara.ok ? '✓ متصل (' + (r.vidara.username || 'ok') + ')' : '✖ ' + r.vidara.error}`);
       log(`  aflam.fun      : ${r.aflam.ok ? '✓ متصل + المفتاح صحيح (' + (r.aflam.health.storageMode || '') + ')' : '✖ ' + r.aflam.error}`);
+      if (r.aflamSeo) {
+        log(`  SEO / Sitemaps : ${r.aflamSeo.ok ? '✓ سليم (' + r.aflamSeo.sitemapCount + ' خرائط + robots + meta)' : '⚠ ' + (r.aflamSeo.issues || []).join(' | ')}`);
+      }
       log(`  ffmpeg         : ${r.ffmpeg ? '✓ جاهز' : '⚠ غير مثبت (قم بالتثبيت بـ --install-ffmpeg)'}`);
       log(`  database.json  : ✓ ${db.path}`);
       log(r.ok ? '\n✅ كل السيرفرات جاهزة 100% للتشغيل التلقائي!' : '\n⚠ يوجد سيرفر غير جاهز — راجع السطور أعلاه قبل الرفع على السيرفر.');

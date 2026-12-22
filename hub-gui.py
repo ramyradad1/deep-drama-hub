@@ -1187,7 +1187,7 @@ class DesktopHubApp:
             ("aflam", "aflam.fun (Health + Auth)"),
             ("ffmpeg", "ffmpeg"),
             ("ytdlp", "yt-dlp (احتياطي)"),
-            ("db", "database.json"),
+            ("aflamSeo", "SEO (Meta + robots + Sitemaps)"),
         ]
         for idx, (key, title) in enumerate(rd_items):
             r = idx // 3
@@ -2004,10 +2004,15 @@ class DesktopHubApp:
             self._set_rd("aflam", af.get("ok"), ("متصل (%s عمل)" % af_h.get("seriesCount", 0)) if af.get("ok") else af.get("error"))
             self._set_rd("ffmpeg", r.get("ffmpeg"), "جاهز" if r.get("ffmpeg") else "غير مثبت")
             self._set_rd("ytdlp", r.get("ytdlp"), "جاهز" if r.get("ytdlp") else "غير مثبت (اختياري)", optional=True)
-            self._set_rd("db", True, "جاهز ومتصل")
+            seo = r.get("aflamSeo") or {}
+            seo_issues = seo.get("issues") or []
+            seo_ok_txt = "متاح (%d خرائط + robots + meta)" % int(seo.get("sitemapCount") or 0)
+            self._set_rd("aflamSeo", bool(seo.get("ok")), seo_ok_txt if seo.get("ok") else (" | ".join(seo_issues) or "تعذّر الفحص"))
 
-            if r.get("ok"):
-                self._toast("✅ كل السيرفرات جاهزة 100% للتشغيل بالتوازي!", COLORS["ok"])
+            if r.get("ok") and seo.get("ok"):
+                self._toast("✅ كل السيرفرات والـ SEO جاهزة 100% للتشغيل بالتوازي!", COLORS["ok"])
+            elif r.get("ok") and not seo.get("ok"):
+                self._toast("⚠ السيرفرات شغالة لكن يوجد تنبيه في SEO / robots / Sitemaps", COLORS["warn"])
             else:
                 self._toast("⚠ يوجد سيرفر غير جاهز — راجع تبويب الإحصائيات والجاهزية", COLORS["warn"])
 

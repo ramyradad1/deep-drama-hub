@@ -688,6 +688,7 @@
         <span class="badge" id="apStatVidara">Vidara API: لم يُفحص</span>
         <span class="badge" id="apStatAflam">aflam.fun: لم يُفحص</span>
         <span class="badge" id="apStatFfmpeg">ffmpeg: لم يُفحص</span>
+        <span class="badge" id="apStatSeo">SEO / Sitemaps: لم يُفحص</span>
       </div>
       <div id="apCheckMsg" class="hint" style="margin-top:8px">اضغط «فحص جاهزية كل السيرفرات» قبل التشغيل للتأكد إن كل المفاتيح والسيرفرات جاهزة 100%.</div>
     </section>
@@ -2718,10 +2719,17 @@
       setB('apStatVidara', 'Vidara API', r.vidara && r.vidara.ok, r.vidara && r.vidara.ok ? (r.vidara.username || 'متصل') : 'فشل');
       setB('apStatAflam', 'aflam.fun', r.aflam && r.aflam.ok, r.aflam && r.aflam.ok ? 'متصل + المفتاح صحيح' : 'فشل');
       setB('apStatFfmpeg', 'ffmpeg', !!r.ffmpeg, r.ffmpeg ? 'جاهز' : 'غير مثبت');
+      if (r.aflamSeo) {
+        const seoDetail = r.aflamSeo.ok
+          ? `${r.aflamSeo.sitemapCount || 0} خرائط + robots + meta`
+          : ((r.aflamSeo.issues || []).join('، ') || 'خلل');
+        setB('apStatSeo', 'SEO / Sitemaps', !!r.aflamSeo.ok, seoDetail);
+      }
       const errs = [];
       if (r.deepDrama && !r.deepDrama.ok) errs.push('deep-drama: ' + r.deepDrama.error);
       if (r.vidara && !r.vidara.ok) errs.push('Vidara: ' + r.vidara.error);
       if (r.aflam && !r.aflam.ok) errs.push('aflam.fun: ' + r.aflam.error);
+      if (r.aflamSeo && !r.aflamSeo.ok) errs.push('SEO: ' + (r.aflamSeo.issues || []).join('، '));
       $('apCheckMsg').innerHTML = r.ok
         ? '<span style="color:var(--ok);font-weight:700">✅ كل السيرفرات والمفاتيح جاهزة 100% — تقدر تبدأ الأتمتة دلوقتي!</span>'
         : `<span style="color:var(--warn)">⚠ ${esc(errs.join(' | '))}</span>`;
