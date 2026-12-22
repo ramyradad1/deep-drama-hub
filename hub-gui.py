@@ -1153,9 +1153,27 @@ class DesktopHubApp:
         self.lang = "ar" if initial_lang == "ar" else "en"
         self.lang_explicit_cli = False
         self.root.title(self.t("win_title"))
-        self.root.geometry("1220x790")
-        self.root.minsize(980, 660)
+        sw = self.root.winfo_screenwidth()
+        sh = self.root.winfo_screenheight()
+        init_w = min(1220, max(680, sw - 40))
+        init_h = min(790, max(540, sh - 70))
+        pos_x = max(0, (sw - init_w) // 2)
+        pos_y = max(0, (sh - init_h) // 2)
+        self.root.geometry("%dx%d+%d+%d" % (init_w, init_h, pos_x, pos_y))
+        self.root.minsize(640, 500)
         self.root.configure(bg=COLORS["bg"])
+
+        # Responsive layout state
+        self._layout_mode = None
+        self._resize_after_id = None
+        self._scroll_canvases = []
+        self._scroll_map = {}  # tab frame -> (canvas, sb, inner, inner_id)
+        self._mousewheel_bound = False
+        self._kpi_cols = None
+        self._sync_chk_cols = None
+        self._rd_cols = None
+        self._arch_chk_cols = None
+        self._qctrl_cols = None
 
         # App state
         self.state = {}
@@ -1201,6 +1219,8 @@ class DesktopHubApp:
         self._build_header()
         self._build_tabs()
         self._build_statusbar()
+        self._apply_responsive_layout(force=True)
+        self.root.bind("<Configure>", self._on_root_configure)
 
         # Start backend bridge
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
@@ -1461,69 +1481,317 @@ class DesktopHubApp:
             pady=3,
         )
 
+    # ---------------- Responsive Helpers ----------------
+    def _make_scrollable_frame(self, parent):
+        canvas = tk.Canvas(parent, bg=COLORS["bg"], highlightthickness=0)
+        sb = ttk.Scrollbar(parent, orient="vertical", command=canvas.yview)
+        inner = tk.Frame(canvas, bg=COLORS["bg"])
+        inner_id = canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=sb.set)
+
+        def _sync_scroll(_e=None):
+            try:
+                cw = max(1, canvas.winfo_width())
+                ch = max(1, canvas.winfo_height())
+                req_h = inner.winfo_reqheight()
+                target_h = req_h if req_h > ch else ch
+                canvas.itemconfigure(inner_id, width=cw, height=target_h)
+                canvas.configure(scrollregion=(0, 0, cw, target_h))
+                need_sb = req_h > ch + 4
+                if need_sb and not sb.winfo_ismapped():
+                    sb.pack(side="right", fill="y", before=canvas)
+                elif not need_sb and sb.winfo_ismapped():
+                    sb.pack_forget()
+                    canvas.yview_moveto(0)
+            except Exception:
+                pass
+
+        inner.bind("<Configure>", _sync_scroll)
+        canvas.bind("<Configure>", _sync_scroll)
+        canvas.pack(side="left", fill="both", expand=True)
+
+        self._scroll_canvases.append(canvas)
+        self._scroll_map[parent] = (canvas, sb, inner, inner_id, _sync_scroll)
+
+        if not self._mousewheel_bound:
+            self._mousewheel_bound = True
+
+            def _global_mousewheel(event):
+                try:
+                    w = event.widget
+                    # Do not hijack scrolling inside Text logs or Treeview tables
+                    cur = w
+                    while cur is not None:
+                        if isinstance(cur, (tk.Text, ttk.Treeview)):
+                            return
+                        cur = getattr(cur, "master", None)
+                    sel_id = self.notebook.select()
+                    if not sel_id:
+                        return
+                    sel_widget = self.root.nametowidget(sel_id)
+                    entry = self._scroll_map.get(sel_widget)
+                    if not entry:
+                        return
+                    cv, _sb, inn, _iid, _fn = entry
+                    if inn.winfo_reqheight() <= cv.winfo_height() + 4:
+                        return
+                    if platform.system().lower() == "linux":
+                        if event.num == 4:
+                            cv.yview_scroll(-2, "units")
+                        elif event.num == 5:
+                            cv.yview_scroll(2, "units")
+                    else:
+                        delta = int(-1 * (event.delta / 120)) if event.delta else 0
+                        if delta:
+                            cv.yview_scroll(delta * 2, "units")
+                except Exception:
+                    pass
+
+            if platform.system().lower() == "linux":
+                self.root.bind_all("<Button-4>", _global_mousewheel)
+                self.root.bind_all("<Button-5>", _global_mousewheel)
+            else:
+                self.root.bind_all("<MouseWheel>", _global_mousewheel)
+
+        return inner
+
+    def _reflow_grid(self, parent, widgets, cols, pad_x=3, pad_y=2, sticky="nsew"):
+        for c in range(6):
+            parent.grid_columnconfigure(c, weight=0, uniform="")
+        for c in range(cols):
+            parent.grid_columnconfigure(c, weight=1, uniform="rg_%d" % cols)
+        for idx, w in enumerate(widgets):
+            r = idx // cols
+            c = idx % cols
+            w.grid(row=r, column=c, sticky=sticky, padx=pad_x, pady=pad_y)
+
+    def _bind_proportional_tree(self, tree, weights):
+        total_w = float(sum(w for _c, w, _m in weights)) or 1.0
+
+        def _resize(event):
+            avail = max(200, int(event.width) - 20)
+            for col_name, frac, min_w in weights:
+                col_w = max(min_w, int(avail * (frac / total_w)))
+                tree.column(col_name, width=col_w)
+
+        tree.bind("<Configure>", _resize)
+
+    def _on_root_configure(self, event):
+        if event.widget is not self.root:
+            return
+        if self._resize_after_id is not None:
+            try:
+                self.root.after_cancel(self._resize_after_id)
+            except Exception:
+                pass
+        self._resize_after_id = self.root.after(80, self._apply_responsive_layout)
+
+    def _apply_responsive_layout(self, force=False):
+        self._resize_after_id = None
+        if not hasattr(self, "hdr_top_row"):
+            return
+        w = self.root.winfo_width()
+        if w <= 1:
+            try:
+                geo = self.root.geometry().split("+")[0]
+                w = int(geo.split("x")[0])
+            except Exception:
+                w = 1220
+        if w >= 1060:
+            mode = "wide"
+        elif w >= 820:
+            mode = "medium"
+        else:
+            mode = "compact"
+
+        # Update dynamic wraplengths on every resize
+        toast_wrap = max(280, w - 60)
+        if hasattr(self, "hdr_toast"):
+            self.hdr_toast.configure(wraplength=toast_wrap)
+        card_wrap = max(240, (w // 2 - 70) if mode == "wide" else (w - 80))
+        for attr in ("arch_title_lbl", "arch_stage_lbl", "arch_meta_lbl", "watch_title_lbl", "watch_stage_lbl", "watch_meta_lbl"):
+            lbl = getattr(self, attr, None)
+            if lbl is not None:
+                lbl.configure(wraplength=card_wrap)
+        if hasattr(self, "daily_badge"):
+            self.daily_badge.configure(wraplength=max(260, w - 180))
+
+        # Adaptive Daily Limit hint visibility
+        if hasattr(self, "lbl_daily_hint"):
+            if w < 780:
+                self.lbl_daily_hint.pack_forget()
+            elif not self.lbl_daily_hint.winfo_ismapped():
+                self.lbl_daily_hint.pack(side="right")
+
+        # KPI / checkbox / readiness column breakpoints
+        kpi_cols = 6 if w >= 1060 else (3 if w >= 760 else 2)
+        sync_chk_cols = 4 if w >= 980 else (2 if w >= 640 else 1)
+        rd_cols = 3 if w >= 960 else (2 if w >= 680 else 1)
+        arch_chk_cols = 2 if (mode == "wide" and w >= 1140) or (mode != "wide" and w >= 680) else 1
+        qctrl_cols = 2 if w >= 720 else 1
+
+        if force or kpi_cols != self._kpi_cols:
+            self._kpi_cols = kpi_cols
+            if hasattr(self, "_sync_kpi_cards"):
+                self._reflow_grid(self.sync_kpi_wrap, self._sync_kpi_cards, kpi_cols, pad_x=3, pad_y=2)
+            if hasattr(self, "_stats_kpi_cards"):
+                self._reflow_grid(self.stats_kpi_wrap, self._stats_kpi_cards, kpi_cols, pad_x=3, pad_y=2)
+
+        if force or sync_chk_cols != self._sync_chk_cols:
+            self._sync_chk_cols = sync_chk_cols
+            if hasattr(self, "_sync_chk_widgets"):
+                self._reflow_grid(self.sync_chk_frame, self._sync_chk_widgets, sync_chk_cols, pad_x=6, pad_y=2, sticky="w")
+
+        if force or rd_cols != self._rd_cols:
+            self._rd_cols = rd_cols
+            if hasattr(self, "_rd_cells"):
+                self._reflow_grid(self.rd_grid, self._rd_cells, rd_cols, pad_x=4, pad_y=3)
+
+        if force or arch_chk_cols != self._arch_chk_cols:
+            self._arch_chk_cols = arch_chk_cols
+            if hasattr(self, "_arch_chk_widgets"):
+                self._reflow_grid(self.arch_chk_row, self._arch_chk_widgets, arch_chk_cols, pad_x=4, pad_y=1, sticky="w")
+
+        if force or qctrl_cols != self._qctrl_cols:
+            self._qctrl_cols = qctrl_cols
+            if hasattr(self, "qctrl_inputs") and hasattr(self, "qctrl_btns"):
+                if qctrl_cols == 2:
+                    self.qctrl_inputs.grid(row=0, column=0, sticky="w")
+                    self.qctrl_btns.grid(row=0, column=1, sticky="w", padx=(10, 0))
+                else:
+                    self.qctrl_inputs.grid(row=0, column=0, sticky="w")
+                    self.qctrl_btns.grid(row=1, column=0, sticky="w", pady=(4, 0))
+
+        if force or mode != self._layout_mode:
+            self._layout_mode = mode
+            # Header top row (Title + Subtitle + CPU/RAM/Disk)
+            if mode == "wide":
+                self.hdr_sub_lbl.pack(side="left", padx=(6, 8))
+                self.hdr_res_frame.grid(row=0, column=1, sticky="e", padx=(8, 0), pady=0)
+            elif mode == "medium":
+                self.hdr_sub_lbl.pack_forget()
+                self.hdr_res_frame.grid(row=0, column=1, sticky="e", padx=(8, 0), pady=0)
+            else:
+                self.hdr_sub_lbl.pack_forget()
+                self.hdr_res_frame.grid(row=1, column=0, columnspan=2, sticky="w", padx=0, pady=(4, 0))
+
+            # Status pills row (1x4 wide/medium, 2x2 compact)
+            for p in self._hdr_status_pills:
+                p.grid_forget()
+            if mode == "compact":
+                for i, p in enumerate(self._hdr_status_pills):
+                    p.grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 6), pady=2)
+            else:
+                for i, p in enumerate(self._hdr_status_pills):
+                    p.grid(row=0, column=i, sticky="w", padx=(0, 6), pady=0)
+
+            # Control buttons + toast row
+            for b in self._hdr_ctrl_btns:
+                b.grid_forget()
+            if mode == "compact":
+                for i, b in enumerate(self._hdr_ctrl_btns):
+                    b.grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 6), pady=2)
+                self.hdr_btns_row.grid(row=0, column=0, columnspan=2, sticky="w")
+                self.hdr_toast.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+            elif mode == "medium":
+                for i, b in enumerate(self._hdr_ctrl_btns):
+                    b.grid(row=0, column=i, sticky="w", padx=(0, 6), pady=0)
+                self.hdr_btns_row.grid(row=0, column=0, columnspan=2, sticky="w")
+                self.hdr_toast.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+            else:
+                for i, b in enumerate(self._hdr_ctrl_btns):
+                    b.grid(row=0, column=i, sticky="w", padx=(0, 6), pady=0)
+                self.hdr_btns_row.grid(row=0, column=0, sticky="w")
+                self.hdr_toast.grid(row=0, column=1, sticky="e", padx=(8, 0))
+
+            # Archive & Watcher cards (side-by-side wide, stacked medium/compact)
+            if hasattr(self, "cards_frame"):
+                if mode == "wide":
+                    self.cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
+                    self.cards_frame.grid_columnconfigure(1, weight=1, uniform="cols")
+                    self.arch_card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=2)
+                    self.watch_card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=2)
+                else:
+                    self.cards_frame.grid_columnconfigure(0, weight=1, uniform="")
+                    self.cards_frame.grid_columnconfigure(1, weight=0, uniform="")
+                    self.arch_card.grid(row=0, column=0, sticky="nsew", padx=0, pady=(2, 4))
+                    self.watch_card.grid(row=1, column=0, sticky="nsew", padx=0, pady=(2, 4))
+
+        # Trigger scrollregion sync across tabs
+        for entry in self._scroll_map.values():
+            try:
+                entry[4]()
+            except Exception:
+                pass
+
     # ---------------- Header ----------------
     def _build_header(self):
         hdr = tk.Frame(self.root, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
-        hdr.pack(fill="x", padx=10, pady=(10, 6))
+        hdr.pack(fill="x", padx=10, pady=(8, 6))
 
-        top_row = tk.Frame(hdr, bg=COLORS["surface"])
-        top_row.pack(fill="x", padx=14, pady=(10, 4))
+        self.hdr_top_row = tk.Frame(hdr, bg=COLORS["surface"])
+        self.hdr_top_row.pack(fill="x", padx=12, pady=(8, 4))
+        self.hdr_top_row.grid_columnconfigure(0, weight=1)
 
-        title_lbl = tk.Label(top_row, text=self.t("hdr_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 14, "bold"))
+        title_wrap = tk.Frame(self.hdr_top_row, bg=COLORS["surface"])
+        title_wrap.grid(row=0, column=0, sticky="w")
+
+        title_lbl = tk.Label(title_wrap, text=self.t("hdr_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 13, "bold"))
         self._reg_text(title_lbl, "hdr_title").pack(side="left")
 
-        sub_lbl = tk.Label(top_row, text=self.t("hdr_sub"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9))
-        self._reg_text(sub_lbl, "hdr_sub").pack(side="left", padx=(6, 12))
+        self.hdr_sub_lbl = tk.Label(title_wrap, text=self.t("hdr_sub"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self._reg_text(self.hdr_sub_lbl, "hdr_sub").pack(side="left", padx=(6, 8))
 
-        res_frame = tk.Frame(top_row, bg=COLORS["surface"])
-        res_frame.pack(side="right")
+        self.hdr_res_frame = tk.Frame(self.hdr_top_row, bg=COLORS["surface"])
+        self.hdr_res_frame.grid(row=0, column=1, sticky="e")
 
-        self.cpu_lbl = tk.Label(res_frame, text="CPU: —%", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.cpu_lbl = tk.Label(self.hdr_res_frame, text="CPU: —%", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=7, pady=3)
         self.cpu_lbl.pack(side="left", padx=(0, 4))
 
-        self.ram_lbl = tk.Label(res_frame, text="RAM: —", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.ram_lbl = tk.Label(self.hdr_res_frame, text="RAM: —", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=7, pady=3)
         self.ram_lbl.pack(side="left", padx=(0, 4))
 
-        self.disk_lbl = tk.Label(res_frame, text="Disk: — GB", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=8, pady=4)
+        self.disk_lbl = tk.Label(self.hdr_res_frame, text="Disk: — GB", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), padx=7, pady=3)
         self.disk_lbl.pack(side="left")
 
         self.res_lbl = self.ram_lbl
 
-        status_row = tk.Frame(hdr, bg=COLORS["surface"])
-        status_row.pack(fill="x", padx=14, pady=(0, 6))
+        self.hdr_status_row = tk.Frame(hdr, bg=COLORS["surface"])
+        self.hdr_status_row.pack(fill="x", padx=12, pady=(0, 5))
 
-        self.pill_arch = self._make_pill(status_row, self.t("pill_arch_off"))
-        self.pill_arch.pack(side="left", padx=(0, 4))
+        self.pill_arch = self._make_pill(self.hdr_status_row, self.t("pill_arch_off"))
+        self.pill_watch = self._make_pill(self.hdr_status_row, self.t("pill_watch_off"))
+        self.pill_parallel = self._make_pill(self.hdr_status_row, self.t("pill_par_off"))
+        self.pill_always_on = self._make_pill(self.hdr_status_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
+        self._reg_text(self.pill_always_on, "pill_always_on")
+        self._hdr_status_pills = [self.pill_arch, self.pill_watch, self.pill_parallel, self.pill_always_on]
 
-        self.pill_watch = self._make_pill(status_row, self.t("pill_watch_off"))
-        self.pill_watch.pack(side="left", padx=4)
+        self.hdr_ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
+        self.hdr_ctrl_row.pack(fill="x", padx=12, pady=(2, 8))
+        self.hdr_ctrl_row.grid_columnconfigure(0, weight=1)
 
-        self.pill_parallel = self._make_pill(status_row, self.t("pill_par_off"))
-        self.pill_parallel.pack(side="left", padx=4)
+        self.hdr_btns_row = tk.Frame(self.hdr_ctrl_row, bg=COLORS["surface"])
+        self.hdr_btns_row.grid(row=0, column=0, sticky="w")
 
-        self.pill_always_on = self._make_pill(status_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
-        self._reg_text(self.pill_always_on, "pill_always_on").pack(side="left", padx=4)
+        self.btn_start_both = self._make_btn(self.hdr_btns_row, self.t("btn_start_both"), self._cmd_start_both, bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=12, pad_y=6, font_size=9)
+        self._reg_text(self.btn_start_both, "btn_start_both")
 
-        ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
-        ctrl_row.pack(fill="x", padx=14, pady=(2, 10))
+        self.btn_stop_all = self._make_btn(self.hdr_btns_row, self.t("btn_stop_all"), self._cmd_stop_all, bg="#7f1d1d", hover="#991b1b", pad_x=10, pad_y=6, font_size=9)
+        self._reg_text(self.btn_stop_all, "btn_stop_all")
 
-        self.btn_start_both = self._make_btn(ctrl_row, self.t("btn_start_both"), self._cmd_start_both, bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=16, pad_y=7, font_size=10)
-        self._reg_text(self.btn_start_both, "btn_start_both").pack(side="left", padx=(0, 8))
+        self.btn_hdr_check = self._make_btn(self.hdr_btns_row, self.t("btn_hdr_check"), self._cmd_header_check, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=6, font_size=9)
+        self._reg_text(self.btn_hdr_check, "btn_hdr_check")
 
-        self.btn_stop_all = self._make_btn(ctrl_row, self.t("btn_stop_all"), self._cmd_stop_all, bg="#7f1d1d", hover="#991b1b", pad_x=14, pad_y=7, font_size=10)
-        self._reg_text(self.btn_stop_all, "btn_stop_all").pack(side="left", padx=(0, 8))
+        self.btn_lang = self._make_btn(self.hdr_btns_row, self.t("lang_toggle_btn"), self._cmd_toggle_lang, bg=COLORS["purple"], hover="#7c3aed", pad_x=10, pad_y=6, font_size=9)
+        self._reg_text(self.btn_lang, "lang_toggle_btn")
 
-        self.btn_hdr_check = self._make_btn(ctrl_row, self.t("btn_hdr_check"), self._cmd_header_check, bg=COLORS["info"], hover="#2563eb", pad_x=12, pad_y=7, font_size=9)
-        self._reg_text(self.btn_hdr_check, "btn_hdr_check").pack(side="left", padx=(0, 8))
+        self.btn_manual_exit = self._make_btn(self.hdr_btns_row, self.t("btn_manual_exit"), self._cmd_manual_exit, bg="#450a0a", hover="#7f1d1d", pad_x=10, pad_y=6, font_size=9)
+        self._reg_text(self.btn_manual_exit, "btn_manual_exit")
 
-        self.btn_lang = self._make_btn(ctrl_row, self.t("lang_toggle_btn"), self._cmd_toggle_lang, bg=COLORS["purple"], hover="#7c3aed", pad_x=12, pad_y=7, font_size=9)
-        self._reg_text(self.btn_lang, "lang_toggle_btn").pack(side="left", padx=(0, 8))
+        self._hdr_ctrl_btns = [self.btn_start_both, self.btn_stop_all, self.btn_hdr_check, self.btn_lang, self.btn_manual_exit]
 
-        self.btn_manual_exit = self._make_btn(ctrl_row, self.t("btn_manual_exit"), self._cmd_manual_exit, bg="#450a0a", hover="#7f1d1d", pad_x=12, pad_y=7, font_size=9)
-        self._reg_text(self.btn_manual_exit, "btn_manual_exit").pack(side="left", padx=(0, 8))
-
-        self.hdr_toast = tk.Label(ctrl_row, text=self.t("toast_connecting"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9))
-        self.hdr_toast.pack(side="right")
+        self.hdr_toast = tk.Label(self.hdr_ctrl_row, text=self.t("toast_connecting"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
+        self.hdr_toast.grid(row=0, column=1, sticky="e", padx=(8, 0))
 
     # ---------------- Tabs ----------------
     def _build_tabs(self):
@@ -1547,46 +1815,58 @@ class DesktopHubApp:
 
     # ---------------- Tab 1: Parallel Automation & Monitor ----------------
     def _build_parallel_tab(self):
-        qbar = tk.Frame(self.tab_parallel, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        par_inner = self._make_scrollable_frame(self.tab_parallel)
+
+        qbar = tk.Frame(par_inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         qbar.pack(fill="x", padx=2, pady=(8, 4))
-        qrow = tk.Frame(qbar, bg=COLORS["surface"])
-        qrow.pack(fill="x", padx=12, pady=7)
 
-        lbl_dl = tk.Label(qrow, text=self.t("daily_label"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"))
+        qrow_top = tk.Frame(qbar, bg=COLORS["surface"])
+        qrow_top.pack(fill="x", padx=12, pady=(7, 3))
+
+        lbl_dl = tk.Label(qrow_top, text=self.t("daily_label"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"))
         self._reg_text(lbl_dl, "daily_label").pack(side="left", padx=(0, 8))
-        self.daily_badge = self._make_pill(qrow, self.t("daily_badge", 0, "400", 0, "400"), bg="#064e3b", fg="#6ee7b7")
-        self.daily_badge.pack(side="left", padx=(0, 12))
+        self.daily_badge = self._make_pill(qrow_top, self.t("daily_badge", 0, "400", 0, "400"), bg="#064e3b", fg="#6ee7b7")
+        self.daily_badge.configure(justify="left")
+        self.daily_badge.pack(side="left", padx=(0, 10))
 
-        lbl_du = tk.Label(qrow, text=self.t("daily_uploads"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self.lbl_daily_hint = tk.Label(qrow_top, text=self.t("daily_hint"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self._reg_text(self.lbl_daily_hint, "daily_hint").pack(side="right")
+
+        qrow_ctrl = tk.Frame(qbar, bg=COLORS["surface"])
+        qrow_ctrl.pack(fill="x", padx=12, pady=(2, 7))
+
+        self.qctrl_inputs = tk.Frame(qrow_ctrl, bg=COLORS["surface"])
+        self.qctrl_inputs.grid(row=0, column=0, sticky="w")
+        lbl_du = tk.Label(self.qctrl_inputs, text=self.t("daily_uploads"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self._reg_text(lbl_du, "daily_uploads").pack(side="left", padx=(0, 3))
         self.var_max_uploads_day = tk.StringVar(value="400")
-        ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_uploads_day, width=7).pack(side="left", padx=(0, 10))
+        ttk.Spinbox(self.qctrl_inputs, from_=0, to=100000, textvariable=self.var_max_uploads_day, width=7).pack(side="left", padx=(0, 10))
 
-        lbl_de = tk.Label(qrow, text=self.t("daily_episodes"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        lbl_de = tk.Label(self.qctrl_inputs, text=self.t("daily_episodes"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self._reg_text(lbl_de, "daily_episodes").pack(side="left", padx=(0, 3))
         self.var_max_eps_day = tk.StringVar(value="400")
-        ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_eps_day, width=7).pack(side="left", padx=(0, 10))
+        ttk.Spinbox(self.qctrl_inputs, from_=0, to=100000, textvariable=self.var_max_eps_day, width=7).pack(side="left")
 
-        b_sd = self._make_btn(qrow, self.t("btn_save_daily"), self._cmd_save_daily_limits, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=3, font_size=8)
+        self.qctrl_btns = tk.Frame(qrow_ctrl, bg=COLORS["surface"])
+        self.qctrl_btns.grid(row=0, column=1, sticky="w", padx=(10, 0))
+        b_sd = self._make_btn(self.qctrl_btns, self.t("btn_save_daily"), self._cmd_save_daily_limits, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=3, font_size=8)
         self._reg_text(b_sd, "btn_save_daily").pack(side="left", padx=(0, 6))
-        b_rd = self._make_btn(qrow, self.t("btn_reset_daily"), self._cmd_reset_daily_usage, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8)
+        b_rd = self._make_btn(self.qctrl_btns, self.t("btn_reset_daily"), self._cmd_reset_daily_usage, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8)
         self._reg_text(b_rd, "btn_reset_daily").pack(side="left")
 
-        lbl_dh = tk.Label(qrow, text=self.t("daily_hint"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
-        self._reg_text(lbl_dh, "daily_hint").pack(side="right")
+        self.cards_frame = tk.Frame(par_inner, bg=COLORS["bg"])
+        self.cards_frame.pack(fill="x", padx=2, pady=(2, 6))
+        self.cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
+        self.cards_frame.grid_columnconfigure(1, weight=1, uniform="cols")
 
-        cards_frame = tk.Frame(self.tab_parallel, bg=COLORS["bg"])
-        cards_frame.pack(fill="x", padx=2, pady=(2, 6))
-        cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
-        cards_frame.grid_columnconfigure(1, weight=1, uniform="cols")
-
-        self._build_archive_card(cards_frame)
-        self._build_watcher_card(cards_frame)
-        self._build_log_panel(self.tab_parallel)
+        self._build_archive_card(self.cards_frame)
+        self._build_watcher_card(self.cards_frame)
+        self._build_log_panel(par_inner)
 
     def _build_archive_card(self, parent):
         card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=2)
+        self.arch_card = card
 
         ch = tk.Frame(card, bg=COLORS["surface"])
         ch.pack(fill="x", padx=12, pady=(10, 6))
@@ -1610,12 +1890,15 @@ class DesktopHubApp:
         self.var_arch_conc = tk.StringVar(value="16")
         ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_arch_conc, width=5).grid(row=0, column=5, sticky="w", pady=3)
 
-        chk_row = tk.Frame(card, bg=COLORS["surface"])
-        chk_row.pack(fill="x", padx=12, pady=(2, 6))
+        self.arch_chk_row = tk.Frame(card, bg=COLORS["surface"])
+        self.arch_chk_row.pack(fill="x", padx=12, pady=(2, 6))
         self.var_arch_skip = tk.BooleanVar(value=True)
         self.var_arch_del = tk.BooleanVar(value=True)
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("chk_skip_proc"), variable=self.var_arch_skip), "chk_skip_proc").pack(side="left", padx=(0, 14))
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("chk_del_local"), variable=self.var_arch_del), "chk_del_local").pack(side="left")
+        chk1 = self._reg_text(ttk.Checkbutton(self.arch_chk_row, text=self.t("chk_skip_proc"), variable=self.var_arch_skip), "chk_skip_proc")
+        chk2 = self._reg_text(ttk.Checkbutton(self.arch_chk_row, text=self.t("chk_del_local"), variable=self.var_arch_del), "chk_del_local")
+        self._arch_chk_widgets = [chk1, chk2]
+        chk1.grid(row=0, column=0, sticky="w", padx=(0, 12))
+        chk2.grid(row=0, column=1, sticky="w")
 
         btns = tk.Frame(card, bg=COLORS["surface"])
         btns.pack(fill="x", padx=12, pady=(2, 8))
@@ -1631,23 +1914,25 @@ class DesktopHubApp:
         self.arch_stage_pills = {}
         for idx in range(1, 7):
             p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
-            p.pack(side="left", padx=(0, 4))
+            p.configure(padx=6)
+            p.pack(side="left", padx=(0, 3))
             self.arch_stage_pills[idx] = p
 
         pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
         pbox.pack(fill="x", padx=12, pady=(2, 10))
-        self.arch_title_lbl = tk.Label(pbox, text=self.t("arch_idle_title"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w")
+        self.arch_title_lbl = tk.Label(pbox, text=self.t("arch_idle_title"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w", justify="left")
         self.arch_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
-        self.arch_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
+        self.arch_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.arch_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
         self.arch_progress = ttk.Progressbar(pbox, style="Archive.Horizontal.TProgressbar", maximum=100, value=0)
         self.arch_progress.pack(fill="x", padx=10, pady=(0, 4))
-        self.arch_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
+        self.arch_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.arch_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
     def _build_watcher_card(self, parent):
         card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=2)
+        self.watch_card = card
 
         ch = tk.Frame(card, bg=COLORS["surface"])
         ch.pack(fill="x", padx=12, pady=(10, 6))
@@ -1695,18 +1980,19 @@ class DesktopHubApp:
         self.watch_stage_pills = {}
         for idx in range(1, 7):
             p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
-            p.pack(side="left", padx=(0, 4))
+            p.configure(padx=6)
+            p.pack(side="left", padx=(0, 3))
             self.watch_stage_pills[idx] = p
 
         pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
         pbox.pack(fill="x", padx=12, pady=(2, 10))
-        self.watch_title_lbl = tk.Label(pbox, text=self.t("watch_idle_off"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w")
+        self.watch_title_lbl = tk.Label(pbox, text=self.t("watch_idle_off"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w", justify="left")
         self.watch_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
-        self.watch_stage_lbl = tk.Label(pbox, text=self.t("watch_no_next", "—", ""), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
+        self.watch_stage_lbl = tk.Label(pbox, text=self.t("watch_no_next", "—", ""), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.watch_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
         self.watch_progress = ttk.Progressbar(pbox, style="Watcher.Horizontal.TProgressbar", maximum=100, value=0)
         self.watch_progress.pack(fill="x", padx=10, pady=(0, 4))
-        self.watch_meta_lbl = tk.Label(pbox, text=self.t("watch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w")
+        self.watch_meta_lbl = tk.Label(pbox, text=self.t("watch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.watch_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
     def _build_log_panel(self, parent):
@@ -1737,7 +2023,7 @@ class DesktopHubApp:
         txt_wrap = tk.Frame(box, bg=COLORS["bg"])
         txt_wrap.pack(fill="both", expand=True, padx=10, pady=(2, 10))
 
-        self.log_text = tk.Text(txt_wrap, bg="#05070e", fg=COLORS["text"], font=(MONO_FONT, 9), wrap="word", relief="flat", bd=0, state="disabled", padx=8, pady=6)
+        self.log_text = tk.Text(txt_wrap, bg="#05070e", fg=COLORS["text"], font=(MONO_FONT, 9), height=10, wrap="word", relief="flat", bd=0, state="disabled", padx=8, pady=6)
         sb = ttk.Scrollbar(txt_wrap, orient="vertical", command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -1753,9 +2039,10 @@ class DesktopHubApp:
 
     # ---------------- Tab 2: Sync & Dedupe ----------------
     def _build_sync_tab(self):
-        kpi_wrap = tk.Frame(self.tab_sync, bg=COLORS["bg"])
-        kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
+        self.sync_kpi_wrap = tk.Frame(self.tab_sync, bg=COLORS["bg"])
+        self.sync_kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
         self.sync_kpis = {}
+        self._sync_kpi_cards = []
         s_kpis = [
             ("vidaraVideos", "sync_kpi_vidara", COLORS["info"]),
             ("aflamSeries", "sync_kpi_af_series", COLORS["accent"]),
@@ -1765,27 +2052,30 @@ class DesktopHubApp:
             ("vidaraDuplicatesFound", "sync_kpi_vid_dup", COLORS["purple"]),
         ]
         for col, (key, str_key, color) in enumerate(s_kpis):
-            kpi_wrap.grid_columnconfigure(col, weight=1, uniform="skpis")
-            c = tk.Frame(kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+            self.sync_kpi_wrap.grid_columnconfigure(col, weight=1, uniform="skpis")
+            c = tk.Frame(self.sync_kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
             c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
             self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(8, 2))
             val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
             val.pack(pady=(0, 8))
             self.sync_kpis[key] = val
+            self._sync_kpi_cards.append(c)
 
         ctrl = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         ctrl.pack(fill="x", padx=4, pady=6)
 
-        chk_row = tk.Frame(ctrl, bg=COLORS["surface"])
-        chk_row.pack(fill="x", padx=12, pady=(10, 6))
+        self.sync_chk_frame = tk.Frame(ctrl, bg=COLORS["surface"])
+        self.sync_chk_frame.pack(fill="x", padx=12, pady=(10, 6))
         self.var_sync_dedupe_aflam = tk.BooleanVar(value=True)
-        self.var_sync_dedupe_vidara = tk.BooleanVar(value=True)
+        self.var_sync_dedupe_vidara = tk.BooleanVar(value=False)
         self.var_sync_publish_missing = tk.BooleanVar(value=True)
         self.var_sync_auto_start = tk.BooleanVar(value=True)
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_af"), variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config), "sync_chk_af").pack(side="left", padx=(0, 12))
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_vid"), variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config), "sync_chk_vid").pack(side="left", padx=(0, 12))
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_pub"), variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config), "sync_chk_pub").pack(side="left", padx=(0, 12))
-        self._reg_text(ttk.Checkbutton(chk_row, text=self.t("sync_chk_auto"), variable=self.var_sync_auto_start, command=self._cmd_save_sync_config), "sync_chk_auto").pack(side="left")
+        sc1 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_af"), variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config), "sync_chk_af")
+        sc2 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_vid"), variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config), "sync_chk_vid")
+        sc3 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_pub"), variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config), "sync_chk_pub")
+        sc4 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_auto"), variable=self.var_sync_auto_start, command=self._cmd_save_sync_config), "sync_chk_auto")
+        self._sync_chk_widgets = [sc1, sc2, sc3, sc4]
+        self._reflow_grid(self.sync_chk_frame, self._sync_chk_widgets, 4, pad_x=6, pad_y=2, sticky="w")
 
         btn_row = tk.Frame(ctrl, bg=COLORS["surface"])
         btn_row.pack(fill="x", padx=12, pady=(2, 8))
@@ -1813,10 +2103,16 @@ class DesktopHubApp:
         for col, hkey in [("kind", "col_kind"), ("title", "col_title"), ("detail", "col_detail"), ("action", "col_action")]:
             self.sync_tree.heading(col, text=self.t(hkey))
             self._reg_heading(self.sync_tree, col, hkey)
-        self.sync_tree.column("kind", width=130, anchor="center")
-        self.sync_tree.column("title", width=250, anchor="w")
-        self.sync_tree.column("detail", width=470, anchor="w")
-        self.sync_tree.column("action", width=170, anchor="center")
+        self.sync_tree.column("kind", width=130, minwidth=70, anchor="center")
+        self.sync_tree.column("title", width=250, minwidth=100, anchor="w")
+        self.sync_tree.column("detail", width=470, minwidth=140, anchor="w")
+        self.sync_tree.column("action", width=170, minwidth=80, anchor="center")
+        self._bind_proportional_tree(self.sync_tree, [
+            ("kind", 0.14, 70),
+            ("title", 0.25, 100),
+            ("detail", 0.44, 140),
+            ("action", 0.17, 80),
+        ])
         sb = ttk.Scrollbar(tv_wrap, orient="vertical", command=self.sync_tree.yview)
         self.sync_tree.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -1912,9 +2208,12 @@ class DesktopHubApp:
 
     # ---------------- Tab 3: Statistics & Readiness ----------------
     def _build_stats_tab(self):
-        kpi_wrap = tk.Frame(self.tab_stats, bg=COLORS["bg"])
-        kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
+        stats_inner = self._make_scrollable_frame(self.tab_stats)
+
+        self.stats_kpi_wrap = tk.Frame(stats_inner, bg=COLORS["bg"])
+        self.stats_kpi_wrap.pack(fill="x", padx=2, pady=(10, 6))
         self.kpi_labels = {}
+        self._stats_kpi_cards = []
         kpi_defs = [
             ("worksCompleted", "st_kpi_done", COLORS["ok"]),
             ("episodesUploaded", "st_kpi_vid", COLORS["info"]),
@@ -1924,15 +2223,16 @@ class DesktopHubApp:
             ("skipFail", "st_kpi_sf", COLORS["muted"]),
         ]
         for col, (key, str_key, color) in enumerate(kpi_defs):
-            kpi_wrap.grid_columnconfigure(col, weight=1, uniform="kpis")
-            c = tk.Frame(kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+            self.stats_kpi_wrap.grid_columnconfigure(col, weight=1, uniform="kpis")
+            c = tk.Frame(self.stats_kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
             c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
             self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(8, 2))
             val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
             val.pack(pady=(0, 8))
             self.kpi_labels[key] = val
+            self._stats_kpi_cards.append(c)
 
-        sys_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        sys_box = tk.Frame(stats_inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         sys_box.pack(fill="x", padx=4, pady=(4, 2))
         self._reg_text(
             tk.Label(sys_box, text=self.t("sys_res_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")),
@@ -1977,7 +2277,7 @@ class DesktopHubApp:
         self.sys_disk_val_lbl = tk.Label(sys_grid, text="—", bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 8, "bold"), anchor="w")
         self.sys_disk_val_lbl.grid(row=2, column=1, columnspan=2, sticky="w", padx=(6, 0), pady=3)
 
-        rd_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        rd_box = tk.Frame(stats_inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         rd_box.pack(fill="x", padx=4, pady=6)
 
         rd_hdr = tk.Frame(rd_box, bg=COLORS["surface"])
@@ -1986,9 +2286,10 @@ class DesktopHubApp:
         self.btn_rd_check = self._make_btn(rd_hdr, self.t("btn_rd_check"), self._cmd_check_readiness, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8)
         self._reg_text(self.btn_rd_check, "btn_rd_check").pack(side="right")
 
-        rd_grid = tk.Frame(rd_box, bg=COLORS["surface"])
-        rd_grid.pack(fill="x", padx=12, pady=(2, 10))
+        self.rd_grid = tk.Frame(rd_box, bg=COLORS["surface"])
+        self.rd_grid.pack(fill="x", padx=12, pady=(2, 10))
         self.rd_labels = {}
+        self._rd_cells = []
         rd_items = [
             ("deepDrama", "deep-drama.net"),
             ("vidara", "Vidara API"),
@@ -2000,15 +2301,16 @@ class DesktopHubApp:
         for idx, (key, title) in enumerate(rd_items):
             r = idx // 3
             c = idx % 3
-            rd_grid.grid_columnconfigure(c, weight=1, uniform="rd")
-            cell = tk.Frame(rd_grid, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
+            self.rd_grid.grid_columnconfigure(c, weight=1, uniform="rd")
+            cell = tk.Frame(self.rd_grid, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
             cell.grid(row=r, column=c, sticky="nsew", padx=4, pady=3)
             tk.Label(cell, text=title, bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8, "bold"), anchor="w").pack(fill="x", padx=8, pady=(5, 1))
             lbl = tk.Label(cell, text=self.t("rd_unchecked"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 8), anchor="w")
             lbl.pack(fill="x", padx=8, pady=(0, 5))
             self.rd_labels[key] = lbl
+            self._rd_cells.append(cell)
 
-        hist_box = tk.Frame(self.tab_stats, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        hist_box = tk.Frame(stats_inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         hist_box.pack(fill="both", expand=True, padx=4, pady=(2, 4))
 
         hh = tk.Frame(hist_box, bg=COLORS["surface"])
@@ -2026,11 +2328,18 @@ class DesktopHubApp:
         for col, hkey in [("title", "col_title"), ("ep", "col_ep"), ("cat", "col_cat"), ("url", "col_url"), ("time", "col_time")]:
             self.hist_tree.heading(col, text=self.t(hkey))
             self._reg_heading(self.hist_tree, col, hkey)
-        self.hist_tree.column("title", width=260, anchor="w")
-        self.hist_tree.column("ep", width=70, anchor="center")
-        self.hist_tree.column("cat", width=130, anchor="center")
-        self.hist_tree.column("url", width=360, anchor="w")
-        self.hist_tree.column("time", width=150, anchor="center")
+        self.hist_tree.column("title", width=260, minwidth=100, anchor="w")
+        self.hist_tree.column("ep", width=70, minwidth=50, anchor="center")
+        self.hist_tree.column("cat", width=130, minwidth=70, anchor="center")
+        self.hist_tree.column("url", width=360, minwidth=120, anchor="w")
+        self.hist_tree.column("time", width=150, minwidth=85, anchor="center")
+        self._bind_proportional_tree(self.hist_tree, [
+            ("title", 0.28, 100),
+            ("ep", 0.07, 50),
+            ("cat", 0.14, 70),
+            ("url", 0.35, 120),
+            ("time", 0.16, 85),
+        ])
 
         tv_sb = ttk.Scrollbar(tv_wrap, orient="vertical", command=self.hist_tree.yview)
         self.hist_tree.configure(yscrollcommand=tv_sb.set)
@@ -2040,40 +2349,7 @@ class DesktopHubApp:
 
     # ---------------- Tab 4: Full Settings ----------------
     def _build_settings_tab(self):
-        canvas = tk.Canvas(self.tab_settings, bg=COLORS["bg"], highlightthickness=0)
-        sb = ttk.Scrollbar(self.tab_settings, orient="vertical", command=canvas.yview)
-        inner = tk.Frame(canvas, bg=COLORS["bg"])
-
-        inner_id = canvas.create_window((0, 0), window=inner, anchor="nw")
-        canvas.configure(yscrollcommand=sb.set)
-
-        inner.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(inner_id, width=e.width))
-
-        def _on_mousewheel(event):
-            if platform.system().lower() == "linux":
-                if event.num == 4:
-                    canvas.yview_scroll(-1, "units")
-                elif event.num == 5:
-                    canvas.yview_scroll(1, "units")
-            else:
-                delta = int(-1 * (event.delta / 120)) if event.delta else 0
-                if delta:
-                    canvas.yview_scroll(delta, "units")
-
-        canvas.bind("<Enter>", lambda _e: (
-            canvas.bind_all("<MouseWheel>", _on_mousewheel),
-            canvas.bind_all("<Button-4>", _on_mousewheel),
-            canvas.bind_all("<Button-5>", _on_mousewheel),
-        ))
-        canvas.bind("<Leave>", lambda _e: (
-            canvas.unbind_all("<MouseWheel>"),
-            canvas.unbind_all("<Button-4>"),
-            canvas.unbind_all("<Button-5>"),
-        ))
-
-        sb.pack(side="right", fill="y")
-        canvas.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+        inner = self._make_scrollable_frame(self.tab_settings)
 
         self.set_vars = {}
         self.secret_entries = {}
