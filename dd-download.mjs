@@ -444,15 +444,31 @@ async function main() {
           clearProgLine();
           const t = new Date(ev.entry.t || Date.now()).toLocaleTimeString('ar-EG');
           log(`[${t}] ${ev.entry.message}`);
-        } else if (ev.type === 'autopilotProgress' && ev.currentWork) {
-          const cur = ev.currentWork;
-          const ov = ev.overall || {};
-          const p = cur.progress || {};
-          const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
-          const barLen = 18;
-          const filled = Math.round((pct / 100) * barLen);
-          const bar = '█'.repeat(filled) + '░'.repeat(barLen - filled);
-          const line = `  [${ov.doneWorks || 0}/${ov.totalWorks || '?'}] [${bar}] ${pct.toFixed(1).padStart(5)}% | ${cur.stageLabel || ''}`;
+        } else if (ev.type === 'autopilotProgress' && (ev.archiveWork || ev.watcherWork || ev.currentWork)) {
+          const fmtPart = (label, w, ovPart) => {
+            if (!w) return '';
+            const p = w.progress || {};
+            const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+            const barLen = 10;
+            const filled = Math.round((pct / 100) * barLen);
+            const bar = '█'.repeat(filled) + '░'.repeat(barLen - filled);
+            const cnt = ovPart ? `${ovPart.doneWorks || 0}/${ovPart.totalWorks || '?'}` : '';
+            return `${label}[${cnt}] [${bar}] ${pct.toFixed(0).padStart(3)}% ${w.stageLabel || ''}`;
+          };
+          let line = '';
+          if (ev.archiveWork && ev.watcherWork) {
+            line = `  ${fmtPart('أرشيف:', ev.archiveWork, ev.archiveOverall)}  |  ${fmtPart('مراقبة:', ev.watcherWork, ev.watcherOverall)}`;
+          } else {
+            const cur = ev.archiveWork || ev.watcherWork || ev.currentWork;
+            const ov = ev.overall || {};
+            const p = cur.progress || {};
+            const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+            const barLen = 18;
+            const filled = Math.round((pct / 100) * barLen);
+            const bar = '█'.repeat(filled) + '░'.repeat(barLen - filled);
+            const tag = cur.source === 'watcher' ? 'مراقبة' : 'أتمتة';
+            line = `  [${tag} ${ov.doneWorks || 0}/${ov.totalWorks || '?'}] [${bar}] ${pct.toFixed(1).padStart(5)}% | ${cur.stageLabel || ''}`;
+          }
           process.stdout.write('\r' + line + ' '.repeat(Math.max(0, lastLineLen - line.length)));
           lastLineLen = line.length;
         }

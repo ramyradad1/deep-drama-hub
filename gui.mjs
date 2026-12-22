@@ -2485,6 +2485,17 @@ async function handleApi(req, res, url) {
     return json(res, 200, out);
   }
 
+  if (req.method === 'POST' && p === '/api/autopilot/start-both') {
+    const body = await readBody(req).catch(() => ({}));
+    const out = await autopilot.startBoth(body.archive || {}, body.watcher || {});
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/stop-all') {
+    const out = await autopilot.stopAll();
+    return json(res, 200, out);
+  }
+
   if (req.method === 'GET' && p === '/api/clipboard') {
     const text = await readClipboardText();
     return json(res, 200, { ok: true, text });

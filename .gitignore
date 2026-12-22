@@ -48,6 +48,9 @@ downloads/
 *.tmp
 
 # OS / editor artifacts
+__pycache__/
+*.pyc
+*.pyo
 .DS_Store
 Thumbs.db
 desktop.ini
