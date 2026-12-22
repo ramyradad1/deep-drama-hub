@@ -2494,6 +2494,11 @@ async function handleApi(req, res, url) {
     return json(res, 200, out);
   }
 
+  if (req.method === 'POST' && p === '/api/autopilot/reset-daily') {
+    const out = await autopilot.resetDailyUsage();
+    return json(res, 200, out);
+  }
+
   if (req.method === 'POST' && p === '/api/autopilot/start-both') {
     const body = await readBody(req).catch(() => ({}));
     const out = await autopilot.startBoth(body.archive || {}, body.watcher || {});

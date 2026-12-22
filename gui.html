@@ -692,6 +692,26 @@
       <div id="apCheckMsg" class="hint" style="margin-top:8px">اضغط «فحص جاهزية كل السيرفرات» قبل التشغيل للتأكد إن كل المفاتيح والسيرفرات جاهزة 100%.</div>
     </section>
 
+    <section class="panel" style="padding:12px 16px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <strong style="font-size:13px">📊 الحد اليومي التلقائي:</strong>
+          <span class="badge ok" id="apDailyBadge">اليوم: رفع 0 / 400 | حلقات 0 / 400</span>
+          <label class="hint" style="margin:0;display:flex;gap:5px;align-items:center">رفع/يوم
+            <input type="number" id="apMaxUploadsDay" min="0" max="100000" value="400" style="width:78px;padding:4px 7px">
+          </label>
+          <label class="hint" style="margin:0;display:flex;gap:5px;align-items:center">حلقات/يوم
+            <input type="number" id="apMaxEpsDay" min="0" max="100000" value="400" style="width:78px;padding:4px 7px">
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-ok btn-sm" id="btnApSaveDaily" type="button">💾 حفظ الحد</button>
+          <button class="btn-ghost btn-sm" id="btnApResetDaily" type="button">🔄 تصفير عداد اليوم</button>
+        </div>
+      </div>
+      <div class="hint" style="margin:6px 0 0">الافتراضي 400 رفع و 400 حلقة يومياً (0 = بدون حد). يتوقف تلقائياً عند بلوغ الحد ويستكمل بعد منتصف الليل.</div>
+    </section>
+
     <div class="grid-2" style="margin-bottom:16px">
       <section class="panel" style="margin-bottom:0">
         <h2>📦 1) أتمتة أرشيف الموقع بالكامل (Backfill)</h2>
@@ -2551,6 +2571,21 @@
     $('apKpiFail').textContent = String(k.worksFailed || 0);
     $('apKpiFreed').textContent = fmtBytes(k.bytesFreed || 0);
 
+    if (st.daily) {
+      const d = st.daily;
+      const uMax = d.maxUploadsPerDay > 0 ? d.maxUploadsPerDay : '∞';
+      const eMax = d.maxEpisodesPerDay > 0 ? d.maxEpisodesPerDay : '∞';
+      const dbadge = $('apDailyBadge');
+      if (dbadge) {
+        dbadge.className = 'badge ' + (d.limitReached ? 'warn' : 'ok');
+        dbadge.textContent = `اليوم: رفع ${d.uploads || 0} / ${uMax} | حلقات ${d.episodes || 0} / ${eMax}`;
+      }
+      if (!apConfigHydrated) {
+        if ($('apMaxUploadsDay')) $('apMaxUploadsDay').value = String(d.maxUploadsPerDay ?? 400);
+        if ($('apMaxEpsDay')) $('apMaxEpsDay').value = String(d.maxEpisodesPerDay ?? 400);
+      }
+    }
+
     $('btnApArchStart').classList.toggle('hidden', !!st.archiveRunning);
     $('btnApArchPause').classList.toggle('hidden', !st.archiveRunning);
     $('btnApArchStop').classList.toggle('hidden', !st.archiveRunning);
@@ -2705,6 +2740,8 @@
       subMode: $('apArchSubMode').value,
       skipProcessed: $('apArchSkip').checked,
       deleteLocalAfterVerify: $('apArchDelete').checked,
+      maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
+      maxEpisodesPerDay: Math.max(0, Number($('apMaxEpsDay').value) || 0),
     };
     const r = await api('/api/autopilot/archive/start', payload);
     toast(r.ok ? '▶ بدأت أتمتة الأرشيف!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
@@ -2723,6 +2760,8 @@
       deleteLocalAfterVerify: $('apWatchDelete').checked,
       quality: $('apArchQuality').value,
       subMode: $('apArchSubMode').value,
+      maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
+      maxEpisodesPerDay: Math.max(0, Number($('apMaxEpsDay').value) || 0),
     };
     const r = await api('/api/autopilot/watcher/start', payload);
     toast(r.ok ? '♾️ تم تفعيل التشغيل الدائم 24/7!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
@@ -2736,6 +2775,17 @@
     if (!confirm('تصفير سجل الأعمال المنشورة في الأتمتة؟ (لن يتم حذف شيء من موقع aflam.fun)')) return;
     await api('/api/autopilot/reset-processed', {});
     toast('تم تصفير سجل المنشور', 'ok');
+  });
+  $('btnApSaveDaily').addEventListener('click', async () => {
+    const maxUploadsPerDay = Math.max(0, Number($('apMaxUploadsDay').value) || 0);
+    const maxEpisodesPerDay = Math.max(0, Number($('apMaxEpsDay').value) || 0);
+    const r = await api('/api/autopilot/config', { dailyLimits: { maxUploadsPerDay, maxEpisodesPerDay } });
+    toast(r.ok ? `✓ تم حفظ الحد اليومي (${maxUploadsPerDay} رفع / ${maxEpisodesPerDay} حلقة)` : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  });
+  $('btnApResetDaily').addEventListener('click', async () => {
+    if (!confirm('تصفير عداد الرفع والحلقات لليوم فقط؟')) return;
+    const r = await api('/api/autopilot/reset-daily', {});
+    toast(r.ok ? '✓ تم تصفير عداد اليوم' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
   });
   /* ---------- إظهار / إخفاء / نسخ المفاتيح (API Keys) ---------- */
   document.querySelectorAll('input[type="password"]').forEach((inp) => {

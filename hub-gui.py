@@ -759,8 +759,30 @@ class DesktopHubApp:
 
     # ---------------- Tab 1: Parallel Automation & Monitor ----------------
     def _build_parallel_tab(self):
+        # Daily Quota Strip (Default: 400 uploads / 400 episodes per day)
+        qbar = tk.Frame(self.tab_parallel, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        qbar.pack(fill="x", padx=2, pady=(8, 4))
+        qrow = tk.Frame(qbar, bg=COLORS["surface"])
+        qrow.pack(fill="x", padx=12, pady=7)
+
+        tk.Label(qrow, text="📊 الحد اليومي:", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=(0, 8))
+        self.daily_badge = self._make_pill(qrow, "اليوم: رفع 0/400 | حلقات 0/400", bg="#064e3b", fg="#6ee7b7")
+        self.daily_badge.pack(side="left", padx=(0, 12))
+
+        tk.Label(qrow, text="رفع/يوم:", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="left", padx=(0, 3))
+        self.var_max_uploads_day = tk.StringVar(value="400")
+        ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_uploads_day, width=7).pack(side="left", padx=(0, 10))
+
+        tk.Label(qrow, text="حلقات/يوم:", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="left", padx=(0, 3))
+        self.var_max_eps_day = tk.StringVar(value="400")
+        ttk.Spinbox(qrow, from_=0, to=100000, textvariable=self.var_max_eps_day, width=7).pack(side="left", padx=(0, 10))
+
+        self._make_btn(qrow, "💾 حفظ الحد", self._cmd_save_daily_limits, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=3, font_size=8).pack(side="left", padx=(0, 6))
+        self._make_btn(qrow, "🔄 تصفير اليوم", self._cmd_reset_daily_usage, bg=COLORS["dark_btn"], pad_x=10, pad_y=3, font_size=8).pack(side="left")
+        tk.Label(qrow, text="(0 = بدون حد • يستكمل بعد منتصف الليل)", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side="right")
+
         cards_frame = tk.Frame(self.tab_parallel, bg=COLORS["bg"])
-        cards_frame.pack(fill="x", padx=2, pady=(8, 6))
+        cards_frame.pack(fill="x", padx=2, pady=(2, 6))
         cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
         cards_frame.grid_columnconfigure(1, weight=1, uniform="cols")
 
@@ -1650,6 +1672,24 @@ class DesktopHubApp:
         self._last_processed_sig = proc_sig
 
         # Hydrate config once on load
+        daily = st.get("daily") or {}
+        if daily:
+            u_val = int(daily.get("uploads") or 0)
+            e_val = int(daily.get("episodes") or 0)
+            u_max = int(daily.get("maxUploadsPerDay", 400))
+            e_max = int(daily.get("maxEpisodesPerDay", 400))
+            u_max_str = str(u_max) if u_max > 0 else "∞"
+            e_max_str = str(e_max) if e_max > 0 else "∞"
+            reached = bool(daily.get("limitReached"))
+            self.daily_badge.configure(
+                text="اليوم: رفع %d/%s | حلقات %d/%s" % (u_val, u_max_str, e_val, e_max_str),
+                bg="#78350f" if reached else "#064e3b",
+                fg="#fde68a" if reached else "#6ee7b7",
+            )
+            if not self.config_hydrated:
+                self.var_max_uploads_day.set(str(u_max))
+                self.var_max_eps_day.set(str(e_max))
+
         cfg = st.get("config") or {}
         if not self.config_hydrated and cfg:
             self.config_hydrated = True
@@ -1780,6 +1820,36 @@ class DesktopHubApp:
         self.log_text.configure(state="disabled")
 
     # ---------------- Gather Card Options ----------------
+    def _get_daily_limit_opts(self):
+        try:
+            max_u = max(0, min(100000, int(str(self.var_max_uploads_day.get()).strip() or "400")))
+        except ValueError:
+            max_u = 400
+        try:
+            max_e = max(0, min(100000, int(str(self.var_max_eps_day.get()).strip() or "400")))
+        except ValueError:
+            max_e = 400
+        return {"maxUploadsPerDay": max_u, "maxEpisodesPerDay": max_e}
+
+    def _cmd_save_daily_limits(self):
+        dl = self._get_daily_limit_opts()
+        self.bridge.send_cmd(
+            "saveAutopilotConfig",
+            {"dailyLimits": dl},
+            callback=lambda r: self._on_simple_result(
+                r,
+                "تم حفظ الحد اليومي (%d رفع / %d حلقة)" % (dl["maxUploadsPerDay"], dl["maxEpisodesPerDay"]),
+            ),
+        )
+
+    def _cmd_reset_daily_usage(self):
+        if not messagebox.askyesno("تصفير عداد اليوم", "هل تريد تصفير عداد الرفع والحلقات لليوم؟"):
+            return
+        self.bridge.send_cmd(
+            "resetDailyUsage",
+            callback=lambda r: self._on_simple_result(r, "تم تصفير عداد الحد اليومي"),
+        )
+
     def _get_archive_opts(self):
         try:
             limit = max(0, int(self.var_arch_limit.get().strip() or "0"))
@@ -1789,12 +1859,15 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_arch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
+        dl = self._get_daily_limit_opts()
         opts = {
             "category": self.var_arch_cat.get() or "all",
             "limit": limit,
             "concurrency": conc,
             "skipProcessed": bool(self.var_arch_skip.get()),
             "deleteLocalAfterVerify": bool(self.var_arch_del.get()),
+            "maxUploadsPerDay": dl["maxUploadsPerDay"],
+            "maxEpisodesPerDay": dl["maxEpisodesPerDay"],
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
@@ -1813,12 +1886,15 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_watch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
+        dl = self._get_daily_limit_opts()
         opts = {
             "intervalMinutes": interval,
             "concurrency": conc,
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
+            "maxUploadsPerDay": dl["maxUploadsPerDay"],
+            "maxEpisodesPerDay": dl["maxEpisodesPerDay"],
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
