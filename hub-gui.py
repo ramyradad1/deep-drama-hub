@@ -1467,25 +1467,13 @@ class DesktopHubApp:
         hdr.pack(fill="x", padx=10, pady=(10, 6))
 
         top_row = tk.Frame(hdr, bg=COLORS["surface"])
-        top_row.pack(fill="x", padx=14, pady=(10, 6))
+        top_row.pack(fill="x", padx=14, pady=(10, 4))
 
         title_lbl = tk.Label(top_row, text=self.t("hdr_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 14, "bold"))
         self._reg_text(title_lbl, "hdr_title").pack(side="left")
 
         sub_lbl = tk.Label(top_row, text=self.t("hdr_sub"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9))
-        self._reg_text(sub_lbl, "hdr_sub").pack(side="left", padx=(4, 12))
-
-        self.pill_arch = self._make_pill(top_row, self.t("pill_arch_off"))
-        self.pill_arch.pack(side="left", padx=3)
-
-        self.pill_watch = self._make_pill(top_row, self.t("pill_watch_off"))
-        self.pill_watch.pack(side="left", padx=3)
-
-        self.pill_parallel = self._make_pill(top_row, self.t("pill_par_off"))
-        self.pill_parallel.pack(side="left", padx=3)
-
-        self.pill_always_on = self._make_pill(top_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
-        self._reg_text(self.pill_always_on, "pill_always_on").pack(side="left", padx=3)
+        self._reg_text(sub_lbl, "hdr_sub").pack(side="left", padx=(6, 12))
 
         res_frame = tk.Frame(top_row, bg=COLORS["surface"])
         res_frame.pack(side="right")
@@ -1500,6 +1488,21 @@ class DesktopHubApp:
         self.disk_lbl.pack(side="left")
 
         self.res_lbl = self.ram_lbl
+
+        status_row = tk.Frame(hdr, bg=COLORS["surface"])
+        status_row.pack(fill="x", padx=14, pady=(0, 6))
+
+        self.pill_arch = self._make_pill(status_row, self.t("pill_arch_off"))
+        self.pill_arch.pack(side="left", padx=(0, 4))
+
+        self.pill_watch = self._make_pill(status_row, self.t("pill_watch_off"))
+        self.pill_watch.pack(side="left", padx=4)
+
+        self.pill_parallel = self._make_pill(status_row, self.t("pill_par_off"))
+        self.pill_parallel.pack(side="left", padx=4)
+
+        self.pill_always_on = self._make_pill(status_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
+        self._reg_text(self.pill_always_on, "pill_always_on").pack(side="left", padx=4)
 
         ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
         ctrl_row.pack(fill="x", padx=14, pady=(2, 10))
