@@ -21,9 +21,12 @@
 - **التبويب 2 (`الإحصائيات والجاهزية`):** بطاقات KPI، فحص جاهزية كل السيرفرات (`deep-drama.net`, `Vidara`, `aflam.fun`, `ffmpeg`, `yt-dlp`)، جدول آخر المنشورات، وتصفير سجل الأتمتة.
 - **التبويب 3 (`الإعدادات الكاملة`):** تعديل وحفظ كل إعدادات `database.json` مباشرة (مع إظهار/إخفاء المفاتيح السرية واختبار Vidara و`aflam.fun`).
 
-التشغيل:
-- **Windows:** دبل كليك على **`start-desktop-windows.bat`** (أو `python hub-gui.py`).
+التشغيل والاستكمال على نفس `database.json`:
+- بتقرأ وتكمل **تلقائياً على نفس `database.json`** الموجود في مجلد المشروع (بنفس المفاتيح وسجل الأعمال والحلقات المنشورة بدون أي تكرار).
+- **Windows:** دبل كليك على **`start-desktop-windows.bat`** (أو `python hub-gui.py --db "C:\path\to\database.json" --resume`).
 - **Ubuntu:** `./start-desktop-ubuntu.sh` (أو دبل كليك على أيقونة **`Deep Drama Desktop (1GB RAM)`** بعد `./setup-ubuntu.sh`).
+  - لو خادم الويب (`gui.mjs`) كان شغال في الخلفية، `start-desktop-ubuntu.sh` بيوقفه بأمان قبل فتح واجهة سطح المكتب عشان مايحصلش تعارض كتابة على `database.json` وتوفير الرام، وبيمرّر `--resume` تلقائياً (تقدر تمنعه بـ `--no-resume`).
+  - للاستكمال من ملف `database.json` في مسار تاني: `./start-desktop-ubuntu.sh --db /path/to/database.json`، أو من تبويب **«الإعدادات الكاملة»** بأزرار **«فتح واستكمال من database.json آخر»** و**«دمج database.json مع الحالي»**.
   - لو `tkinter` غير مثبتة: `sudo apt-get update && sudo apt-get install -y python3-tk`.
   - **نصيحة لسيرفرات 1GB RAM:** اضبط عدد الاتصالات على `6–8` داخل الإعدادات.
 

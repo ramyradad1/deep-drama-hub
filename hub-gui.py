@@ -8,6 +8,7 @@ hub-gui.py — Deep Drama Desktop Hub (Python 3 + Tkinter, Zero pip dependencies
 مع نفس قاعدة البيانات database.json ونفس كل الوظائف بنسبة 100%.
 """
 
+import argparse
 import ctypes
 import datetime
 import json
@@ -206,9 +207,11 @@ def find_node_binary():
 class BridgeClient:
     """Thread-safe JSON-lines client around node lib/desktop-bridge.mjs."""
 
-    def __init__(self, node_bin, bridge_path, on_ready=None, on_event=None, on_stderr=None):
+    def __init__(self, node_bin, bridge_path, db_path=None, auto_resume=False, on_ready=None, on_event=None, on_stderr=None):
         self.node_bin = node_bin
         self.bridge_path = bridge_path
+        self.db_path = db_path
+        self.auto_resume = bool(auto_resume)
         self.on_ready = on_ready
         self.on_event = on_event
         self.on_stderr = on_stderr
@@ -233,7 +236,13 @@ class BridgeClient:
         if os.name == "nt":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-        self.proc = subprocess.Popen([self.node_bin, self.bridge_path], **kwargs)
+        cmd = [self.node_bin, self.bridge_path]
+        if self.db_path:
+            cmd.extend(["--db", self.db_path])
+        if self.auto_resume:
+            cmd.append("--resume")
+
+        self.proc = subprocess.Popen(cmd, **kwargs)
         self.running = True
         t_out = threading.Thread(target=self._reader_loop, args=(self.proc.stdout, "stdout"), daemon=True)
         t_err = threading.Thread(target=self._reader_loop, args=(self.proc.stderr, "stderr"), daemon=True)
@@ -340,9 +349,11 @@ class BridgeClient:
 
 
 class DesktopHubApp:
-    def __init__(self, root, node_bin):
+    def __init__(self, root, node_bin, db_path=None, auto_resume=False):
         self.root = root
         self.node_bin = node_bin
+        self.db_path = db_path
+        self.auto_resume = bool(auto_resume)
         self.root.title("Deep Drama Desktop Hub — الأتمتة والمراقبة بالتوازي")
         self.root.geometry("1200x780")
         self.root.minsize(960, 650)
@@ -352,7 +363,9 @@ class DesktopHubApp:
         self.state = {}
         self.settings = {}
         self.history = {}
+        self.db_info = {}
         self.config_hydrated = False
+        self.settings_loaded = False
         self.log_entries = []
         self.log_filter = "all"
         self.watcher_next_check_at = 0
@@ -367,14 +380,7 @@ class DesktopHubApp:
         self._build_statusbar()
 
         # Start backend bridge
-        self.bridge = BridgeClient(
-            node_bin=self.node_bin,
-            bridge_path=BRIDGE_PATH,
-            on_ready=self._on_bridge_ready,
-            on_event=self._on_bridge_event,
-            on_stderr=self._on_bridge_stderr,
-        )
-        self.bridge.start()
+        self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
 
         # Close handler
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -383,6 +389,19 @@ class DesktopHubApp:
         self.root.after(100, self._poll_bridge)
         self.root.after(1000, self._tick_countdown)
         self.root.after(3000, self._tick_resources)
+
+    def _create_and_start_bridge(self, db_path=None, auto_resume=False):
+        client = BridgeClient(
+            node_bin=self.node_bin,
+            bridge_path=BRIDGE_PATH,
+            db_path=db_path,
+            auto_resume=auto_resume,
+            on_ready=self._on_bridge_ready,
+            on_event=self._on_bridge_event,
+            on_stderr=self._on_bridge_stderr,
+        )
+        client.start()
+        return client
 
     # ---------------- Styling ----------------
     def _setup_styles(self):
@@ -990,6 +1009,17 @@ class DesktopHubApp:
                 self._make_btn(grid, "👁 إظهار/إخفاء", _toggle, bg=COLORS["dark_btn"], pad_x=8, pad_y=3, font_size=8).grid(row=row, column=2, padx=(6, 0), pady=4)
             return ent
 
+        # Section 0: Database Continuity (database.json)
+        s0 = make_section("🗄️ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار")
+        self.db_info_path_lbl = tk.Label(s0, text="المسار النشط: جاري التحميل...", bg=COLORS["surface"], fg=COLORS["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+        self.db_info_path_lbl.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 3))
+        self.db_info_meta_lbl = tk.Label(s0, text="الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  aflam.fun Key: —", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.db_info_meta_lbl.grid(row=1, column=0, columnspan=3, sticky="w", pady=(0, 6))
+        db_btns = tk.Frame(s0, bg=COLORS["surface"])
+        db_btns.grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 2))
+        self._make_btn(db_btns, "📂 فتح واستكمال من database.json آخر", self._cmd_switch_db, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8).pack(side="left", padx=(0, 8))
+        self._make_btn(db_btns, "📥 دمج database.json مع الحالي", self._cmd_merge_db, bg=COLORS["purple"], hover="#7c3aed", pad_x=10, pad_y=4, font_size=8).pack(side="left")
+
         # Section 1: Storage & Download Defaults
         s1 = make_section("📁 مجلد الحفظ وإعدادات التنزيل الافتراضية")
         add_entry(s1, 0, "مجلد الحفظ (outDir):", "outDir", SCRIPT_DIR)
@@ -1056,9 +1086,11 @@ class DesktopHubApp:
         # Save bar
         save_bar = tk.Frame(inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         save_bar.pack(fill="x", padx=6, pady=(6, 12))
-        self._make_btn(save_bar, "💾 حفظ الإعدادات في database.json", self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10).pack(side="left", padx=12, pady=10)
+        self.btn_save_settings = self._make_btn(save_bar, "💾 حفظ الإعدادات في database.json", self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10)
+        self.btn_save_settings.configure(state="disabled")
+        self.btn_save_settings.pack(side="left", padx=12, pady=10)
         self._make_btn(save_bar, "🔄 إعادة تحميل", self._cmd_reload_settings, bg=COLORS["dark_btn"], pad_x=12, pad_y=7, font_size=9).pack(side="left", pady=10)
-        self.settings_msg = tk.Label(save_bar, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 9, "bold"))
+        self.settings_msg = tk.Label(save_bar, text="جاري تحميل الإعدادات الحالية...", bg=COLORS["surface"], fg=COLORS["muted"], font=("Segoe UI", 9, "bold"))
         self.settings_msg.pack(side="right", padx=14)
 
     # ---------------- Bottom Status Bar ----------------
@@ -1079,17 +1111,112 @@ class DesktopHubApp:
         self.bridge.pump_messages()
         self.root.after(100, self._poll_bridge)
 
+    def _update_db_info_ui(self, info):
+        if not isinstance(info, dict):
+            return
+        self.db_info = info
+        meta = info.get("dbMeta") or {}
+        db_path = info.get("dbPath") or meta.get("path") or "database.json"
+        size_str = fmt_bytes(meta.get("sizeBytes") or 0)
+        p_cnt = info.get("processedCount")
+        if p_cnt is None:
+            p_cnt = (meta.get("counts") or {}).get("autopilotProcessed", 0)
+        ep_cnt = info.get("processedEpisodesCount")
+        if ep_cnt is None:
+            ep_cnt = 0
+        v_ok = "✓" if info.get("hasVidaraKey") else "✖"
+        a_ok = "✓" if info.get("hasAflamKey") else "✖"
+        self.db_lbl.configure(text="DB: %s (%s) | أعمال: %s | Vidara:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, a_ok))
+        self.db_info_path_lbl.configure(text="المسار النشط: %s  (%s)" % (db_path, size_str))
+        self.db_info_meta_lbl.configure(
+            text="أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  aflam.fun Key: %s" % (p_cnt, ep_cnt, v_ok, a_ok)
+        )
+
     def _on_bridge_ready(self, msg):
         ver = msg.get("nodeVersion", "")
-        db_path = msg.get("dbPath", "database.json")
         self.status_lbl.configure(text="● متصل بالمحرك الخلفي (Node %s)" % ver, fg=COLORS["ok"])
-        self.db_lbl.configure(text="DB: %s" % db_path)
-        self._toast("جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي", COLORS["ok"])
+        self._update_db_info_ui(msg)
+        p_cnt = int(msg.get("processedCount") or 0)
+        ep_cnt = int(msg.get("processedEpisodesCount") or 0)
+        if p_cnt > 0:
+            self._toast(
+                "✓ تم تحميل database.json بنجاح — استكمال من %d عمل منشور و %d حلقة (لن يتم تكرارها)" % (p_cnt, ep_cnt),
+                COLORS["ok"],
+            )
+        else:
+            self._toast("جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي", COLORS["ok"])
         if msg.get("state"):
             self._apply_state(msg["state"])
+        self._cmd_refresh_db_info()
         self._cmd_reload_settings()
         self._cmd_refresh_history()
         self._tick_resources()
+
+    def _cmd_refresh_db_info(self):
+        self.bridge.send_cmd(
+            "getDbInfo",
+            callback=lambda r: self._update_db_info_ui(r.get("data")) if r.get("ok") else None,
+        )
+
+    def _cmd_switch_db(self):
+        chosen = filedialog.askopenfilename(
+            title="اختر ملف database.json للاستكمال عليه",
+            initialdir=os.path.dirname(self.db_path) if self.db_path else SCRIPT_DIR,
+            filetypes=[("JSON Database", "*.json"), ("All Files", "*.*")],
+        )
+        if not chosen:
+            return
+        active = bool(
+            self.state.get("archiveRunning")
+            or self.state.get("archiveWorkerActive")
+            or self.state.get("watcherEnabled")
+            or self.state.get("watcherWorkerActive")
+        )
+        if active:
+            if not messagebox.askyesno(
+                "تبديل قاعدة البيانات",
+                "الأتمتة أو المراقبة تعمل حالياً.\nهل تريد إيقافهما بأمان والتحويل إلى الملف المحدد؟",
+            ):
+                return
+        self.settings_loaded = False
+        self.config_hydrated = False
+        self.btn_save_settings.configure(state="disabled")
+        self.log_entries.clear()
+        self._set_log_filter(self.log_filter)
+        self._toast("🔄 جاري التبديل إلى %s ..." % chosen, COLORS["info"])
+        self.bridge.stop()
+        self.db_path = os.path.abspath(chosen)
+        self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
+
+    def _cmd_merge_db(self):
+        chosen = filedialog.askopenfilename(
+            title="اختر ملف database.json لدمجه مع الملف الحالي بدون فقدان البيانات",
+            initialdir=os.path.dirname(self.db_path) if self.db_path else SCRIPT_DIR,
+            filetypes=[("JSON Database", "*.json"), ("All Files", "*.*")],
+        )
+        if not chosen:
+            return
+        if not messagebox.askyesno(
+            "تأكيد الدمج الآمن",
+            "سيتم دمج السجل والإعدادات من:\n%s\nمع قاعدة البيانات الحالية بدون حذف الأعمال المنشورة سابقاً.\nهل تريد المتابعة؟" % chosen,
+        ):
+            return
+
+        def _done(resp):
+            if resp.get("ok"):
+                d = resp.get("data") or {}
+                self._update_db_info_ui(d)
+                if d.get("state"):
+                    self._apply_state(d["state"])
+                self._cmd_reload_settings()
+                self._cmd_refresh_history()
+                self.settings_msg.configure(text="✓ تم دمج قاعدة البيانات بنجاح!", fg=COLORS["ok"])
+                self._toast("✓ تم دمج database.json — إجمالي الأعمال المسجلة: %s" % d.get("processedCount", 0), COLORS["ok"])
+            else:
+                self.settings_msg.configure(text="✖ " + str(resp.get("error")), fg=COLORS["err"])
+                self._toast("✖ فشل الدمج: " + str(resp.get("error")), COLORS["err"])
+
+        self.bridge.send_cmd("importDb", {"filePath": os.path.abspath(chosen)}, callback=_done)
 
     def _on_bridge_event(self, ev):
         etype = ev.get("type")
@@ -1562,10 +1689,14 @@ class DesktopHubApp:
     def _cmd_reload_settings(self):
         def _done(resp):
             if not resp.get("ok"):
+                self.settings_msg.configure(text="✖ تعذّر تحميل الإعدادات الحالية", fg=COLORS["err"])
                 return
             d = resp.get("data") or {}
             s = d.get("settings") or {}
             self.settings = s
+            self.settings_loaded = True
+            self.btn_save_settings.configure(state="normal")
+            self.settings_msg.configure(text="✓ الإعدادات محمّلة من database.json", fg=COLORS["muted"])
             self.current_out_dir = s.get("outDir") or SCRIPT_DIR
             for key, var in self.set_vars.items():
                 if key == "customDomains":
@@ -1581,6 +1712,9 @@ class DesktopHubApp:
         self.bridge.send_cmd("getSettings", callback=_done)
 
     def _cmd_save_settings(self):
+        if not self.settings_loaded:
+            self._toast("⚠ انتظر حتى يتم تحميل الإعدادات من database.json أولاً", COLORS["warn"])
+            return
         payload = {}
         for key, var in self.set_vars.items():
             if key in ("autoTranslateSubs", "cleanSubs"):
@@ -1596,6 +1730,7 @@ class DesktopHubApp:
         def _done(resp):
             if resp.get("ok"):
                 self.current_out_dir = payload.get("outDir") or SCRIPT_DIR
+                self._cmd_refresh_db_info()
                 self.settings_msg.configure(text="✓ تم حفظ الإعدادات بنجاح في database.json", fg=COLORS["ok"])
                 self._toast("✓ تم حفظ الإعدادات بنجاح", COLORS["ok"])
             else:
@@ -1658,6 +1793,15 @@ class DesktopHubApp:
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Deep Drama Desktop Hub (Python Tkinter)")
+    parser.add_argument("--db", dest="db_path", default=None, help="Path to existing database.json to continue from")
+    parser.add_argument("--resume", action="store_true", help="Auto-resume active archive/watcher from database.json")
+    parser.add_argument("--no-resume", action="store_true", help="Disable auto-resume on boot")
+    args = parser.parse_args()
+
+    auto_resume = bool(args.resume and not args.no_resume)
+    resolved_db = os.path.abspath(args.db_path) if args.db_path else None
+
     if not os.path.exists(BRIDGE_PATH):
         messagebox.showerror("خطأ", "ملف الجسر غير موجود:\n%s" % BRIDGE_PATH)
         sys.exit(1)
@@ -1676,7 +1820,7 @@ def main():
         sys.exit(1)
 
     root = tk.Tk()
-    DesktopHubApp(root, node_bin)
+    DesktopHubApp(root, node_bin, db_path=resolved_db, auto_resume=auto_resume)
     root.mainloop()
 
 

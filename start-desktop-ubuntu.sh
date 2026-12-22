@@ -43,4 +43,31 @@ if ! command -v ffmpeg >/dev/null 2>&1 && [ ! -x "$SCRIPT_DIR/tools/ffmpeg" ]; t
   node dd-download.mjs --install-ffmpeg || true
 fi
 
-exec python3 "$SCRIPT_DIR/hub-gui.py" "$@"
+# Safe single-writer handoff: stop background web server if running so both never write database.json simultaneously
+TARGET_PORT="${PORT:-17321}"
+if node -e "fetch('http://127.0.0.1:${TARGET_PORT}/api/config',{signal:AbortSignal.timeout(800)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then
+  echo "🔄 جاري إيقاف خادم الويب (gui.mjs) بأمان لحماية database.json وتوفير الرام..."
+  "$SCRIPT_DIR/stop-ubuntu.sh" || true
+  sleep 1
+fi
+
+# Detect explicit --db / --no-resume flags
+HAS_DB_FLAG=0
+HAS_NO_RESUME=0
+for arg in "$@"; do
+  case "$arg" in
+    --db|--db=*) HAS_DB_FLAG=1 ;;
+    --no-resume) HAS_NO_RESUME=1 ;;
+  esac
+done
+
+if [ "$HAS_DB_FLAG" -eq 0 ] && [ -f "$SCRIPT_DIR/database.json" ]; then
+  echo "✓ الاستكمال على نفس قاعدة البيانات: $SCRIPT_DIR/database.json"
+fi
+
+EXTRA_ARGS=()
+if [ "$HAS_NO_RESUME" -eq 0 ]; then
+  EXTRA_ARGS+=(--resume)
+fi
+
+exec python3 "$SCRIPT_DIR/hub-gui.py" "${EXTRA_ARGS[@]}" "$@"
