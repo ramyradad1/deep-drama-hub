@@ -334,6 +334,7 @@ STRINGS = {
         "tab_settings": "  ⚙ Settings  ",
         "daily_label": "▤ Daily Limit:",
         "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
+        "daily_badge_voe": "⚡ VOE Active (Vidara %d/%s | VOE %d | Ep %d/%s)",
         "daily_badge_limit": "⏸ Limit (%d/%s | %d/%s) · Resume in %s (%s)",
         "daily_uploads": "Uploads/day:",
         "daily_episodes": "Episodes/day:",
@@ -456,6 +457,12 @@ STRINGS = {
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (optional):",
         "btn_test_vid": "◇ Test Vidara Connection",
+        "sec_voe": "⚡ VOE.sx Upload & Auto-Failover",
+        "lbl_voe_key": "VOE API Key:",
+        "lbl_voe_base": "VOE API Base:",
+        "lbl_voe_fld": "VOE Folder ID (optional):",
+        "lbl_upload_mode": "Upload Host Mode:",
+        "btn_test_voe": "◇ Test VOE Connection",
         "sec_aflam": "⇄ aflam.fun Publishing Settings",
         "lbl_af_url": "Site URL (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -564,6 +571,7 @@ STRINGS = {
         "tab_settings": "  ⚙ الإعدادات الكاملة  ",
         "daily_label": "▤ الحد اليومي:",
         "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
+        "daily_badge_voe": "⚡ VOE نشط (Vidara %d/%s | VOE %d | حلقات %d/%s)",
         "daily_badge_limit": "⏸ الحد (%d/%s | %d/%s) · استئناف خلال %s (%s)",
         "daily_uploads": "رفع/يوم:",
         "daily_episodes": "حلقات/يوم:",
@@ -686,6 +694,12 @@ STRINGS = {
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (اختياري):",
         "btn_test_vid": "◇ اختبار اتصال Vidara",
+        "sec_voe": "⚡ إعدادات VOE.sx (تحويل تلقائي بدون حد 400)",
+        "lbl_voe_key": "VOE API Key:",
+        "lbl_voe_base": "VOE API Base:",
+        "lbl_voe_fld": "VOE Folder ID (اختياري):",
+        "lbl_upload_mode": "وضع سيرفر الرفع:",
+        "btn_test_voe": "◇ اختبار اتصال VOE",
         "sec_aflam": "⇄ إعدادات النشر على aflam.fun",
         "lbl_af_url": "رابط الموقع (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -2444,6 +2458,20 @@ class DesktopHubApp:
         self.vidara_test_lbl = tk.Label(v_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.vidara_test_lbl.pack(side="left", padx=10)
 
+        # Section 2B: VOE.sx Auto-Failover
+        s2b = make_section("sec_voe")
+        add_entry(s2b, 0, "lbl_voe_key", "voeApiKey", "", secret=True)
+        add_entry(s2b, 1, "lbl_voe_base", "voeApiBase", "https://voe.sx/api")
+        add_entry(s2b, 2, "lbl_voe_fld", "voeFolderId", "")
+        self._reg_text(tk.Label(s2b, text=self.t("lbl_upload_mode"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_upload_mode").grid(row=3, column=0, sticky="w", pady=4)
+        self.set_vars["uploadHostMode"] = tk.StringVar(value="auto")
+        ttk.Combobox(s2b, textvariable=self.set_vars["uploadHostMode"], values=["auto", "vidara", "voe"], state="readonly").grid(row=3, column=1, sticky="ew", pady=4)
+        voe_row = tk.Frame(s2b, bg=COLORS["surface"])
+        voe_row.grid(row=4, column=1, sticky="w", pady=(6, 2))
+        self._reg_text(self._make_btn(voe_row, self.t("btn_test_voe"), self._cmd_test_voe, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_voe").pack(side="left")
+        self.voe_test_lbl = tk.Label(voe_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self.voe_test_lbl.pack(side="left", padx=10)
+
         # Section 3: aflam.fun
         s3 = make_section("sec_aflam")
         add_entry(s3, 0, "lbl_af_url", "aflamSiteUrl", "https://aflam.fun")
@@ -2874,12 +2902,14 @@ class DesktopHubApp:
         if not d:
             return
         u_val = int(d.get("uploads") or 0)
+        voe_val = int(d.get("voeUploads") or 0)
         e_val = int(d.get("episodes") or 0)
         u_max = int(d.get("maxUploadsPerDay", 400))
         e_max = int(d.get("maxEpisodesPerDay", 400))
         u_max_s = str(u_max) if u_max > 0 else "∞"
         e_max_s = str(e_max) if e_max > 0 else "∞"
         reached = bool(d.get("limitReached"))
+        voe_active = bool(d.get("voeFallbackActive"))
         if reached:
             resume_at_ms = float(d.get("resumeAt") or d.get("resetAt") or 0)
             if resume_at_ms > 0:
@@ -2890,13 +2920,14 @@ class DesktopHubApp:
                 target_utc = "00:00 UTC"
             cd_str = fmt_duration(rem_sec)
             txt = self.t("daily_badge_limit", u_val, u_max_s, e_val, e_max_s, cd_str, target_utc)
+            bg_c, fg_c = "#78350f", "#fde68a"
+        elif voe_active:
+            txt = self.t("daily_badge_voe", u_val, u_max_s, voe_val, e_val, e_max_s)
+            bg_c, fg_c = "#1e3a8a", "#93c5fd"
         else:
             txt = self.t("daily_badge", u_val, u_max_s, e_val, e_max_s)
-        self.daily_badge.configure(
-            text=txt,
-            bg="#78350f" if reached else "#064e3b",
-            fg="#fde68a" if reached else "#6ee7b7",
-        )
+            bg_c, fg_c = "#064e3b", "#6ee7b7"
+        self.daily_badge.configure(text=txt, bg=bg_c, fg=fg_c)
 
     def _tick_countdown(self):
         try:
@@ -3312,6 +3343,8 @@ class DesktopHubApp:
                 "subLangs": "ar,en",
                 "aflamStatus": "published",
                 "vidaraApiBase": "https://api.vidara.so/v1",
+                "voeApiBase": "https://voe.sx/api",
+                "uploadHostMode": "auto",
                 "aflamSiteUrl": "https://aflam.fun",
                 "desktopLang": "en",
             }
@@ -3383,6 +3416,22 @@ class DesktopHubApp:
                 self.vidara_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
         self.bridge.send_cmd("testVidara", params, callback=_done)
+
+    def _cmd_test_voe(self):
+        self.voe_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
+        params = {
+            "apiKey": self.set_vars["voeApiKey"].get().strip(),
+            "apiBase": self.set_vars["voeApiBase"].get().strip(),
+        }
+
+        def _done(resp):
+            if resp.get("ok"):
+                d = resp.get("data") or {}
+                self.voe_test_lbl.configure(text="✓ " + self.t("rd_connected", d.get("email") or "ok"), fg=COLORS["ok"])
+            else:
+                self.voe_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
+
+        self.bridge.send_cmd("testVoe", params, callback=_done)
 
     def _cmd_test_aflam(self):
         self.aflam_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])

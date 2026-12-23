@@ -63,6 +63,9 @@ import {
   normalizeVidaraUrls,
 } from './lib/vidara-upload.mjs';
 import {
+  getVoeAccountInfo,
+} from './lib/voe-upload.mjs';
+import {
   mapCategoriesForAflam,
   makeAflamSlug,
   testAflamConnection,
@@ -118,6 +121,10 @@ const DEFAULT_SETTINGS = {
   vidaraApiBase: 'https://api.vidara.so/v1',
   vidaraFolderId: '',
   vidaraDeleteAfterUpload: false,
+  voeApiKey: '',
+  voeApiBase: 'https://voe.sx/api',
+  voeFolderId: '',
+  uploadHostMode: 'auto',
   aflamAutoPublish: false,
   aflamDeleteAfterPublish: false,
   aflamSiteUrl: 'https://aflam.fun',
@@ -1629,6 +1636,7 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST' && p === '/api/settings') {
     const prevVidaraKey = String((settings && settings.vidaraApiKey) || '').trim();
+    const prevVoeKey = String((settings && settings.voeApiKey) || '').trim();
     const body = await readBody(req);
     settings = {
       ...settings,
@@ -1641,8 +1649,12 @@ async function handleApi(req, res, url) {
     db.data.settings = settings;
     await db.saveNow();
     const nextVidaraKey = String((settings && settings.vidaraApiKey) || '').trim();
+    const nextVoeKey = String((settings && settings.voeApiKey) || '').trim();
     if (nextVidaraKey && nextVidaraKey !== prevVidaraKey) {
       await autopilot.onVidaraKeyChanged();
+    }
+    if (nextVoeKey && nextVoeKey !== prevVoeKey) {
+      await autopilot.onVoeKeyChanged();
     }
     if (body.scheduleAt) {
       const targetMs = new Date(body.scheduleAt).getTime();
@@ -2359,6 +2371,19 @@ async function handleApi(req, res, url) {
       const user = await getVidaraUserInfo(apiKey, { apiBase });
       const folders = await listVidaraFolders(apiKey, { apiBase }).catch(() => []);
       return json(res, 200, { ok: true, user, folders });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.message });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/voe/test') {
+    const body = await readBody(req).catch(() => ({}));
+    const apiKey = String(body.apiKey || settings.voeApiKey || '').trim();
+    const apiBase = String(body.apiBase || settings.voeApiBase || '').trim() || undefined;
+    if (!apiKey) return json(res, 200, { ok: false, error: 'أدخل مفتاح VOE API Key أولاً' });
+    try {
+      const user = await getVoeAccountInfo(apiKey, { apiBase });
+      return json(res, 200, { ok: true, user });
     } catch (e) {
       return json(res, 200, { ok: false, error: e.message });
     }

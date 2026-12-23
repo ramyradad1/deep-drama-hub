@@ -952,6 +952,37 @@
     </section>
 
     <section class="panel">
+      <h2>⚡ الرفع الاحتياطي التلقائي على VOE.sx (بدون حد 400/يوم)</h2>
+      <p class="hint" style="margin-top:4px">لو حطيت مفتاح API الخاص بـ <strong>VOE.sx</strong>، أول ما Vidara يوصل للحد اليومي (400/400 أو 429) الأداة بتحوّل الرفع تلقائياً فوراً على VOE وتكمل نشر على <code>aflam.fun</code> 24/7 بدون ما تقف!</p>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label class="field" for="setVoeKey">VOE API Key</label>
+          <input type="password" id="setVoeKey" placeholder="ضع مفتاح API الخاص بحسابك على VOE.sx..." dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setVoeApiBase">رابط VOE API Base</label>
+          <input type="text" id="setVoeApiBase" value="https://voe.sx/api" placeholder="https://voe.sx/api" dir="ltr" />
+        </div>
+        <div>
+          <label class="field" for="setUploadHostMode">وضع سيرفر الرفع</label>
+          <select id="setUploadHostMode">
+            <option value="auto">تلقائي (Vidara أولاً ثم VOE)</option>
+            <option value="vidara">Vidara فقط</option>
+            <option value="voe">VOE فقط</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;max-width:280px">
+        <label class="field" for="setVoeFolder">VOE Folder ID (اختياري)</label>
+        <input type="text" id="setVoeFolder" placeholder="مثال: 0 أو رقم المجلد" dir="ltr" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn-ok btn-sm" id="btnTestVoe" type="button">🔌 اختبار اتصال VOE وحفظ المفتاح</button>
+      </div>
+      <div id="voeStatus" class="hint" style="margin-top:8px"></div>
+    </section>
+
+    <section class="panel">
       <h2>🚀 النشر التلقائي على aflam.fun (deep-drama-clone)</h2>
       <p class="hint" style="margin-top:4px">يرسل المسلسل بنفس <strong>التصنيفات والبوستر والقصة</strong> تلقائياً بعد رفعه على Vidara إلى نقطة <code>POST /api/ingest</code> في موقعك — انسخ قيمة <code>INGEST_API_KEY</code> من إعدادات Vercel:</p>
       <div class="grid-3" style="margin-top:10px">
@@ -1213,6 +1244,10 @@
     $('setVidaraFolder').value = s.vidaraFolderId || '';
     $('setVidaraDeleteLocal').checked = !!s.vidaraDeleteAfterUpload;
     $('setVidaraAutoUpload').checked = !!s.vidaraAutoUpload;
+    if ($('setVoeKey')) $('setVoeKey').value = s.voeApiKey || '';
+    if ($('setVoeApiBase')) $('setVoeApiBase').value = s.voeApiBase || 'https://voe.sx/api';
+    if ($('setVoeFolder')) $('setVoeFolder').value = s.voeFolderId || '';
+    if ($('setUploadHostMode')) $('setUploadHostMode').value = s.uploadHostMode || 'auto';
     $('setAflamUrl').value = s.aflamSiteUrl || 'https://aflam.fun';
     $('setAflamKey').value = s.aflamIngestKey || '';
     $('setAflamStatus').value = s.aflamStatus || 'published';
@@ -2317,6 +2352,10 @@
       vidaraFolderId: $('setVidaraFolder').value,
       vidaraDeleteAfterUpload: $('setVidaraDeleteLocal').checked,
       vidaraAutoUpload: $('vidaraAutoUpload').checked,
+      voeApiKey: $('setVoeKey') ? $('setVoeKey').value.trim() : '',
+      voeApiBase: $('setVoeApiBase') ? ($('setVoeApiBase').value.trim() || 'https://voe.sx/api') : 'https://voe.sx/api',
+      voeFolderId: $('setVoeFolder') ? $('setVoeFolder').value.trim() : '',
+      uploadHostMode: $('setUploadHostMode') ? $('setUploadHostMode').value : 'auto',
       aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun',
       aflamIngestKey: $('setAflamKey').value.trim(),
       aflamStatus: $('setAflamStatus').value,
@@ -2415,6 +2454,25 @@
     await api('/api/settings', { vidaraApiKey: key, vidaraApiBase: apiBase, vidaraFolderId: sel.value });
     toast('✓ تم الاتصال بحساب Vidara وحفظ المفتاح!', 'ok');
   });
+  if ($('btnTestVoe')) {
+    $('btnTestVoe').addEventListener('click', async () => {
+      const key = $('setVoeKey').value.trim();
+      const apiBase = $('setVoeApiBase').value.trim() || 'https://voe.sx/api';
+      const folderId = $('setVoeFolder').value.trim();
+      const mode = $('setUploadHostMode').value || 'auto';
+      $('voeStatus').textContent = 'جاري الاتصال بحسابك على VOE.sx...';
+      const r = await api('/api/voe/test', { apiKey: key, apiBase });
+      if (!r.ok) {
+        $('voeStatus').innerHTML = `<span style="color:var(--err)">✖ ${esc(r.error)}</span>`;
+        toast('✖ ' + r.error, 'err');
+        return;
+      }
+      const u = r.user || {};
+      $('voeStatus').innerHTML = `<span style="color:var(--ok)">✓ متصل بـ VOE: ${esc(u.email || u.username || 'OK')}</span>`;
+      await api('/api/settings', { voeApiKey: key, voeApiBase: apiBase, voeFolderId: folderId, uploadHostMode: mode });
+      toast('✓ تم الاتصال بحساب VOE وحفظ المفتاح!', 'ok');
+    });
+  }
   $('btnOpenVidaraTxt').addEventListener('click', async () => {
     const u = await api('/api/vidara/uploads');
     if (u.ok && u.total > 0) api('/api/open', { path: u.txtPath });
@@ -2489,6 +2547,10 @@
     setVidaraFolder: () => ({ vidaraFolderId: $('setVidaraFolder').value }),
     setVidaraDeleteLocal: () => ({ vidaraDeleteAfterUpload: $('setVidaraDeleteLocal').checked }),
     setVidaraAutoUpload: () => ({ vidaraAutoUpload: $('setVidaraAutoUpload').checked }),
+    setVoeKey: () => ({ voeApiKey: $('setVoeKey').value.trim() }),
+    setVoeApiBase: () => ({ voeApiBase: $('setVoeApiBase').value.trim() || 'https://voe.sx/api' }),
+    setVoeFolder: () => ({ voeFolderId: $('setVoeFolder').value.trim() }),
+    setUploadHostMode: () => ({ uploadHostMode: $('setUploadHostMode').value || 'auto' }),
     setAflamUrl: () => ({ aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun' }),
     setAflamKey: () => ({ aflamIngestKey: $('setAflamKey').value.trim() }),
     setAflamStatus: () => ({ aflamStatus: $('setAflamStatus').value }),
@@ -2619,6 +2681,8 @@
           const cd = remSec >= 3600 ? `${hh}س ${mm}د` : (remSec >= 60 ? `${mm}د ${ss}ث` : `${ss}ث`);
           const targetUtc = new Date(d.resumeAt).toISOString().slice(11, 16) + ' UTC';
           dbadge.textContent = `⏸ الحد (${d.uploads || 0}/${uMax} | ${d.episodes || 0}/${eMax}) · استئناف خلال ${cd} (${targetUtc})`;
+        } else if (d.voeFallbackActive) {
+          dbadge.textContent = `⚡ VOE نشط (Vidara ${d.uploads || 0}/${uMax} | VOE ${d.voeUploads || 0} | حلقات ${d.episodes || 0}/${eMax})`;
         } else {
           dbadge.textContent = `اليوم: رفع ${d.uploads || 0} / ${uMax} | حلقات ${d.episodes || 0} / ${eMax}`;
         }
