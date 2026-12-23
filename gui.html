@@ -976,6 +976,9 @@
         <label class="field" for="setVoeFolder">VOE Folder ID (اختياري)</label>
         <input type="text" id="setVoeFolder" placeholder="مثال: 0 أو رقم المجلد" dir="ltr" />
       </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="setAutoMirrorVoeToVidara" checked /> 🔁 نسخ ما يُرفع على VOE تلقائياً إلى Vidara أيضاً (سيرفرين لكل حلقة)</label>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn-ok btn-sm" id="btnTestVoe" type="button">🔌 اختبار اتصال VOE وحفظ المفتاح</button>
       </div>
@@ -1248,6 +1251,7 @@
     if ($('setVoeApiBase')) $('setVoeApiBase').value = s.voeApiBase || 'https://voe.sx/api';
     if ($('setVoeFolder')) $('setVoeFolder').value = s.voeFolderId || '';
     if ($('setUploadHostMode')) $('setUploadHostMode').value = s.uploadHostMode || 'auto';
+    if ($('setAutoMirrorVoeToVidara')) $('setAutoMirrorVoeToVidara').checked = s.autoMirrorVoeToVidara !== false;
     $('setAflamUrl').value = s.aflamSiteUrl || 'https://aflam.fun';
     $('setAflamKey').value = s.aflamIngestKey || '';
     $('setAflamStatus').value = s.aflamStatus || 'published';
@@ -2356,6 +2360,7 @@
       voeApiBase: $('setVoeApiBase') ? ($('setVoeApiBase').value.trim() || 'https://voe.sx/api') : 'https://voe.sx/api',
       voeFolderId: $('setVoeFolder') ? $('setVoeFolder').value.trim() : '',
       uploadHostMode: $('setUploadHostMode') ? $('setUploadHostMode').value : 'auto',
+      autoMirrorVoeToVidara: $('setAutoMirrorVoeToVidara') ? $('setAutoMirrorVoeToVidara').checked : true,
       aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun',
       aflamIngestKey: $('setAflamKey').value.trim(),
       aflamStatus: $('setAflamStatus').value,
@@ -2551,6 +2556,7 @@
     setVoeApiBase: () => ({ voeApiBase: $('setVoeApiBase').value.trim() || 'https://voe.sx/api' }),
     setVoeFolder: () => ({ voeFolderId: $('setVoeFolder').value.trim() }),
     setUploadHostMode: () => ({ uploadHostMode: $('setUploadHostMode').value || 'auto' }),
+    setAutoMirrorVoeToVidara: () => ({ autoMirrorVoeToVidara: $('setAutoMirrorVoeToVidara').checked }),
     setAflamUrl: () => ({ aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun' }),
     setAflamKey: () => ({ aflamIngestKey: $('setAflamKey').value.trim() }),
     setAflamStatus: () => ({ aflamStatus: $('setAflamStatus').value }),
@@ -2685,6 +2691,9 @@
           dbadge.textContent = `⚡ VOE نشط (Vidara ${d.uploads || 0}/${uMax} | VOE ${d.voeUploads || 0} | حلقات ${d.episodes || 0}/${eMax})`;
         } else {
           dbadge.textContent = `اليوم: رفع ${d.uploads || 0} / ${uMax} | حلقات ${d.episodes || 0} / ${eMax}`;
+        }
+        if ((st.vidaraMirrorQueuedCount || 0) > 0) {
+          dbadge.textContent += ` · انتظار Vidara: ${st.vidaraMirrorQueuedCount}`;
         }
       }
       if (!apConfigHydrated) {

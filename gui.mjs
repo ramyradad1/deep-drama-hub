@@ -125,6 +125,7 @@ const DEFAULT_SETTINGS = {
   voeApiBase: 'https://voe.sx/api',
   voeFolderId: '',
   uploadHostMode: 'auto',
+  autoMirrorVoeToVidara: true,
   aflamAutoPublish: false,
   aflamDeleteAfterPublish: false,
   aflamSiteUrl: 'https://aflam.fun',
@@ -2586,6 +2587,11 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST' && p === '/api/autopilot/reset-daily') {
     const out = await autopilot.resetDailyUsage();
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/mirror-now') {
+    const out = autopilot.runVidaraMirrorNow();
     return json(res, 200, out);
   }
 

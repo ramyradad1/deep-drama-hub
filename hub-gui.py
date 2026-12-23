@@ -335,6 +335,7 @@ STRINGS = {
         "daily_label": "▤ Daily Limit:",
         "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
         "daily_badge_voe": "⚡ VOE Active (Vidara %d/%s | VOE %d | Ep %d/%s)",
+        "mirror_suffix": " · Mirror Q: %d",
         "daily_badge_limit": "⏸ Limit (%d/%s | %d/%s) · Resume in %s (%s)",
         "daily_uploads": "Uploads/day:",
         "daily_episodes": "Episodes/day:",
@@ -463,6 +464,7 @@ STRINGS = {
         "lbl_voe_fld": "VOE Folder ID (optional):",
         "lbl_upload_mode": "Upload Host Mode:",
         "btn_test_voe": "◇ Test VOE Connection",
+        "chk_mirror_vidara": "Auto-mirror VOE uploads to Vidara (dual servers)",
         "sec_aflam": "⇄ aflam.fun Publishing Settings",
         "lbl_af_url": "Site URL (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -572,6 +574,7 @@ STRINGS = {
         "daily_label": "▤ الحد اليومي:",
         "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
         "daily_badge_voe": "⚡ VOE نشط (Vidara %d/%s | VOE %d | حلقات %d/%s)",
+        "mirror_suffix": " · انتظار Vidara: %d",
         "daily_badge_limit": "⏸ الحد (%d/%s | %d/%s) · استئناف خلال %s (%s)",
         "daily_uploads": "رفع/يوم:",
         "daily_episodes": "حلقات/يوم:",
@@ -700,6 +703,7 @@ STRINGS = {
         "lbl_voe_fld": "VOE Folder ID (اختياري):",
         "lbl_upload_mode": "وضع سيرفر الرفع:",
         "btn_test_voe": "◇ اختبار اتصال VOE",
+        "chk_mirror_vidara": "نسخ ما يُرفع على VOE تلقائياً إلى Vidara (سيرفرين)",
         "sec_aflam": "⇄ إعدادات النشر على aflam.fun",
         "lbl_af_url": "رابط الموقع (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -2466,8 +2470,10 @@ class DesktopHubApp:
         self._reg_text(tk.Label(s2b, text=self.t("lbl_upload_mode"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_upload_mode").grid(row=3, column=0, sticky="w", pady=4)
         self.set_vars["uploadHostMode"] = tk.StringVar(value="auto")
         ttk.Combobox(s2b, textvariable=self.set_vars["uploadHostMode"], values=["auto", "vidara", "voe"], state="readonly").grid(row=3, column=1, sticky="ew", pady=4)
+        self.set_vars["autoMirrorVoeToVidara"] = tk.BooleanVar(value=True)
+        self._reg_text(ttk.Checkbutton(s2b, text=self.t("chk_mirror_vidara"), variable=self.set_vars["autoMirrorVoeToVidara"]), "chk_mirror_vidara").grid(row=4, column=1, sticky="w", pady=(4, 2))
         voe_row = tk.Frame(s2b, bg=COLORS["surface"])
-        voe_row.grid(row=4, column=1, sticky="w", pady=(6, 2))
+        voe_row.grid(row=5, column=1, sticky="w", pady=(6, 2))
         self._reg_text(self._make_btn(voe_row, self.t("btn_test_voe"), self._cmd_test_voe, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_voe").pack(side="left")
         self.voe_test_lbl = tk.Label(voe_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.voe_test_lbl.pack(side="left", padx=10)
@@ -2927,6 +2933,9 @@ class DesktopHubApp:
         else:
             txt = self.t("daily_badge", u_val, u_max_s, e_val, e_max_s)
             bg_c, fg_c = "#064e3b", "#6ee7b7"
+        mirror_q = int(self.state.get("vidaraMirrorQueuedCount") or 0)
+        if mirror_q > 0:
+            txt = txt + self.t("mirror_suffix", mirror_q)
         self.daily_badge.configure(text=txt, bg=bg_c, fg=fg_c)
 
     def _tick_countdown(self):
@@ -3352,7 +3361,7 @@ class DesktopHubApp:
                 if key == "customDomains":
                     domains = s.get("customDomains") or []
                     var.set(", ".join(domains) if isinstance(domains, list) else str(domains))
-                elif key in ("autoTranslateSubs", "cleanSubs"):
+                elif key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara"):
                     var.set(bool(s.get(key, True)))
                 elif key == "concurrency":
                     var.set(str(s.get(key, 16) or 16))
@@ -3380,7 +3389,7 @@ class DesktopHubApp:
             return
         payload = {}
         for key, var in self.set_vars.items():
-            if key in ("autoTranslateSubs", "cleanSubs"):
+            if key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara"):
                 payload[key] = bool(var.get())
             elif key == "concurrency":
                 try:
