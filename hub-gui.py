@@ -323,9 +323,11 @@ STRINGS = {
         "toast_reset_proc": "Autopilot processed history reset",
         "toast_sync_checking": "⌕ Scanning & comparing Vidara vs aflam.fun...",
         "toast_sync_running": "⚡ Syncing, cleaning duplicates & publishing missing...",
+        "toast_sync_voe_started": "⚡ Syncing Vidara → VOE...",
         "toast_sync_stopped": "Sync stopped",
-        "toast_sync_dry_ok": "✓ Scan complete — duplicates: %d | missing: %d",
-        "toast_sync_run_ok": "✓ Deleted %d duplicates & published %d missing",
+        "toast_sync_dry_ok": "✓ Scan complete — dups: %d | missing site: %d | missing VOE: %d",
+        "toast_sync_run_ok": "✓ Deleted %d dups | published %d | VOE linked: %d | →VOE Q: %d",
+        "toast_voe_saved_ok": "✓ VOE key saved & auto-sync started!",
         "toast_lang_saved": "✓ Language switched to English",
         "toast_wait_settings": "⚠ Wait for settings to load from database.json first",
         "tab_parallel": "  ◈ Parallel Automation  ",
@@ -388,6 +390,8 @@ STRINGS = {
         "flt_err": "⚠ Errors",
         "btn_clear_logs": "✕ Clear Logs",
         "sync_kpi_vidara": "Vidara Videos",
+        "sync_kpi_voe": "VOE Videos",
+        "sync_kpi_voe_q": "→VOE Queue",
         "sync_kpi_af_series": "aflam.fun Series",
         "sync_kpi_af_eps": "aflam.fun Episodes",
         "sync_kpi_missing": "Missing on Site",
@@ -400,6 +404,7 @@ STRINGS = {
         "sync_chk_voe": "Sync Vidara ⇄ VOE (copy missing)",
         "btn_sync_check": "⌕ Scan & Compare Only",
         "btn_sync_run": "⚡ Sync, Dedupe & Publish Missing",
+        "btn_sync_voe_now": "⚡ Sync Vidara → VOE",
         "btn_sync_stop": "■ Stop Sync",
         "sync_idle_lbl": "Click 'Scan & Compare Only' to inspect duplicates and missing videos before cleanup.",
         "sync_tree_title": "≡ Scan & Sync Results (Duplicates & Missing Videos)",
@@ -566,9 +571,11 @@ STRINGS = {
         "toast_reset_proc": "تم تصفير سجل الأتمتة",
         "toast_sync_checking": "⌕ جاري الفحص والمقارنة...",
         "toast_sync_running": "⚡ جاري المزامنة والتنظيف...",
+        "toast_sync_voe_started": "⚡ جاري مزامنة ونقل Vidara إلى VOE...",
         "toast_sync_stopped": "تم إيقاف المزامنة",
-        "toast_sync_dry_ok": "✓ الفحص انتهى — مكرر: %d | ناقص: %d",
-        "toast_sync_run_ok": "✓ حُذف %d مكرر ونُشر %d فيديو ناقص",
+        "toast_sync_dry_ok": "✓ الفحص انتهى — مكرر: %d | ناقص موقع: %d | ناقص VOE: %d",
+        "toast_sync_run_ok": "✓ حُذف %d مكرر | نُشر %d | ربط VOE: %d | طابور →VOE: %d",
+        "toast_voe_saved_ok": "✓ تم حفظ مفتاح VOE وبدأت المزامنة التلقائية!",
         "toast_lang_saved": "✓ تم التحويل للغة العربية",
         "toast_wait_settings": "⚠ انتظر حتى يتم تحميل الإعدادات من database.json أولاً",
         "tab_parallel": "  ◈ الأتمتة والمراقبة بالتوازي  ",
@@ -631,6 +638,8 @@ STRINGS = {
         "flt_err": "⚠ أخطاء",
         "btn_clear_logs": "✕ مسح السجل",
         "sync_kpi_vidara": "فيديوهات Vidara",
+        "sync_kpi_voe": "فيديوهات VOE",
+        "sync_kpi_voe_q": "طابور →VOE",
         "sync_kpi_af_series": "مسلسلات aflam.fun",
         "sync_kpi_af_eps": "حلقات aflam.fun",
         "sync_kpi_missing": "ناقص على الموقع",
@@ -643,6 +652,7 @@ STRINGS = {
         "sync_chk_voe": "مزامنة Vidara ⇄ VOE (نسخ الناقص)",
         "btn_sync_check": "⌕ فحص ومقارنة فقط",
         "btn_sync_run": "⚡ مزامنة وتنظيف ونشر الناقص",
+        "btn_sync_voe_now": "⚡ نقل Vidara ← VOE الآن",
         "btn_sync_stop": "■ إيقاف المزامنة",
         "sync_idle_lbl": "اضغط «فحص ومقارنة فقط» لرؤية الفرق بين Vidara والموقع والتكرارات قبل الحذف.",
         "sync_tree_title": "≡ نتائج الفحص والمزامنة (المكررات والفيديوهات الناقصة)",
@@ -1196,10 +1206,12 @@ class DesktopHubApp:
         self._scroll_map = {}  # tab frame -> (canvas, sb, inner, inner_id)
         self._mousewheel_bound = False
         self._kpi_cols = None
+        self._sync_kpi_cols = None
         self._sync_chk_cols = None
         self._rd_cols = None
         self._arch_chk_cols = None
         self._qctrl_cols = None
+        self._last_daily_limits = None
 
         # App state
         self.state = {}
@@ -1247,6 +1259,7 @@ class DesktopHubApp:
         self._build_statusbar()
         self._apply_responsive_layout(force=True)
         self.root.bind("<Configure>", self._on_root_configure)
+        self.root.after(250, lambda: [cv.yview_moveto(0) for cv in self._scroll_canvases])
 
         # Start backend bridge
         self.bridge = self._create_and_start_bridge(self.db_path, self.auto_resume)
@@ -1651,15 +1664,19 @@ class DesktopHubApp:
 
         # KPI / checkbox / readiness column breakpoints
         kpi_cols = 6 if w >= 1060 else (3 if w >= 760 else 2)
+        sync_kpi_cols = 4 if w >= 900 else 2
         sync_chk_cols = 4 if w >= 980 else (2 if w >= 640 else 1)
         rd_cols = 3 if w >= 960 else (2 if w >= 680 else 1)
         arch_chk_cols = 2 if (mode == "wide" and w >= 1140) or (mode != "wide" and w >= 680) else 1
         qctrl_cols = 2 if w >= 720 else 1
 
+        if force or sync_kpi_cols != self._sync_kpi_cols:
+            self._sync_kpi_cols = sync_kpi_cols
+            if hasattr(self, "_sync_kpi_cards"):
+                self._reflow_grid(self.sync_kpi_wrap, self._sync_kpi_cards, sync_kpi_cols, pad_x=3, pad_y=2)
+
         if force or kpi_cols != self._kpi_cols:
             self._kpi_cols = kpi_cols
-            if hasattr(self, "_sync_kpi_cards"):
-                self._reflow_grid(self.sync_kpi_wrap, self._sync_kpi_cards, kpi_cols, pad_x=3, pad_y=2)
             if hasattr(self, "_stats_kpi_cards"):
                 self._reflow_grid(self.stats_kpi_wrap, self._stats_kpi_cards, kpi_cols, pad_x=3, pad_y=2)
 
@@ -1838,6 +1855,21 @@ class DesktopHubApp:
         self._build_sync_tab()
         self._build_stats_tab()
         self._build_settings_tab()
+        self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+
+    def _on_tab_changed(self, _event=None):
+        try:
+            sel_id = self.notebook.select()
+            if not sel_id:
+                return
+            sel_widget = self.root.nametowidget(sel_id)
+            entry = self._scroll_map.get(sel_widget)
+            if entry:
+                cv, _sb, _inn, _iid, sync_fn = entry
+                cv.yview_moveto(0)
+                sync_fn()
+        except Exception:
+            pass
 
     # ---------------- Tab 1: Parallel Automation & Monitor ----------------
     def _build_parallel_tab(self):
@@ -2071,6 +2103,8 @@ class DesktopHubApp:
         self._sync_kpi_cards = []
         s_kpis = [
             ("vidaraVideos", "sync_kpi_vidara", COLORS["info"]),
+            ("voeVideos", "sync_kpi_voe", "#38bdf8"),
+            ("voeMirrorQueueTotal", "sync_kpi_voe_q", COLORS["warn"]),
             ("aflamSeries", "sync_kpi_af_series", COLORS["accent"]),
             ("aflamEpisodes", "sync_kpi_af_eps", COLORS["ok"]),
             ("missingOnAflamFound", "sync_kpi_missing", COLORS["warn"]),
@@ -2078,14 +2112,13 @@ class DesktopHubApp:
             ("vidaraDuplicatesFound", "sync_kpi_vid_dup", COLORS["purple"]),
         ]
         for col, (key, str_key, color) in enumerate(s_kpis):
-            self.sync_kpi_wrap.grid_columnconfigure(col, weight=1, uniform="skpis")
             c = tk.Frame(self.sync_kpi_wrap, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
-            c.grid(row=0, column=col, sticky="nsew", padx=3, pady=2)
-            self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(8, 2))
-            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 14, "bold"))
-            val.pack(pady=(0, 8))
+            self._reg_text(tk.Label(c, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8)), str_key).pack(pady=(6, 1))
+            val = tk.Label(c, text="0", bg=COLORS["surface"], fg=color, font=(UI_FONT, 13, "bold"))
+            val.pack(pady=(0, 6))
             self.sync_kpis[key] = val
             self._sync_kpi_cards.append(c)
+        self._reflow_grid(self.sync_kpi_wrap, self._sync_kpi_cards, 4, pad_x=3, pad_y=2)
 
         ctrl = tk.Frame(self.tab_sync, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         ctrl.pack(fill="x", padx=4, pady=6)
@@ -2111,6 +2144,8 @@ class DesktopHubApp:
         self._reg_text(self.btn_sync_check, "btn_sync_check").pack(side="left", padx=(0, 8))
         self.btn_sync_run = self._make_btn(btn_row, self.t("btn_sync_run"), lambda: self._cmd_run_sync(False), bg=COLORS["accent"], hover=COLORS["accent_hover"], pad_x=14, pad_y=6)
         self._reg_text(self.btn_sync_run, "btn_sync_run").pack(side="left", padx=(0, 8))
+        self.btn_sync_voe_now = self._make_btn(btn_row, self.t("btn_sync_voe_now"), self._cmd_sync_voe_only, bg="#0284c7", hover="#0369a1", pad_x=12, pad_y=6)
+        self._reg_text(self.btn_sync_voe_now, "btn_sync_voe_now").pack(side="left", padx=(0, 8))
         self.btn_sync_stop = self._make_btn(btn_row, self.t("btn_sync_stop"), self._cmd_stop_sync, bg="#7f1d1d", hover="#991b1b", pad_x=12, pad_y=6)
         self.btn_sync_stop.configure(state="disabled")
         self._reg_text(self.btn_sync_stop, "btn_sync_stop").pack(side="left")
@@ -2153,12 +2188,14 @@ class DesktopHubApp:
         is_running = bool(st.get("running"))
         self.btn_sync_check.configure(state="disabled" if is_running else "normal")
         self.btn_sync_run.configure(state="disabled" if is_running else "normal")
+        if hasattr(self, "btn_sync_voe_now"):
+            self.btn_sync_voe_now.configure(state="disabled" if is_running else "normal")
         self.btn_sync_stop.configure(state="normal" if is_running else "disabled")
         cfg = st.get("config") or {}
         if not self.sync_cfg_hydrated and cfg:
             self.sync_cfg_hydrated = True
             self.var_sync_dedupe_aflam.set(bool(cfg.get("dedupeAflam", True)))
-            self.var_sync_dedupe_vidara.set(bool(cfg.get("dedupeVidara", True)))
+            self.var_sync_dedupe_vidara.set(bool(cfg.get("dedupeVidara", False)))
             self.var_sync_publish_missing.set(bool(cfg.get("publishMissingFromVidara", True)))
             self.var_sync_auto_start.set(bool(cfg.get("autoSyncOnStart", True)))
             self.var_sync_vidara_voe.set(bool(cfg.get("syncVidaraVoe", True)))
@@ -2220,16 +2257,59 @@ class DesktopHubApp:
             if d.get("ok"):
                 if dry_run:
                     self._toast(
-                        self.t("toast_sync_dry_ok", s.get("aflamDuplicatesFound", 0) + s.get("vidaraDuplicatesFound", 0), s.get("missingOnAflamFound", 0)),
+                        self.t(
+                            "toast_sync_dry_ok",
+                            int(s.get("aflamDuplicatesFound", 0)) + int(s.get("vidaraDuplicatesFound", 0)),
+                            int(s.get("missingOnAflamFound", 0)),
+                            int(s.get("missingOnVoeFound", 0)),
+                        ),
                         COLORS["ok"],
                     )
                 else:
                     self._toast(
-                        self.t("toast_sync_run_ok", s.get("aflamDuplicatesDeleted", 0) + s.get("vidaraDuplicatesDeleted", 0), s.get("missingPublished", 0)),
+                        self.t(
+                            "toast_sync_run_ok",
+                            int(s.get("aflamDuplicatesDeleted", 0)) + int(s.get("vidaraDuplicatesDeleted", 0)),
+                            int(s.get("missingPublished", 0)),
+                            int(s.get("voeLinkedOnAflam", 0)),
+                            int(s.get("voeMirrorQueueTotal", s.get("voeMirrorQueued", 0))),
+                        ),
                         COLORS["ok"],
                     )
                     self._cmd_refresh_db_info()
                     self._cmd_refresh_history()
+            else:
+                self._toast("⚠ " + str(d.get("error") or "Sync failed"), COLORS["warn"])
+
+        self.bridge.send_cmd("runSync", params, callback=_done)
+
+    def _cmd_sync_voe_only(self):
+        self._toast(self.t("toast_sync_voe_started"), COLORS["info"])
+        params = {
+            "dryRun": False,
+            "dedupeAflam": False,
+            "dedupeVidara": False,
+            "publishMissingFromVidara": False,
+            "syncVidaraVoe": True,
+        }
+
+        def _done(resp):
+            if not resp.get("ok"):
+                self._toast("✕ " + str(resp.get("error")), COLORS["err"])
+                return
+            d = resp.get("data") or {}
+            s = d.get("summary") or {}
+            if d.get("ok"):
+                self._toast(
+                    self.t(
+                        "toast_sync_run_ok",
+                        0,
+                        int(s.get("missingPublished", 0)),
+                        int(s.get("voeLinkedOnAflam", 0)),
+                        int(s.get("voeMirrorQueueTotal", s.get("voeMirrorQueued", 0))),
+                    ),
+                    COLORS["ok"],
+                )
             else:
                 self._toast("⚠ " + str(d.get("error") or "Sync failed"), COLORS["warn"])
 
@@ -2381,6 +2461,16 @@ class DesktopHubApp:
 
     # ---------------- Tab 4: Full Settings ----------------
     def _build_settings_tab(self):
+        # Sticky save bar pinned outside scroll canvas so Save is ALWAYS visible
+        save_bar = tk.Frame(self.tab_settings, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        save_bar.pack(side="bottom", fill="x", padx=6, pady=(4, 6))
+        self.btn_save_settings = self._make_btn(save_bar, self.t("btn_save_settings"), self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10)
+        self.btn_save_settings.configure(state="disabled")
+        self._reg_text(self.btn_save_settings, "btn_save_settings").pack(side="left", padx=12, pady=8)
+        self._reg_text(self._make_btn(save_bar, self.t("btn_reload_settings"), self._cmd_reload_settings, bg=COLORS["dark_btn"], pad_x=12, pad_y=7, font_size=9), "btn_reload_settings").pack(side="left", pady=8)
+        self.settings_msg = tk.Label(save_bar, text=self.t("settings_loading"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"))
+        self.settings_msg.pack(side="right", padx=14)
+
         inner = self._make_scrollable_frame(self.tab_settings)
 
         self.set_vars = {}
@@ -2511,16 +2601,6 @@ class DesktopHubApp:
         s4 = make_section("sec_tg")
         add_entry(s4, 0, "lbl_tg_token", "telegramBotToken", "", secret=True)
         add_entry(s4, 1, "lbl_tg_chat", "telegramChatId", "")
-
-        # Save bar
-        save_bar = tk.Frame(inner, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
-        save_bar.pack(fill="x", padx=6, pady=(6, 12))
-        self.btn_save_settings = self._make_btn(save_bar, self.t("btn_save_settings"), self._cmd_save_settings, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=16, pad_y=7, font_size=10)
-        self.btn_save_settings.configure(state="disabled")
-        self._reg_text(self.btn_save_settings, "btn_save_settings").pack(side="left", padx=12, pady=10)
-        self._reg_text(self._make_btn(save_bar, self.t("btn_reload_settings"), self._cmd_reload_settings, bg=COLORS["dark_btn"], pad_x=12, pad_y=7, font_size=9), "btn_reload_settings").pack(side="left", pady=10)
-        self.settings_msg = tk.Label(save_bar, text=self.t("settings_loading"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 9, "bold"))
-        self.settings_msg.pack(side="right", padx=14)
 
     def _on_lang_combo_change(self, _event=None):
         chosen = self.set_vars["desktopLang"].get()
@@ -2863,9 +2943,13 @@ class DesktopHubApp:
             u_max = int(daily.get("maxUploadsPerDay", 400))
             e_max = int(daily.get("maxEpisodesPerDay", 400))
             self._update_daily_badge_now(daily)
-            if not self.config_hydrated:
+            if (u_max, e_max) != self._last_daily_limits:
+                self._last_daily_limits = (u_max, e_max)
                 self.var_max_uploads_day.set(str(u_max))
                 self.var_max_eps_day.set(str(e_max))
+
+        if hasattr(self, "sync_kpis") and "voeMirrorQueueTotal" in self.sync_kpis:
+            self.sync_kpis["voeMirrorQueueTotal"].configure(text=str(int(st.get("voeMirrorQueuedCount") or 0)))
 
         cfg = st.get("config") or {}
         if not self.config_hydrated and cfg:
@@ -3135,15 +3219,12 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_arch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
-        dl = self._get_daily_limit_opts()
         opts = {
             "category": self.var_arch_cat.get() or "all",
             "limit": limit,
             "concurrency": conc,
             "skipProcessed": bool(self.var_arch_skip.get()),
             "deleteLocalAfterVerify": bool(self.var_arch_del.get()),
-            "maxUploadsPerDay": dl["maxUploadsPerDay"],
-            "maxEpisodesPerDay": dl["maxEpisodesPerDay"],
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
@@ -3162,15 +3243,12 @@ class DesktopHubApp:
             conc = max(1, min(32, int(self.var_watch_conc.get().strip() or "16")))
         except ValueError:
             conc = 16
-        dl = self._get_daily_limit_opts()
         opts = {
             "intervalMinutes": interval,
             "concurrency": conc,
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
-            "maxUploadsPerDay": dl["maxUploadsPerDay"],
-            "maxEpisodesPerDay": dl["maxEpisodesPerDay"],
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
@@ -3420,6 +3498,9 @@ class DesktopHubApp:
 
         def _done(resp):
             if resp.get("ok"):
+                d = resp.get("data") or {}
+                if d.get("state"):
+                    self._apply_state(d["state"])
                 self.current_out_dir = payload.get("outDir") or SCRIPT_DIR
                 self._cmd_refresh_db_info()
                 self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
@@ -3439,7 +3520,24 @@ class DesktopHubApp:
         def _done(resp):
             if resp.get("ok"):
                 d = resp.get("data") or {}
-                self.vidara_test_lbl.configure(text="✓ " + self.t("rd_connected", d.get("username") or "ok"), fg=COLORS["ok"])
+                label_txt = "✓ " + self.t("rd_connected", d.get("username") or "ok")
+                self.vidara_test_lbl.configure(text=label_txt, fg=COLORS["ok"])
+                save_payload = {
+                    "vidaraApiKey": params["apiKey"],
+                    "vidaraApiBase": params["apiBase"],
+                    "vidaraFolderId": self.set_vars["vidaraFolderId"].get().strip(),
+                }
+
+                def _saved(sresp):
+                    if sresp.get("ok"):
+                        sd = sresp.get("data") or {}
+                        if sd.get("state"):
+                            self._apply_state(sd["state"])
+                        self._cmd_refresh_db_info()
+                        self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
+                        self._toast(self.t("toast_saved_settings"), COLORS["ok"])
+
+                self.bridge.send_cmd("saveSettings", save_payload, callback=_saved)
             else:
                 self.vidara_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
@@ -3455,7 +3553,28 @@ class DesktopHubApp:
         def _done(resp):
             if resp.get("ok"):
                 d = resp.get("data") or {}
-                self.voe_test_lbl.configure(text="✓ " + self.t("rd_connected", d.get("email") or "ok"), fg=COLORS["ok"])
+                conn_txt = "✓ " + self.t("rd_connected", d.get("email") or "ok")
+                self.voe_test_lbl.configure(text=conn_txt, fg=COLORS["ok"])
+                save_payload = {
+                    "voeApiKey": params["apiKey"],
+                    "voeApiBase": params["apiBase"],
+                    "voeFolderId": self.set_vars["voeFolderId"].get().strip(),
+                    "uploadHostMode": self.set_vars["uploadHostMode"].get() or "auto",
+                    "autoMirrorVoeToVidara": bool(self.set_vars["autoMirrorVoeToVidara"].get()),
+                    "autoMirrorVidaraToVoe": bool(self.set_vars["autoMirrorVidaraToVoe"].get()),
+                }
+
+                def _saved(sresp):
+                    if sresp.get("ok"):
+                        sd = sresp.get("data") or {}
+                        if sd.get("state"):
+                            self._apply_state(sd["state"])
+                        self._cmd_refresh_db_info()
+                        self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
+                        self.voe_test_lbl.configure(text=conn_txt + " · Saved", fg=COLORS["ok"])
+                        self._toast(self.t("toast_voe_saved_ok"), COLORS["ok"])
+
+                self.bridge.send_cmd("saveSettings", save_payload, callback=_saved)
             else:
                 self.voe_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
