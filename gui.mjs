@@ -126,6 +126,7 @@ const DEFAULT_SETTINGS = {
   voeFolderId: '',
   uploadHostMode: 'auto',
   autoMirrorVoeToVidara: true,
+  autoMirrorVidaraToVoe: true,
   aflamAutoPublish: false,
   aflamDeleteAfterPublish: false,
   aflamSiteUrl: 'https://aflam.fun',
@@ -1298,6 +1299,14 @@ const autopilot = createAutopilotEngine({
   onRecordAflam: (rec) => recordAflamPublish(rec),
   onSendTelegram: sendTelegramMessage,
 });
+syncEngine.setMirrorHooks({
+  enqueueVoeMirror: autopilot.enqueueVoeMirror,
+  enqueueVidaraMirror: autopilot.enqueueVidaraMirror,
+  triggerMirrors: () => {
+    autopilot.runVoeMirrorNow();
+    autopilot.runVidaraMirrorNow();
+  },
+});
 autopilot.resumeOnBoot();
 
 // حماية ضد الإغلاق بسبب قفل التيرمينال (SIGHUP) أو أي خطأ غير متوقع
@@ -1623,7 +1632,15 @@ async function handleApi(req, res, url) {
       loadQueue();
       loadPulledLinks();
       restartSiteMonitorTimer();
-      autopilot.resumeOnBoot();
+      syncEngine.setMirrorHooks({
+  enqueueVoeMirror: autopilot.enqueueVoeMirror,
+  enqueueVidaraMirror: autopilot.enqueueVidaraMirror,
+  triggerMirrors: () => {
+    autopilot.runVoeMirrorNow();
+    autopilot.runVidaraMirrorNow();
+  },
+});
+autopilot.resumeOnBoot();
       broadcastQueueSnapshot();
       return json(res, 200, { ok: true, settings, ...imp.meta });
     } catch (e) {
@@ -2592,6 +2609,11 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST' && p === '/api/autopilot/mirror-now') {
     const out = autopilot.runVidaraMirrorNow();
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/mirror-voe-now') {
+    const out = autopilot.runVoeMirrorNow();
     return json(res, 200, out);
   }
 

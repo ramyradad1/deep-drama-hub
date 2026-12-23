@@ -870,6 +870,7 @@
         <label class="switch" style="margin:0"><input type="checkbox" id="syncDedupeVidara" checked> حذف المكرر من Vidara</label>
         <label class="switch" style="margin:0"><input type="checkbox" id="syncPublishMissing" checked> نشر الناقص من Vidara</label>
         <label class="switch" style="margin:0"><input type="checkbox" id="syncAutoStart" checked> مزامنة تلقائية عند بدء الأتمتة</label>
+        <label class="switch" style="margin:0"><input type="checkbox" id="syncVidaraVoe" checked> مزامنة Vidara ⇄ VOE (نسخ الناقص)</label>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px">
         <div class="kpi"><div class="num-big" id="syncKpiVidara">0</div><div class="lbl">فيديوهات Vidara</div></div>
@@ -978,6 +979,7 @@
       </div>
       <div class="check-row">
         <label class="check"><input type="checkbox" id="setAutoMirrorVoeToVidara" checked /> 🔁 نسخ ما يُرفع على VOE تلقائياً إلى Vidara أيضاً (سيرفرين لكل حلقة)</label>
+        <label class="check"><input type="checkbox" id="setAutoMirrorVidaraToVoe" checked /> 🔁 نسخ ما يُرفع على Vidara تلقائياً إلى VOE أيضاً (سيرفرين لكل حلقة)</label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn-ok btn-sm" id="btnTestVoe" type="button">🔌 اختبار اتصال VOE وحفظ المفتاح</button>
@@ -1252,6 +1254,7 @@
     if ($('setVoeFolder')) $('setVoeFolder').value = s.voeFolderId || '';
     if ($('setUploadHostMode')) $('setUploadHostMode').value = s.uploadHostMode || 'auto';
     if ($('setAutoMirrorVoeToVidara')) $('setAutoMirrorVoeToVidara').checked = s.autoMirrorVoeToVidara !== false;
+    if ($('setAutoMirrorVidaraToVoe')) $('setAutoMirrorVidaraToVoe').checked = s.autoMirrorVidaraToVoe !== false;
     $('setAflamUrl').value = s.aflamSiteUrl || 'https://aflam.fun';
     $('setAflamKey').value = s.aflamIngestKey || '';
     $('setAflamStatus').value = s.aflamStatus || 'published';
@@ -2361,6 +2364,7 @@
       voeFolderId: $('setVoeFolder') ? $('setVoeFolder').value.trim() : '',
       uploadHostMode: $('setUploadHostMode') ? $('setUploadHostMode').value : 'auto',
       autoMirrorVoeToVidara: $('setAutoMirrorVoeToVidara') ? $('setAutoMirrorVoeToVidara').checked : true,
+      autoMirrorVidaraToVoe: $('setAutoMirrorVidaraToVoe') ? $('setAutoMirrorVidaraToVoe').checked : true,
       aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun',
       aflamIngestKey: $('setAflamKey').value.trim(),
       aflamStatus: $('setAflamStatus').value,
@@ -2557,6 +2561,7 @@
     setVoeFolder: () => ({ voeFolderId: $('setVoeFolder').value.trim() }),
     setUploadHostMode: () => ({ uploadHostMode: $('setUploadHostMode').value || 'auto' }),
     setAutoMirrorVoeToVidara: () => ({ autoMirrorVoeToVidara: $('setAutoMirrorVoeToVidara').checked }),
+    setAutoMirrorVidaraToVoe: () => ({ autoMirrorVidaraToVoe: $('setAutoMirrorVidaraToVoe').checked }),
     setAflamUrl: () => ({ aflamSiteUrl: $('setAflamUrl').value.trim() || 'https://aflam.fun' }),
     setAflamKey: () => ({ aflamIngestKey: $('setAflamKey').value.trim() }),
     setAflamStatus: () => ({ aflamStatus: $('setAflamStatus').value }),
@@ -2695,6 +2700,9 @@
         if ((st.vidaraMirrorQueuedCount || 0) > 0) {
           dbadge.textContent += ` · انتظار Vidara: ${st.vidaraMirrorQueuedCount}`;
         }
+        if ((st.voeMirrorQueuedCount || 0) > 0) {
+          dbadge.textContent += ` · →VOE: ${st.voeMirrorQueuedCount}`;
+        }
       }
       if (!apConfigHydrated) {
         if ($('apMaxUploadsDay')) $('apMaxUploadsDay').value = String(d.maxUploadsPerDay ?? 400);
@@ -2766,6 +2774,7 @@
       $('syncDedupeVidara').checked = st.config.dedupeVidara !== false;
       $('syncPublishMissing').checked = st.config.publishMissingFromVidara !== false;
       $('syncAutoStart').checked = st.config.autoSyncOnStart !== false;
+      if ($('syncVidaraVoe')) $('syncVidaraVoe').checked = st.config.syncVidaraVoe !== false;
     }
     if (st.progress) renderSyncProgress(st.progress);
     const rep = st.lastReport;
@@ -2794,9 +2803,10 @@
     dedupeVidara: $('syncDedupeVidara').checked,
     publishMissingFromVidara: $('syncPublishMissing').checked,
     autoSyncOnStart: $('syncAutoStart').checked,
+    syncVidaraVoe: $('syncVidaraVoe') ? $('syncVidaraVoe').checked : true,
   }).catch(() => {});
-  ['syncDedupeAflam', 'syncDedupeVidara', 'syncPublishMissing', 'syncAutoStart'].forEach((id) => {
-    $(id).addEventListener('change', saveSyncCfgNow);
+  ['syncDedupeAflam', 'syncDedupeVidara', 'syncPublishMissing', 'syncAutoStart', 'syncVidaraVoe'].forEach((id) => {
+    if ($(id)) $(id).addEventListener('change', saveSyncCfgNow);
   });
   $('btnSyncCheck').addEventListener('click', async () => {
     toast('🔍 جاري الفحص والمقارنة بين Vidara و aflam.fun...', 'info');
@@ -2813,6 +2823,7 @@
       dedupeAflam: $('syncDedupeAflam').checked,
       dedupeVidara: $('syncDedupeVidara').checked,
       publishMissingFromVidara: $('syncPublishMissing').checked,
+      syncVidaraVoe: $('syncVidaraVoe') ? $('syncVidaraVoe').checked : true,
     });
     if (r.ok && r.summary) {
       toast(`✅ تم! حُذف ${r.summary.aflamDuplicatesDeleted + r.summary.vidaraDuplicatesDeleted} مكرر ونُشر ${r.summary.missingPublished} ناقص`, 'ok');

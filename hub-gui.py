@@ -336,6 +336,7 @@ STRINGS = {
         "daily_badge": "Today: Uploads %d/%s | Episodes %d/%s",
         "daily_badge_voe": "⚡ VOE Active (Vidara %d/%s | VOE %d | Ep %d/%s)",
         "mirror_suffix": " · Mirror Q: %d",
+        "mirror_voe_suffix": " · →VOE: %d",
         "daily_badge_limit": "⏸ Limit (%d/%s | %d/%s) · Resume in %s (%s)",
         "daily_uploads": "Uploads/day:",
         "daily_episodes": "Episodes/day:",
@@ -396,6 +397,7 @@ STRINGS = {
         "sync_chk_vid": "Delete duplicates on Vidara",
         "sync_chk_pub": "Auto-publish missing from Vidara",
         "sync_chk_auto": "Auto-sync when automation starts",
+        "sync_chk_voe": "Sync Vidara ⇄ VOE (copy missing)",
         "btn_sync_check": "⌕ Scan & Compare Only",
         "btn_sync_run": "⚡ Sync, Dedupe & Publish Missing",
         "btn_sync_stop": "■ Stop Sync",
@@ -409,6 +411,7 @@ STRINGS = {
         "kind_af_ep_dup": "Episode Dup",
         "kind_vid_dup": "Vidara Dup",
         "kind_missing": "Missing on Site",
+        "kind_missing_voe": "Missing on VOE",
         "st_kpi_done": "Works Completed",
         "st_kpi_vid": "Vidara Uploads",
         "st_kpi_pub": "aflam.fun Published",
@@ -465,6 +468,7 @@ STRINGS = {
         "lbl_upload_mode": "Upload Host Mode:",
         "btn_test_voe": "◇ Test VOE Connection",
         "chk_mirror_vidara": "Auto-mirror VOE uploads to Vidara (dual servers)",
+        "chk_mirror_voe": "Auto-mirror Vidara uploads to VOE (dual servers)",
         "sec_aflam": "⇄ aflam.fun Publishing Settings",
         "lbl_af_url": "Site URL (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -575,6 +579,7 @@ STRINGS = {
         "daily_badge": "اليوم: رفع %d/%s | حلقات %d/%s",
         "daily_badge_voe": "⚡ VOE نشط (Vidara %d/%s | VOE %d | حلقات %d/%s)",
         "mirror_suffix": " · انتظار Vidara: %d",
+        "mirror_voe_suffix": " · →VOE: %d",
         "daily_badge_limit": "⏸ الحد (%d/%s | %d/%s) · استئناف خلال %s (%s)",
         "daily_uploads": "رفع/يوم:",
         "daily_episodes": "حلقات/يوم:",
@@ -635,6 +640,7 @@ STRINGS = {
         "sync_chk_vid": "حذف المكرر من Vidara",
         "sync_chk_pub": "نشر الناقص من Vidara تلقائياً",
         "sync_chk_auto": "مزامنة تلقائية عند بدء الأتمتة",
+        "sync_chk_voe": "مزامنة Vidara ⇄ VOE (نسخ الناقص)",
         "btn_sync_check": "⌕ فحص ومقارنة فقط",
         "btn_sync_run": "⚡ مزامنة وتنظيف ونشر الناقص",
         "btn_sync_stop": "■ إيقاف المزامنة",
@@ -648,6 +654,7 @@ STRINGS = {
         "kind_af_ep_dup": "حلقة مكررة",
         "kind_vid_dup": "مكرر Vidara",
         "kind_missing": "ناقص على الموقع",
+        "kind_missing_voe": "ناقص على VOE",
         "st_kpi_done": "أعمال مكتملة",
         "st_kpi_vid": "حلقات Vidara",
         "st_kpi_pub": "حلقات aflam.fun",
@@ -704,6 +711,7 @@ STRINGS = {
         "lbl_upload_mode": "وضع سيرفر الرفع:",
         "btn_test_voe": "◇ اختبار اتصال VOE",
         "chk_mirror_vidara": "نسخ ما يُرفع على VOE تلقائياً إلى Vidara (سيرفرين)",
+        "chk_mirror_voe": "نسخ ما يُرفع على Vidara تلقائياً إلى VOE (سيرفرين)",
         "sec_aflam": "⇄ إعدادات النشر على aflam.fun",
         "lbl_af_url": "رابط الموقع (aflamSiteUrl):",
         "lbl_af_key": "INGEST_API_KEY:",
@@ -2088,12 +2096,14 @@ class DesktopHubApp:
         self.var_sync_dedupe_vidara = tk.BooleanVar(value=False)
         self.var_sync_publish_missing = tk.BooleanVar(value=True)
         self.var_sync_auto_start = tk.BooleanVar(value=True)
+        self.var_sync_vidara_voe = tk.BooleanVar(value=True)
         sc1 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_af"), variable=self.var_sync_dedupe_aflam, command=self._cmd_save_sync_config), "sync_chk_af")
         sc2 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_vid"), variable=self.var_sync_dedupe_vidara, command=self._cmd_save_sync_config), "sync_chk_vid")
         sc3 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_pub"), variable=self.var_sync_publish_missing, command=self._cmd_save_sync_config), "sync_chk_pub")
         sc4 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_auto"), variable=self.var_sync_auto_start, command=self._cmd_save_sync_config), "sync_chk_auto")
-        self._sync_chk_widgets = [sc1, sc2, sc3, sc4]
-        self._reflow_grid(self.sync_chk_frame, self._sync_chk_widgets, 4, pad_x=6, pad_y=2, sticky="w")
+        sc5 = self._reg_text(ttk.Checkbutton(self.sync_chk_frame, text=self.t("sync_chk_voe"), variable=self.var_sync_vidara_voe, command=self._cmd_save_sync_config), "sync_chk_voe")
+        self._sync_chk_widgets = [sc1, sc2, sc3, sc4, sc5]
+        self._reflow_grid(self.sync_chk_frame, self._sync_chk_widgets, 3, pad_x=6, pad_y=2, sticky="w")
 
         btn_row = tk.Frame(ctrl, bg=COLORS["surface"])
         btn_row.pack(fill="x", padx=12, pady=(2, 8))
@@ -2151,6 +2161,7 @@ class DesktopHubApp:
             self.var_sync_dedupe_vidara.set(bool(cfg.get("dedupeVidara", True)))
             self.var_sync_publish_missing.set(bool(cfg.get("publishMissingFromVidara", True)))
             self.var_sync_auto_start.set(bool(cfg.get("autoSyncOnStart", True)))
+            self.var_sync_vidara_voe.set(bool(cfg.get("syncVidaraVoe", True)))
         pr = st.get("progress") or {}
         if pr:
             self.sync_progress.configure(value=max(0.0, min(100.0, float(pr.get("percent") or 0))))
@@ -2168,6 +2179,7 @@ class DesktopHubApp:
                 "aflam-ep-dup": self.t("kind_af_ep_dup"),
                 "vidara-dup": self.t("kind_vid_dup"),
                 "missing": self.t("kind_missing"),
+                "missing-voe": self.t("kind_missing_voe"),
             }
             for it in (rep.get("items") or []):
                 self.sync_tree.insert("", "end", values=(
@@ -2183,6 +2195,7 @@ class DesktopHubApp:
             "dedupeVidara": bool(self.var_sync_dedupe_vidara.get()),
             "publishMissingFromVidara": bool(self.var_sync_publish_missing.get()),
             "autoSyncOnStart": bool(self.var_sync_auto_start.get()),
+            "syncVidaraVoe": bool(self.var_sync_vidara_voe.get()),
         })
 
     def _cmd_run_sync(self, dry_run=True):
@@ -2195,6 +2208,7 @@ class DesktopHubApp:
             "dedupeAflam": bool(self.var_sync_dedupe_aflam.get()),
             "dedupeVidara": bool(self.var_sync_dedupe_vidara.get()),
             "publishMissingFromVidara": bool(self.var_sync_publish_missing.get()),
+            "syncVidaraVoe": bool(self.var_sync_vidara_voe.get()),
         }
 
         def _done(resp):
@@ -2472,8 +2486,10 @@ class DesktopHubApp:
         ttk.Combobox(s2b, textvariable=self.set_vars["uploadHostMode"], values=["auto", "vidara", "voe"], state="readonly").grid(row=3, column=1, sticky="ew", pady=4)
         self.set_vars["autoMirrorVoeToVidara"] = tk.BooleanVar(value=True)
         self._reg_text(ttk.Checkbutton(s2b, text=self.t("chk_mirror_vidara"), variable=self.set_vars["autoMirrorVoeToVidara"]), "chk_mirror_vidara").grid(row=4, column=1, sticky="w", pady=(4, 2))
+        self.set_vars["autoMirrorVidaraToVoe"] = tk.BooleanVar(value=True)
+        self._reg_text(ttk.Checkbutton(s2b, text=self.t("chk_mirror_voe"), variable=self.set_vars["autoMirrorVidaraToVoe"]), "chk_mirror_voe").grid(row=5, column=1, sticky="w", pady=(2, 2))
         voe_row = tk.Frame(s2b, bg=COLORS["surface"])
-        voe_row.grid(row=5, column=1, sticky="w", pady=(6, 2))
+        voe_row.grid(row=6, column=1, sticky="w", pady=(6, 2))
         self._reg_text(self._make_btn(voe_row, self.t("btn_test_voe"), self._cmd_test_voe, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_voe").pack(side="left")
         self.voe_test_lbl = tk.Label(voe_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.voe_test_lbl.pack(side="left", padx=10)
@@ -2936,6 +2952,9 @@ class DesktopHubApp:
         mirror_q = int(self.state.get("vidaraMirrorQueuedCount") or 0)
         if mirror_q > 0:
             txt = txt + self.t("mirror_suffix", mirror_q)
+        voe_q = int(self.state.get("voeMirrorQueuedCount") or 0)
+        if voe_q > 0:
+            txt = txt + self.t("mirror_voe_suffix", voe_q)
         self.daily_badge.configure(text=txt, bg=bg_c, fg=fg_c)
 
     def _tick_countdown(self):
@@ -3361,7 +3380,7 @@ class DesktopHubApp:
                 if key == "customDomains":
                     domains = s.get("customDomains") or []
                     var.set(", ".join(domains) if isinstance(domains, list) else str(domains))
-                elif key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara"):
+                elif key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara", "autoMirrorVidaraToVoe"):
                     var.set(bool(s.get(key, True)))
                 elif key == "concurrency":
                     var.set(str(s.get(key, 16) or 16))
@@ -3389,7 +3408,7 @@ class DesktopHubApp:
             return
         payload = {}
         for key, var in self.set_vars.items():
-            if key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara"):
+            if key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara", "autoMirrorVidaraToVoe"):
                 payload[key] = bool(var.get())
             elif key == "concurrency":
                 try:
