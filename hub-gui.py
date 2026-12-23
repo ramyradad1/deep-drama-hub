@@ -444,8 +444,8 @@ STRINGS = {
         "sec_db": "▤ Database (database.json) — Continue on Existing Server State",
         "db_path_loading": "Active path: Loading...",
         "db_path_fmt": "Active path: %s  (%s)",
-        "db_meta_loading": "Published works: —  |  Episodes: —  |  Vidara Key: —  |  aflam.fun Key: —",
-        "db_meta_fmt": "Published works (auto-skipped): %s  |  Episodes: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
+        "db_meta_loading": "Published works: —  |  Episodes: —  |  Vidara Key: —  |  VOE Key: —  |  aflam.fun Key: —",
+        "db_meta_fmt": "Published works (auto-skipped): %s  |  Episodes: %s  |  Vidara Key: %s  |  VOE Key: %s  |  aflam.fun Key: %s",
         "btn_switch_db": "▪ Open & Continue from Another database.json",
         "btn_merge_db": "↓ Merge database.json into Current",
         "sec_storage": "▪ Storage, Language & Download Defaults",
@@ -466,12 +466,14 @@ STRINGS = {
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (optional):",
         "btn_test_vid": "◇ Test Vidara Connection",
+        "btn_save_vid": "✓ Save Vidara Key",
         "sec_voe": "⚡ VOE.sx Upload & Auto-Failover",
         "lbl_voe_key": "VOE API Key:",
         "lbl_voe_base": "VOE API Base:",
         "lbl_voe_fld": "VOE Folder ID (optional):",
         "lbl_upload_mode": "Upload Host Mode:",
         "btn_test_voe": "◇ Test VOE Connection",
+        "btn_save_voe": "✓ Save VOE Key",
         "chk_mirror_vidara": "Auto-mirror VOE uploads to Vidara (dual servers)",
         "chk_mirror_voe": "Auto-mirror Vidara uploads to VOE (dual servers)",
         "sec_aflam": "⇄ aflam.fun Publishing Settings",
@@ -479,9 +481,16 @@ STRINGS = {
         "lbl_af_key": "INGEST_API_KEY:",
         "lbl_af_status": "Publish Status (aflamStatus):",
         "btn_test_af": "◇ Test aflam.fun Connection",
+        "btn_save_af": "✓ Save aflam.fun Key",
         "sec_tg": "● Telegram Notifications (optional)",
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
+        "btn_save_tg": "✓ Save Telegram",
+        "ctx_paste": "Paste",
+        "ctx_copy": "Copy",
+        "ctx_select_all": "Select All",
+        "ctx_clear": "Clear",
+        "saved_inline": "✓ Saved in database.json",
         "btn_save_settings": "✓ Save Settings to database.json",
         "btn_reload_settings": "↻ Reload",
         "settings_loading": "Loading current settings...",
@@ -692,8 +701,8 @@ STRINGS = {
         "sec_db": "▤ قاعدة البيانات (database.json) — استكمال نفس السيرفر بدون تكرار",
         "db_path_loading": "المسار النشط: جاري التحميل...",
         "db_path_fmt": "المسار النشط: %s  (%s)",
-        "db_meta_loading": "الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  aflam.fun Key: —",
-        "db_meta_fmt": "أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  aflam.fun Key: %s",
+        "db_meta_loading": "الأعمال المسجلة: —  |  الحلقات: —  |  Vidara Key: —  |  VOE Key: —  |  aflam.fun Key: —",
+        "db_meta_fmt": "أعمال منشورة (سيتم تخطيها تلقائياً): %s  |  حلقات: %s  |  Vidara Key: %s  |  VOE Key: %s  |  aflam.fun Key: %s",
         "btn_switch_db": "▪ فتح واستكمال من database.json آخر",
         "btn_merge_db": "↓ دمج database.json مع الحالي",
         "sec_storage": "▪ مجلد الحفظ واللغة وإعدادات التنزيل الافتراضية",
@@ -714,12 +723,14 @@ STRINGS = {
         "lbl_vid_base": "Vidara API Base:",
         "lbl_vid_fld": "Vidara Folder ID (اختياري):",
         "btn_test_vid": "◇ اختبار اتصال Vidara",
+        "btn_save_vid": "✓ حفظ مفتاح Vidara",
         "sec_voe": "⚡ إعدادات VOE.sx (تحويل تلقائي بدون حد 400)",
         "lbl_voe_key": "VOE API Key:",
         "lbl_voe_base": "VOE API Base:",
         "lbl_voe_fld": "VOE Folder ID (اختياري):",
         "lbl_upload_mode": "وضع سيرفر الرفع:",
         "btn_test_voe": "◇ اختبار اتصال VOE",
+        "btn_save_voe": "✓ حفظ مفتاح VOE",
         "chk_mirror_vidara": "نسخ ما يُرفع على VOE تلقائياً إلى Vidara (سيرفرين)",
         "chk_mirror_voe": "نسخ ما يُرفع على Vidara تلقائياً إلى VOE (سيرفرين)",
         "sec_aflam": "⇄ إعدادات النشر على aflam.fun",
@@ -727,9 +738,16 @@ STRINGS = {
         "lbl_af_key": "INGEST_API_KEY:",
         "lbl_af_status": "حالة النشر (aflamStatus):",
         "btn_test_af": "◇ اختبار اتصال aflam.fun",
+        "btn_save_af": "✓ حفظ مفتاح aflam.fun",
         "sec_tg": "● إشعارات Telegram (اختياري)",
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
+        "btn_save_tg": "✓ حفظ إعدادات Telegram",
+        "ctx_paste": "لصق",
+        "ctx_copy": "نسخ",
+        "ctx_select_all": "تحديد الكل",
+        "ctx_clear": "مسح",
+        "saved_inline": "✓ تم الحفظ في database.json",
         "btn_save_settings": "✓ حفظ الإعدادات في database.json",
         "btn_reload_settings": "↻ إعادة تحميل",
         "settings_loading": "جاري تحميل الإعدادات الحالية...",
@@ -2485,12 +2503,69 @@ class DesktopHubApp:
             grid.grid_columnconfigure(1, weight=1)
             return grid
 
-        def add_entry(grid, row, str_key, key, default="", secret=False):
+        def add_entry(grid, row, str_key, key, default="", secret=False, on_enter=None):
             self._reg_text(tk.Label(grid, text=self.t(str_key), bg=COLORS["surface"], fg=COLORS["muted"], anchor="w"), str_key).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
             var = tk.StringVar(value=default)
             self.set_vars[key] = var
             ent = ttk.Entry(grid, textvariable=var, show="•" if secret else "")
             ent.grid(row=row, column=1, sticky="ew", pady=4)
+
+            def _do_paste(w=ent):
+                try:
+                    clip = self.root.clipboard_get()
+                except Exception:
+                    return "break"
+                try:
+                    if w.selection_present():
+                        w.delete("sel.first", "sel.last")
+                except Exception:
+                    pass
+                w.insert("insert", clip)
+                return "break"
+
+            def _do_copy(w=ent):
+                try:
+                    if w.selection_present():
+                        txt = w.selection_get()
+                    else:
+                        txt = w.get()
+                    self.root.clipboard_clear()
+                    self.root.clipboard_append(txt)
+                except Exception:
+                    pass
+                return "break"
+
+            def _do_select_all(w=ent):
+                w.selection_range(0, "end")
+                w.icursor("end")
+                return "break"
+
+            def _do_clear(w=ent):
+                w.delete(0, "end")
+                return "break"
+
+            def _popup_menu(event, w=ent):
+                try:
+                    w.focus_set()
+                    menu = tk.Menu(w, tearoff=0, bg=COLORS["surface_alt"], fg=COLORS["text"], activebackground=COLORS["accent"], activeforeground="#ffffff")
+                    menu.add_command(label=self.t("ctx_paste"), command=lambda: _do_paste(w))
+                    menu.add_command(label=self.t("ctx_copy"), command=lambda: _do_copy(w))
+                    menu.add_command(label=self.t("ctx_select_all"), command=lambda: _do_select_all(w))
+                    menu.add_separator()
+                    menu.add_command(label=self.t("ctx_clear"), command=lambda: _do_clear(w))
+                    menu.tk_popup(event.x_root, event.y_root)
+                finally:
+                    try:
+                        menu.grab_release()
+                    except Exception:
+                        pass
+
+            ent.bind("<Button-3>", _popup_menu)
+            ent.bind("<Control-v>", lambda _e, w=ent: _do_paste(w))
+            ent.bind("<Control-V>", lambda _e, w=ent: _do_paste(w))
+            if on_enter is not None:
+                ent.bind("<Return>", lambda _e: on_enter())
+
             if secret:
                 self.secret_entries[key] = (ent, False)
 
@@ -2557,18 +2632,20 @@ class DesktopHubApp:
 
         # Section 2: Vidara
         s2 = make_section("sec_vidara")
-        add_entry(s2, 0, "lbl_vid_key", "vidaraApiKey", "", secret=True)
+        add_entry(s2, 0, "lbl_vid_key", "vidaraApiKey", "", secret=True, on_enter=self._cmd_save_vidara)
         add_entry(s2, 1, "lbl_vid_base", "vidaraApiBase", "https://api.vidara.so/v1")
         add_entry(s2, 2, "lbl_vid_fld", "vidaraFolderId", "")
         v_row = tk.Frame(s2, bg=COLORS["surface"])
         v_row.grid(row=3, column=1, sticky="w", pady=(6, 2))
+        self.btn_save_vidara = self._make_btn(v_row, self.t("btn_save_vid"), self._cmd_save_vidara, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(self.btn_save_vidara, "btn_save_vid").pack(side="left", padx=(0, 8))
         self._reg_text(self._make_btn(v_row, self.t("btn_test_vid"), self._cmd_test_vidara, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_vid").pack(side="left")
         self.vidara_test_lbl = tk.Label(v_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.vidara_test_lbl.pack(side="left", padx=10)
 
         # Section 2B: VOE.sx Auto-Failover
         s2b = make_section("sec_voe")
-        add_entry(s2b, 0, "lbl_voe_key", "voeApiKey", "", secret=True)
+        add_entry(s2b, 0, "lbl_voe_key", "voeApiKey", "", secret=True, on_enter=self._cmd_save_voe)
         add_entry(s2b, 1, "lbl_voe_base", "voeApiBase", "https://voe.sx/api")
         add_entry(s2b, 2, "lbl_voe_fld", "voeFolderId", "")
         self._reg_text(tk.Label(s2b, text=self.t("lbl_upload_mode"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_upload_mode").grid(row=3, column=0, sticky="w", pady=4)
@@ -2580,6 +2657,8 @@ class DesktopHubApp:
         self._reg_text(ttk.Checkbutton(s2b, text=self.t("chk_mirror_voe"), variable=self.set_vars["autoMirrorVidaraToVoe"]), "chk_mirror_voe").grid(row=5, column=1, sticky="w", pady=(2, 2))
         voe_row = tk.Frame(s2b, bg=COLORS["surface"])
         voe_row.grid(row=6, column=1, sticky="w", pady=(6, 2))
+        self.btn_save_voe = self._make_btn(voe_row, self.t("btn_save_voe"), self._cmd_save_voe, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(self.btn_save_voe, "btn_save_voe").pack(side="left", padx=(0, 8))
         self._reg_text(self._make_btn(voe_row, self.t("btn_test_voe"), self._cmd_test_voe, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_voe").pack(side="left")
         self.voe_test_lbl = tk.Label(voe_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.voe_test_lbl.pack(side="left", padx=10)
@@ -2587,20 +2666,28 @@ class DesktopHubApp:
         # Section 3: aflam.fun
         s3 = make_section("sec_aflam")
         add_entry(s3, 0, "lbl_af_url", "aflamSiteUrl", "https://aflam.fun")
-        add_entry(s3, 1, "lbl_af_key", "aflamIngestKey", "", secret=True)
+        add_entry(s3, 1, "lbl_af_key", "aflamIngestKey", "", secret=True, on_enter=self._cmd_save_aflam)
         self._reg_text(tk.Label(s3, text=self.t("lbl_af_status"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_af_status").grid(row=2, column=0, sticky="w", pady=4)
         self.set_vars["aflamStatus"] = tk.StringVar(value="published")
         ttk.Combobox(s3, textvariable=self.set_vars["aflamStatus"], values=["published", "draft"], state="readonly").grid(row=2, column=1, sticky="ew", pady=4)
         a_row = tk.Frame(s3, bg=COLORS["surface"])
         a_row.grid(row=3, column=1, sticky="w", pady=(6, 2))
+        self.btn_save_aflam = self._make_btn(a_row, self.t("btn_save_af"), self._cmd_save_aflam, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(self.btn_save_aflam, "btn_save_af").pack(side="left", padx=(0, 8))
         self._reg_text(self._make_btn(a_row, self.t("btn_test_af"), self._cmd_test_aflam, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=4, font_size=8), "btn_test_af").pack(side="left")
         self.aflam_test_lbl = tk.Label(a_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.aflam_test_lbl.pack(side="left", padx=10)
 
         # Section 4: Telegram
         s4 = make_section("sec_tg")
-        add_entry(s4, 0, "lbl_tg_token", "telegramBotToken", "", secret=True)
-        add_entry(s4, 1, "lbl_tg_chat", "telegramChatId", "")
+        add_entry(s4, 0, "lbl_tg_token", "telegramBotToken", "", secret=True, on_enter=self._cmd_save_telegram)
+        add_entry(s4, 1, "lbl_tg_chat", "telegramChatId", "", on_enter=self._cmd_save_telegram)
+        tg_row = tk.Frame(s4, bg=COLORS["surface"])
+        tg_row.grid(row=2, column=1, sticky="w", pady=(6, 2))
+        self.btn_save_tg = self._make_btn(tg_row, self.t("btn_save_tg"), self._cmd_save_telegram, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=4, font_size=8)
+        self._reg_text(self.btn_save_tg, "btn_save_tg").pack(side="left")
+        self.tg_test_lbl = tk.Label(tg_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
+        self.tg_test_lbl.pack(side="left", padx=10)
 
     def _on_lang_combo_change(self, _event=None):
         chosen = self.set_vars["desktopLang"].get()
@@ -2710,10 +2797,11 @@ class DesktopHubApp:
         if ep_cnt is None:
             ep_cnt = 0
         v_ok = "✓" if info.get("hasVidaraKey") else "✕"
+        voe_ok = "✓" if info.get("hasVoeKey") else "✕"
         a_ok = "✓" if info.get("hasAflamKey") else "✕"
-        self.db_lbl.configure(text="DB: %s (%s) | Works: %s | Vidara:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, a_ok))
+        self.db_lbl.configure(text="DB: %s (%s) | Works: %s | Vidara:%s VOE:%s aflam:%s" % (db_path, size_str, p_cnt, v_ok, voe_ok, a_ok))
         self.db_info_path_lbl.configure(text=self.t("db_path_fmt", db_path, size_str))
-        self.db_info_meta_lbl.configure(text=self.t("db_meta_fmt", p_cnt, ep_cnt, v_ok, a_ok))
+        self.db_info_meta_lbl.configure(text=self.t("db_meta_fmt", p_cnt, ep_cnt, v_ok, voe_ok, a_ok))
 
     def _on_bridge_ready(self, msg):
         ver = msg.get("nodeVersion", "")
@@ -3510,6 +3598,66 @@ class DesktopHubApp:
 
         self.bridge.send_cmd("saveSettings", payload, callback=_done)
 
+    def _save_settings_patch(self, patch, status_lbl=None, ok_text=None, toast_msg=None):
+        if status_lbl is not None:
+            status_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
+
+        def _saved(sresp):
+            if sresp.get("ok"):
+                sd = sresp.get("data") or {}
+                if sd.get("state"):
+                    self._apply_state(sd["state"])
+                self._cmd_refresh_db_info()
+                msg_lbl = ok_text if ok_text is not None else self.t("saved_inline")
+                if status_lbl is not None:
+                    status_lbl.configure(text=msg_lbl, fg=COLORS["ok"])
+                self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
+                self._toast(toast_msg if toast_msg is not None else self.t("toast_saved_settings"), COLORS["ok"])
+            else:
+                err_txt = "✕ " + str(sresp.get("error"))[:80]
+                if status_lbl is not None:
+                    status_lbl.configure(text=err_txt, fg=COLORS["err"])
+                self.settings_msg.configure(text=err_txt, fg=COLORS["err"])
+                self._toast(err_txt, COLORS["err"])
+
+        self.bridge.send_cmd("saveSettings", patch, callback=_saved)
+
+    def _cmd_save_vidara(self):
+        patch = {
+            "vidaraApiKey": self.set_vars["vidaraApiKey"].get().strip(),
+            "vidaraApiBase": self.set_vars["vidaraApiBase"].get().strip(),
+            "vidaraFolderId": self.set_vars["vidaraFolderId"].get().strip(),
+        }
+        self._save_settings_patch(patch, status_lbl=self.vidara_test_lbl)
+
+    def _cmd_save_voe(self):
+        key = self.set_vars["voeApiKey"].get().strip()
+        patch = {
+            "voeApiKey": key,
+            "voeApiBase": self.set_vars["voeApiBase"].get().strip(),
+            "voeFolderId": self.set_vars["voeFolderId"].get().strip(),
+            "uploadHostMode": self.set_vars["uploadHostMode"].get() or "auto",
+            "autoMirrorVoeToVidara": bool(self.set_vars["autoMirrorVoeToVidara"].get()),
+            "autoMirrorVidaraToVoe": bool(self.set_vars["autoMirrorVidaraToVoe"].get()),
+        }
+        toast_msg = self.t("toast_voe_saved_ok") if key else self.t("toast_saved_settings")
+        self._save_settings_patch(patch, status_lbl=self.voe_test_lbl, toast_msg=toast_msg)
+
+    def _cmd_save_aflam(self):
+        patch = {
+            "aflamSiteUrl": self.set_vars["aflamSiteUrl"].get().strip(),
+            "aflamIngestKey": self.set_vars["aflamIngestKey"].get().strip(),
+            "aflamStatus": self.set_vars["aflamStatus"].get() or "published",
+        }
+        self._save_settings_patch(patch, status_lbl=self.aflam_test_lbl)
+
+    def _cmd_save_telegram(self):
+        patch = {
+            "telegramBotToken": self.set_vars["telegramBotToken"].get().strip(),
+            "telegramChatId": self.set_vars["telegramChatId"].get().strip(),
+        }
+        self._save_settings_patch(patch, status_lbl=self.tg_test_lbl)
+
     def _cmd_test_vidara(self):
         self.vidara_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
         params = {
@@ -3521,23 +3669,15 @@ class DesktopHubApp:
             if resp.get("ok"):
                 d = resp.get("data") or {}
                 label_txt = "✓ " + self.t("rd_connected", d.get("username") or "ok")
-                self.vidara_test_lbl.configure(text=label_txt, fg=COLORS["ok"])
-                save_payload = {
-                    "vidaraApiKey": params["apiKey"],
-                    "vidaraApiBase": params["apiBase"],
-                    "vidaraFolderId": self.set_vars["vidaraFolderId"].get().strip(),
-                }
-
-                def _saved(sresp):
-                    if sresp.get("ok"):
-                        sd = sresp.get("data") or {}
-                        if sd.get("state"):
-                            self._apply_state(sd["state"])
-                        self._cmd_refresh_db_info()
-                        self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
-                        self._toast(self.t("toast_saved_settings"), COLORS["ok"])
-
-                self.bridge.send_cmd("saveSettings", save_payload, callback=_saved)
+                self._save_settings_patch(
+                    {
+                        "vidaraApiKey": params["apiKey"],
+                        "vidaraApiBase": params["apiBase"],
+                        "vidaraFolderId": self.set_vars["vidaraFolderId"].get().strip(),
+                    },
+                    status_lbl=self.vidara_test_lbl,
+                    ok_text=label_txt + " · " + self.t("saved_inline"),
+                )
             else:
                 self.vidara_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
@@ -3554,27 +3694,19 @@ class DesktopHubApp:
             if resp.get("ok"):
                 d = resp.get("data") or {}
                 conn_txt = "✓ " + self.t("rd_connected", d.get("email") or "ok")
-                self.voe_test_lbl.configure(text=conn_txt, fg=COLORS["ok"])
-                save_payload = {
-                    "voeApiKey": params["apiKey"],
-                    "voeApiBase": params["apiBase"],
-                    "voeFolderId": self.set_vars["voeFolderId"].get().strip(),
-                    "uploadHostMode": self.set_vars["uploadHostMode"].get() or "auto",
-                    "autoMirrorVoeToVidara": bool(self.set_vars["autoMirrorVoeToVidara"].get()),
-                    "autoMirrorVidaraToVoe": bool(self.set_vars["autoMirrorVidaraToVoe"].get()),
-                }
-
-                def _saved(sresp):
-                    if sresp.get("ok"):
-                        sd = sresp.get("data") or {}
-                        if sd.get("state"):
-                            self._apply_state(sd["state"])
-                        self._cmd_refresh_db_info()
-                        self.settings_msg.configure(text=self.t("settings_saved"), fg=COLORS["ok"])
-                        self.voe_test_lbl.configure(text=conn_txt + " · Saved", fg=COLORS["ok"])
-                        self._toast(self.t("toast_voe_saved_ok"), COLORS["ok"])
-
-                self.bridge.send_cmd("saveSettings", save_payload, callback=_saved)
+                self._save_settings_patch(
+                    {
+                        "voeApiKey": params["apiKey"],
+                        "voeApiBase": params["apiBase"],
+                        "voeFolderId": self.set_vars["voeFolderId"].get().strip(),
+                        "uploadHostMode": self.set_vars["uploadHostMode"].get() or "auto",
+                        "autoMirrorVoeToVidara": bool(self.set_vars["autoMirrorVoeToVidara"].get()),
+                        "autoMirrorVidaraToVoe": bool(self.set_vars["autoMirrorVidaraToVoe"].get()),
+                    },
+                    status_lbl=self.voe_test_lbl,
+                    ok_text=conn_txt + " · " + self.t("saved_inline"),
+                    toast_msg=self.t("toast_voe_saved_ok"),
+                )
             else:
                 self.voe_test_lbl.configure(text="✕ " + str(resp.get("error"))[:80], fg=COLORS["err"])
 
@@ -3594,7 +3726,16 @@ class DesktopHubApp:
             d = resp.get("data") or {}
             if d.get("ok"):
                 h = d.get("health") or {}
-                self.aflam_test_lbl.configure(text="✓ " + self.t("rd_aflam_ok", h.get("seriesCount", 0)), fg=COLORS["ok"])
+                conn_txt = "✓ " + self.t("rd_aflam_ok", h.get("seriesCount", 0))
+                self._save_settings_patch(
+                    {
+                        "aflamSiteUrl": params["siteUrl"],
+                        "aflamIngestKey": params["ingestKey"],
+                        "aflamStatus": self.set_vars["aflamStatus"].get() or "published",
+                    },
+                    status_lbl=self.aflam_test_lbl,
+                    ok_text=conn_txt + " · " + self.t("saved_inline"),
+                )
             else:
                 self.aflam_test_lbl.configure(text="✕ " + str(d.get("error") or "Connection failed")[:80], fg=COLORS["err"])
 
