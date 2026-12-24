@@ -297,6 +297,8 @@ STRINGS = {
         "btn_start_both": "▶ Start Archive + Monitor (Parallel)",
         "btn_stop_all": "■ Stop All",
         "btn_hdr_check": "⌕ Check Readiness",
+        "btn_clean_disk": "Clean Disk",
+        "toast_disk_cleaned": "Cleaned %s MB (%d folders, %d temp)",
         "btn_manual_exit": "■ Quit App",
         "toast_connecting": "Connecting to background engine...",
         "toast_ready": "Ready — start Archive and Live Monitor in parallel",
@@ -560,6 +562,8 @@ STRINGS = {
         "btn_start_both": "▶ تشغيل الأتمتة + المراقبة بالتوازي",
         "btn_stop_all": "■ إيقاف الكل",
         "btn_hdr_check": "⌕ فحص الجاهزية",
+        "btn_clean_disk": "تنظيف القرص",
+        "toast_disk_cleaned": "تم تنظيف %s ميجا (%d مجلد، %d مؤقت)",
         "btn_manual_exit": "■ إغلاق نهائي",
         "toast_connecting": "جاري الاتصال بالمحرك الخلفي...",
         "toast_ready": "جاهز للعمل — يمكنك تشغيل الأتمتة والمراقبة معاً بالتوازي",
@@ -1855,13 +1859,16 @@ class DesktopHubApp:
         self.btn_hdr_check = self._make_btn(self.hdr_btns_row, self.t("btn_hdr_check"), self._cmd_header_check, bg=COLORS["info"], hover="#2563eb", pad_x=10, pad_y=6, font_size=9)
         self._reg_text(self.btn_hdr_check, "btn_hdr_check")
 
+        self.btn_clean_disk = self._make_btn(self.hdr_btns_row, self.t("btn_clean_disk"), self._cmd_clean_disk, bg=COLORS["warn"], fg="#1f1400", hover="#d97706", pad_x=10, pad_y=6, font_size=9)
+        self._reg_text(self.btn_clean_disk, "btn_clean_disk")
+
         self.btn_lang = self._make_btn(self.hdr_btns_row, self.t("lang_toggle_btn"), self._cmd_toggle_lang, bg=COLORS["purple"], hover="#7c3aed", pad_x=10, pad_y=6, font_size=9)
         self._reg_text(self.btn_lang, "lang_toggle_btn")
 
         self.btn_manual_exit = self._make_btn(self.hdr_btns_row, self.t("btn_manual_exit"), self._cmd_manual_exit, bg="#450a0a", hover="#7f1d1d", pad_x=10, pad_y=6, font_size=9)
         self._reg_text(self.btn_manual_exit, "btn_manual_exit")
 
-        self._hdr_ctrl_btns = [self.btn_start_both, self.btn_stop_all, self.btn_hdr_check, self.btn_lang, self.btn_manual_exit]
+        self._hdr_ctrl_btns = [self.btn_start_both, self.btn_stop_all, self.btn_hdr_check, self.btn_clean_disk, self.btn_lang, self.btn_manual_exit]
 
         self.hdr_toast = tk.Label(self.hdr_ctrl_row, text=self.t("toast_connecting"), bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.hdr_toast.grid(row=0, column=1, sticky="e", padx=(8, 0))
@@ -3443,6 +3450,25 @@ class DesktopHubApp:
     def _cmd_header_check(self):
         self.notebook.select(self.tab_stats)
         self._cmd_check_readiness()
+
+    def _cmd_clean_disk(self):
+        self._toast(self.t("rd_checking"), COLORS["warn"])
+
+        def _done(resp):
+            if resp.get("ok"):
+                d = resp.get("data") or {}
+                mb = str(d.get("freedMB", 0))
+                dirs = int(d.get("removedDirs", 0))
+                tmps = int(d.get("removedTmpDirs", 0))
+                self._toast(self.t("toast_disk_cleaned", mb, dirs, tmps), COLORS["ok"])
+                try:
+                    self._update_resources()
+                except Exception:
+                    pass
+            else:
+                self._toast("✕ " + str(resp.get("error"))[:80], COLORS["err"])
+
+        self.bridge.send_cmd("cleanupDisk", {}, callback=_done)
 
     def _cmd_check_readiness(self):
         self.btn_rd_check.configure(state="disabled")
