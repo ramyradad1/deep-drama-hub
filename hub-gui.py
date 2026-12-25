@@ -364,7 +364,6 @@ STRINGS = {
         "chk_skip_proc": "Skip already published",
         "chk_del_local": "Delete local after verifying on aflam.fun",
         "chk_del_local_short": "Delete local after verify",
-        "chk_mon_arabseed": "+ ArabSeed (/one)",
         "btn_arch_start": "▶ Start Archive",
         "btn_arch_pause": "⏸ Pause",
         "btn_arch_resume": "▶ Resume",
@@ -644,7 +643,6 @@ STRINGS = {
         "chk_skip_proc": "تخطي المنشور سابقاً",
         "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
         "chk_del_local_short": "حذف المحلي بعد التحقق",
-        "chk_mon_arabseed": "+ عرب سيد (/one)",
         "btn_arch_start": "▶ تشغيل الأتمتة",
         "btn_arch_pause": "⏸ إيقاف مؤقت",
         "btn_arch_resume": "▶ استكمال",
@@ -2025,7 +2023,7 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
-        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["smart-traffic", "arabseed-movies-series", "all+arabseed", "all", "series", "movies", "arabseed-all", "arabseed-films", "arabseed-series", "arabseed-foreign-movies", "arabseed-arabic-movies", "arabseed-indian-movies", "arabseed-asian-movies", "arabseed-turkish-movies", "arabseed-anime-movies", "arabseed-foreign-series", "arabseed-arabic-series", "arabseed-turkish-series", "arabseed-asian-series", "arabseed-indian-series", "arabseed-anime-series", "arabseed-ramadan", "arabseed-tv-shows", "arabseed-wrestling"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
@@ -2099,8 +2097,6 @@ class DesktopHubApp:
 
         self.var_watch_del = tk.BooleanVar(value=True)
         self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=4, sticky="w", pady=3)
-        self.var_mon_arabseed = tk.BooleanVar(value=True)
-        self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_mon_arabseed"), variable=self.var_mon_arabseed), "chk_mon_arabseed").grid(row=1, column=0, columnspan=5, sticky="w", pady=(2, 0))
 
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
@@ -3277,7 +3273,8 @@ class DesktopHubApp:
             self.config_hydrated = True
             a_cfg = cfg.get("archive") or {}
             w_cfg = cfg.get("watcher") or {}
-            self.var_arch_cat.set(str(a_cfg.get("category") or "all"))
+            raw_arch_cat = str(a_cfg.get("category") or "all")
+            self.var_arch_cat.set(raw_arch_cat if raw_arch_cat in ("all", "series", "movies") else "all")
             self.var_arch_limit.set(str(a_cfg.get("limit", 0)))
             self.var_arch_conc.set(str(a_cfg.get("concurrency", 16)))
             self.var_arch_skip.set(bool(a_cfg.get("skipProcessed", True)))
@@ -3287,7 +3284,6 @@ class DesktopHubApp:
             self.var_watch_filter.set(", ".join(w_cfg.get("filterKeywords") or []))
             self.var_watch_exclude.set(", ".join(w_cfg.get("excludeKeywords") or []))
             self.var_watch_del.set(bool(w_cfg.get("deleteLocalAfterVerify", True)))
-            self.var_mon_arabseed.set(bool(w_cfg.get("monitorArabSeed", True)))
             s_cfg = cfg.get("arabseed") or {}
             if hasattr(self, "var_asd_cat"):
                 self.var_asd_cat.set(str(s_cfg.get("category") or "arabseed-movies-series"))
@@ -3581,7 +3577,7 @@ class DesktopHubApp:
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
-            "monitorArabSeed": bool(self.var_mon_arabseed.get()),
+            "monitorArabSeed": False,
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
