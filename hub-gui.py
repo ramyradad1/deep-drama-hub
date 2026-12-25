@@ -358,7 +358,7 @@ STRINGS = {
         "chk_skip_proc": "Skip already published",
         "chk_del_local": "Delete local after verifying on aflam.fun",
         "chk_del_local_short": "Delete local after verify",
-        "chk_mon_arabseed": "+ ArabSeed Films",
+        "chk_mon_arabseed": "+ ArabSeed (/one)",
         "btn_arch_start": "▶ Start Archive",
         "btn_arch_pause": "⏸ Pause",
         "btn_arch_resume": "▶ Resume",
@@ -624,7 +624,7 @@ STRINGS = {
         "chk_skip_proc": "تخطي المنشور سابقاً",
         "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
         "chk_del_local_short": "حذف المحلي بعد التحقق",
-        "chk_mon_arabseed": "+ أفلام عرب سيد",
+        "chk_mon_arabseed": "+ عرب سيد (/one)",
         "btn_arch_start": "▶ تشغيل الأتمتة",
         "btn_arch_pause": "⏸ إيقاف مؤقت",
         "btn_arch_resume": "▶ استكمال",
@@ -1977,7 +1977,7 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
-        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies", "arabseed-films", "arabseed-foreign", "arabseed-arabic", "arabseed-indian", "arabseed-asian", "arabseed-turkish", "arabseed-anime", "all+arabseed"], state="readonly", width=16).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies", "arabseed-all", "arabseed-films", "arabseed-series", "arabseed-foreign-movies", "arabseed-arabic-movies", "arabseed-indian-movies", "arabseed-asian-movies", "arabseed-turkish-movies", "arabseed-anime-movies", "arabseed-foreign-series", "arabseed-arabic-series", "arabseed-turkish-series", "arabseed-asian-series", "arabseed-indian-series", "arabseed-anime-series", "arabseed-ramadan", "arabseed-tv-shows", "arabseed-wrestling", "all+arabseed"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
