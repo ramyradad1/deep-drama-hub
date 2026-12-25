@@ -51,7 +51,7 @@ function usage() {
   --autopilot-all                   تشغيل الاثنين معاً (الأرشيف + المراقب الدائم 24/7)
   --keep-local                      الإبقاء على النسخة المحلية وعدم حذفها في وضع الأتمتة
   --pull-links                      سحب كل لينكات المسلسلات/الأفلام مع كشف التكرار وحفظها في .txt
-  --category all|series|movies|<id> التصنيف المطلوب مع --pull-links (الافتراضي all)
+  --category smart-traffic|all+arabseed|arabseed-all|all|series|movies|<id> التصنيف المطلوب مع --pull-links (الافتراضي all)
   --limit <n>                       عدد الروابط مع --pull-links (الافتراضي 100، 0=الكل)
   --out-txt <file>                  مسار ملف .txt للروابط المسحوبة (pulled-links.txt)
   --stop-on-seen                    التوقف عند أول صفحة مسحوبة سابقاً مع --pull-links

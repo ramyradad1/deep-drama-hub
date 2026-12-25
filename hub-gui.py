@@ -91,7 +91,7 @@ _LAM_ALEF = {
 _MIRROR = {"(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<"}
 _AR_RE = re.compile(r"[\u0600-\u06ff\u0750-\u077f\ufe70-\ufeff]")
 _DIAC_RE = re.compile(r"[\u064b-\u065f\u0670]")
-_LTR_RUN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./:%+\-@&=]*")
+_LTR_RUN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./:%+\-@&=]*(?:[ \t]+[A-Za-z0-9][A-Za-z0-9_./:%+\-@&=]*)*")
 
 
 def _can_connect_next(ch):
@@ -1310,16 +1310,18 @@ class DesktopHubApp:
         self.root.after(30000, self._tick_heartbeat)
 
     # ---------------- i18n Helpers ----------------
-    def t(self, key, *args):
+    def t_raw(self, key, *args):
         table = STRINGS.get(self.lang) or STRINGS["en"]
         tmpl = table.get(key) or STRINGS["en"].get(key) or key
         if args:
             try:
-                out = tmpl % args
+                return tmpl % args
             except Exception:
-                out = tmpl
-        else:
-            out = tmpl
+                return tmpl
+        return tmpl
+
+    def t(self, key, *args):
+        out = self.t_raw(key, *args)
         if key == "win_title":
             return out
         return shape_arabic_for_tk(out)
@@ -1977,7 +1979,7 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
-        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies", "arabseed-all", "arabseed-films", "arabseed-series", "arabseed-foreign-movies", "arabseed-arabic-movies", "arabseed-indian-movies", "arabseed-asian-movies", "arabseed-turkish-movies", "arabseed-anime-movies", "arabseed-foreign-series", "arabseed-arabic-series", "arabseed-turkish-series", "arabseed-asian-series", "arabseed-indian-series", "arabseed-anime-series", "arabseed-ramadan", "arabseed-tv-shows", "arabseed-wrestling", "all+arabseed"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["smart-traffic", "all+arabseed", "all", "series", "movies", "arabseed-all", "arabseed-films", "arabseed-series", "arabseed-foreign-movies", "arabseed-arabic-movies", "arabseed-indian-movies", "arabseed-asian-movies", "arabseed-turkish-movies", "arabseed-anime-movies", "arabseed-foreign-series", "arabseed-arabic-series", "arabseed-turkish-series", "arabseed-asian-series", "arabseed-indian-series", "arabseed-anime-series", "arabseed-ramadan", "arabseed-tv-shows", "arabseed-wrestling"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
@@ -2969,7 +2971,7 @@ class DesktopHubApp:
         if arch_work:
             ep_str = ""
             if (arch_work.get("episodeTotal") or 0) > 1:
-                ep_str = self.t("ep_fmt", arch_work.get("episodeIndex") or 1, arch_work.get("episodeTotal") or 0)
+                ep_str = self.t_raw("ep_fmt", arch_work.get("episodeIndex") or 1, arch_work.get("episodeTotal") or 0)
             self.arch_title_lbl.configure(text=shape_arabic_for_tk((arch_work.get("title") or arch_work.get("url") or "") + ep_str))
             self.arch_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(arch_work.get("stage"), arch_work.get("stageLabel"))))
             self._set_stage_pills(self.arch_stage_pills, int(arch_work.get("stageIndex") or 0), arch_work.get("stage") or "")
@@ -2977,7 +2979,7 @@ class DesktopHubApp:
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
             self.arch_progress.configure(value=pct)
             sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
-            eta = self.t("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
+            eta = self.t_raw("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
             ov = arch_ov or self.state.get("archiveOverall") or {}
             q_cnt = self.state.get("archiveQueuedCount", 0)
             self.arch_meta_lbl.configure(text=self.t("arch_meta", pct, sp, eta, ov.get("doneWorks", 0), ov.get("skippedWorks", 0), ov.get("failedWorks", 0), q_cnt))
@@ -2996,7 +2998,7 @@ class DesktopHubApp:
         if watch_work:
             ep_str = ""
             if (watch_work.get("episodeTotal") or 0) > 1:
-                ep_str = self.t("ep_fmt", watch_work.get("episodeIndex") or 1, watch_work.get("episodeTotal") or 0)
+                ep_str = self.t_raw("ep_fmt", watch_work.get("episodeIndex") or 1, watch_work.get("episodeTotal") or 0)
             self.watch_title_lbl.configure(text=shape_arabic_for_tk((watch_work.get("title") or watch_work.get("url") or "") + ep_str))
             self.watch_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(watch_work.get("stage"), watch_work.get("stageLabel"))))
             self._set_stage_pills(self.watch_stage_pills, int(watch_work.get("stageIndex") or 0), watch_work.get("stage") or "")
@@ -3004,7 +3006,7 @@ class DesktopHubApp:
             pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
             self.watch_progress.configure(value=pct)
             sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
-            eta = self.t("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
+            eta = self.t_raw("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
             self.watch_meta_lbl.configure(text=self.t("watch_meta", pct, sp, eta, w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt))
         else:
             self._set_stage_pills(self.watch_stage_pills, 0, "")
