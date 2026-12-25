@@ -764,6 +764,13 @@
               <option value="none">بدون ترجمة</option>
             </select>
           </div>
+          <div>
+            <label class="field" for="apArchConc">الاتصالات (Threads)</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="number" id="apArchConc" min="1" max="32" value="16" style="width:76px" />
+              <button class="btn-ok btn-sm" id="btnApArchSaveConc" type="button">✓ حفظ</button>
+            </div>
+          </div>
         </div>
         <div class="check-row">
           <label class="check"><input type="checkbox" id="apArchSkip" checked /> تخطي الأعمال المنشورة سابقاً</label>
@@ -779,10 +786,17 @@
       <section class="panel" style="margin-bottom:0">
         <h2>♾️ 2) التشغيل الدائم 24/7 للسيرفر (Live Watcher)</h2>
         <p class="hint">يراقب موقع <code>deep-drama.net</code> باستمرار — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← رفعها على Vidara ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً للأبد.</p>
-        <div class="grid-3" style="margin-top:10px">
+        <div class="grid-2" style="margin-top:10px">
           <div>
             <label class="field" for="apWatchInterval">الفحص كل (دقيقة)</label>
             <input type="number" id="apWatchInterval" min="1" max="180" value="10" />
+          </div>
+          <div>
+            <label class="field" for="apWatchConc">الاتصالات (Threads)</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="number" id="apWatchConc" min="1" max="32" value="16" style="width:76px" />
+              <button class="btn-ok btn-sm" id="btnApWatchSaveConc" type="button">✓ حفظ</button>
+            </div>
           </div>
           <div>
             <label class="field" for="apWatchFilter">كلمات مطلوبة (اختياري)</label>
@@ -817,7 +831,7 @@
     <section class="panel" style="margin-bottom:16px">
       <h2>🎬 3) أتمتة عرب سيد / ماي سيد (أفلام ومسلسلات — تحكم مستقل)</h2>
       <p class="hint">يعمل بالتوازي كعامل مستقل تماماً — يسحب الأفلام والمسلسلات من <code>myseed.sbs</code> / <code>arabsed.watch</code> ويرفع كل عمل على تصنيفه الصحيح في <code>aflam.fun</code> تلقائياً.</p>
-      <div class="grid-3" style="margin-top:10px">
+      <div class="grid-2" style="margin-top:10px">
         <div>
           <label class="field" for="apAsdCat">تصنيف عرب سيد</label>
           <select id="apAsdCat">
@@ -864,6 +878,13 @@
             <option value="480">480p</option>
             <option value="lowest">أقل جودة</option>
           </select>
+        </div>
+        <div>
+          <label class="field" for="apAsdConc">الاتصالات (Threads)</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="number" id="apAsdConc" min="1" max="32" value="16" style="width:76px" />
+            <button class="btn-ok btn-sm" id="btnApAsdSaveConc" type="button">✓ حفظ</button>
+          </div>
         </div>
       </div>
       <div class="check-row">
@@ -2809,9 +2830,11 @@
       $('apArchLimit').value = String(a.limit ?? 0);
       $('apArchQuality').value = a.quality || 'best';
       $('apArchSubMode').value = a.subMode || 'soft';
+      if ($('apArchConc')) $('apArchConc').value = String(a.concurrency || 16);
       $('apArchSkip').checked = a.skipProcessed !== false;
       $('apArchDelete').checked = a.deleteLocalAfterVerify !== false;
       $('apWatchInterval').value = wCfg.intervalMinutes || 10;
+      if ($('apWatchConc')) $('apWatchConc').value = String(wCfg.concurrency || 16);
       $('apWatchFilter').value = (wCfg.filterKeywords || []).join(', ');
       $('apWatchExclude').value = (wCfg.excludeKeywords || []).join(', ');
       $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
@@ -2819,6 +2842,7 @@
       if ($('apAsdCat')) $('apAsdCat').value = asdCfg.category || 'arabseed-movies-series';
       if ($('apAsdLimit')) $('apAsdLimit').value = String(asdCfg.limit ?? 0);
       if ($('apAsdQuality')) $('apAsdQuality').value = asdCfg.quality || 'best';
+      if ($('apAsdConc')) $('apAsdConc').value = String(asdCfg.concurrency || 16);
       if ($('apAsdSkip')) $('apAsdSkip').checked = asdCfg.skipProcessed !== false;
       if ($('apAsdDelete')) $('apAsdDelete').checked = asdCfg.deleteLocalAfterVerify !== false;
       if ($('apAsdSkipCam')) $('apAsdSkipCam').checked = asdCfg.skipCam !== false;
@@ -2951,12 +2975,27 @@
     }
   });
 
+  const clampConc = (el) => {
+    const v = Math.max(1, Math.min(32, parseInt(el?.value, 10) || 16));
+    if (el) el.value = String(v);
+    return v;
+  };
+  const saveWorkerThreads = async (worker, inputId, label) => {
+    const conc = clampConc($(inputId));
+    const r = await api('/api/autopilot/config', { [worker]: { concurrency: conc } });
+    toast(r.ok ? `✓ تم حفظ اتصالات ${label} (${conc}) — يُطبّق فوراً` : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+  };
+  if ($('btnApArchSaveConc')) $('btnApArchSaveConc').addEventListener('click', () => saveWorkerThreads('archive', 'apArchConc', 'الأرشيف'));
+  if ($('btnApWatchSaveConc')) $('btnApWatchSaveConc').addEventListener('click', () => saveWorkerThreads('watcher', 'apWatchConc', 'المراقبة'));
+  if ($('btnApAsdSaveConc')) $('btnApAsdSaveConc').addEventListener('click', () => saveWorkerThreads('arabseed', 'apAsdConc', 'عرب سيد'));
+
   $('btnApArchStart').addEventListener('click', async () => {
     const payload = {
       category: $('apArchCat').value,
       limit: Number($('apArchLimit').value) || 0,
       quality: $('apArchQuality').value,
       subMode: $('apArchSubMode').value,
+      concurrency: clampConc($('apArchConc')),
       skipProcessed: $('apArchSkip').checked,
       deleteLocalAfterVerify: $('apArchDelete').checked,
       maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
@@ -2978,6 +3017,7 @@
         limit: Number($('apAsdLimit').value) || 0,
         quality: $('apAsdQuality').value,
         subMode: $('apArchSubMode').value,
+        concurrency: clampConc($('apAsdConc')),
         skipProcessed: $('apAsdSkip').checked,
         deleteLocalAfterVerify: $('apAsdDelete').checked,
         skipCam: $('apAsdSkipCam').checked,
@@ -2997,6 +3037,7 @@
   $('btnApWatchStart').addEventListener('click', async () => {
     const payload = {
       intervalMinutes: Number($('apWatchInterval').value) || 10,
+      concurrency: clampConc($('apWatchConc')),
       filterKeywords: $('apWatchFilter').value.trim(),
       excludeKeywords: $('apWatchExclude').value.trim(),
       deleteLocalAfterVerify: $('apWatchDelete').checked,

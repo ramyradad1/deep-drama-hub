@@ -361,6 +361,11 @@ STRINGS = {
         "lbl_category": "Category:",
         "lbl_limit": "Limit (0=All):",
         "lbl_concurrency": "Threads:",
+        "btn_save_threads": "✓ Save",
+        "toast_saved_threads": "Saved %s threads (%d) — applied live",
+        "worker_archive": "Archive",
+        "worker_watcher": "Monitor",
+        "worker_arabseed": "ArabSeed",
         "chk_skip_proc": "Skip already published",
         "chk_del_local": "Delete local after verifying on aflam.fun",
         "chk_del_local_short": "Delete local after verify",
@@ -502,12 +507,6 @@ STRINGS = {
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
         "btn_save_tg": "✓ Save Telegram",
-        "sec_clips": "● Viral Clip Cutter — TikTok / Reels / Shorts (9:16)",
-        "chk_auto_clip": "Auto-cut 9:16 teaser clip from Episode 1 into clips/ folder",
-        "lbl_clip_sec": "Clip Duration (15-120s):",
-        "lbl_clip_wm": "Watermark Text:",
-        "lbl_clip_dir": "Clips Folder (blank = clips/):",
-        "btn_save_clips": "✓ Save Clip Settings",
         "ctx_paste": "Paste",
         "ctx_copy": "Copy",
         "ctx_select_all": "Select All",
@@ -640,6 +639,11 @@ STRINGS = {
         "lbl_category": "التصنيف:",
         "lbl_limit": "الحد (0=الكل):",
         "lbl_concurrency": "الاتصالات:",
+        "btn_save_threads": "✓ حفظ",
+        "toast_saved_threads": "تم حفظ اتصالات %s (%d) — يُطبّق فوراً",
+        "worker_archive": "الأرشيف",
+        "worker_watcher": "المراقبة",
+        "worker_arabseed": "عرب سيد",
         "chk_skip_proc": "تخطي المنشور سابقاً",
         "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
         "chk_del_local_short": "حذف المحلي بعد التحقق",
@@ -781,12 +785,6 @@ STRINGS = {
         "lbl_tg_token": "Telegram Bot Token:",
         "lbl_tg_chat": "Telegram Chat ID:",
         "btn_save_tg": "✓ حفظ إعدادات Telegram",
-        "sec_clips": "● قاطع التريلرات الفيروسية — TikTok / Reels / Shorts (9:16)",
-        "chk_auto_clip": "قص مقطع تشويقي 9:16 تلقائياً من الحلقة 1 داخل مجلد clips/",
-        "lbl_clip_sec": "مدة المقطع (15-120 ثانية):",
-        "lbl_clip_wm": "نص العلامة المائية:",
-        "lbl_clip_dir": "مجلد المقاطع (فارغ = clips/):",
-        "btn_save_clips": "✓ حفظ إعدادات المقاطع",
         "ctx_paste": "لصق",
         "ctx_copy": "نسخ",
         "ctx_select_all": "تحديد الكل",
@@ -2023,7 +2021,7 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
-        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies"], state="readonly", width=21).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies"], state="readonly", width=13).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
@@ -2031,7 +2029,11 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_conc = tk.StringVar(value="16")
-        ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_arch_conc, width=5).grid(row=0, column=5, sticky="w", pady=3)
+        arch_conc_sb = ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_arch_conc, width=4)
+        arch_conc_sb.grid(row=0, column=5, sticky="w", pady=3)
+        arch_conc_sb.bind("<Return>", lambda _e: self._cmd_save_worker_threads("archive"))
+        self.btn_arch_save_conc = self._make_btn(opt, self.t("btn_save_threads"), lambda: self._cmd_save_worker_threads("archive"), bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=7, pad_y=2, font_size=8)
+        self._reg_text(self.btn_arch_save_conc, "btn_save_threads").grid(row=0, column=6, sticky="w", padx=(6, 0), pady=3)
 
         self.arch_chk_row = tk.Frame(card, bg=COLORS["surface"])
         self.arch_chk_row.pack(fill="x", padx=12, pady=(2, 6))
@@ -2089,14 +2091,18 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_interval"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_interval").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_watch_interval = tk.StringVar(value="10")
-        ttk.Spinbox(opt, from_=1, to=180, textvariable=self.var_watch_interval, width=6).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Spinbox(opt, from_=1, to=180, textvariable=self.var_watch_interval, width=5).grid(row=0, column=1, sticky="w", padx=(0, 8), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_watch_conc = tk.StringVar(value="16")
-        ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_watch_conc, width=5).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
+        watch_conc_sb = ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_watch_conc, width=4)
+        watch_conc_sb.grid(row=0, column=3, sticky="w", padx=(0, 6), pady=3)
+        watch_conc_sb.bind("<Return>", lambda _e: self._cmd_save_worker_threads("watcher"))
+        self.btn_watch_save_conc = self._make_btn(opt, self.t("btn_save_threads"), lambda: self._cmd_save_worker_threads("watcher"), bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=7, pad_y=2, font_size=8)
+        self._reg_text(self.btn_watch_save_conc, "btn_save_threads").grid(row=0, column=4, sticky="w", padx=(0, 10), pady=3)
 
         self.var_watch_del = tk.BooleanVar(value=True)
-        self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=4, sticky="w", pady=3)
+        self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=5, sticky="w", pady=3)
 
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
@@ -2191,7 +2197,11 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
         self.var_asd_conc = tk.StringVar(value="16")
-        ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_asd_conc, width=5).grid(row=0, column=5, sticky="w", pady=3)
+        asd_conc_sb = ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_asd_conc, width=4)
+        asd_conc_sb.grid(row=0, column=5, sticky="w", pady=3)
+        asd_conc_sb.bind("<Return>", lambda _e: self._cmd_save_worker_threads("arabseed"))
+        self.btn_asd_save_conc = self._make_btn(opt, self.t("btn_save_threads"), lambda: self._cmd_save_worker_threads("arabseed"), bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=7, pad_y=2, font_size=8)
+        self._reg_text(self.btn_asd_save_conc, "btn_save_threads").grid(row=0, column=6, sticky="w", padx=(6, 0), pady=3)
 
         self.asd_chk_row = tk.Frame(card, bg=COLORS["surface"])
         self.asd_chk_row.pack(fill="x", padx=12, pady=(2, 6))
@@ -2852,25 +2862,6 @@ class DesktopHubApp:
         self._reg_text(self.btn_save_tg, "btn_save_tg").pack(side="left")
         self.tg_test_lbl = tk.Label(tg_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
         self.tg_test_lbl.pack(side="left", padx=10)
-
-        # Section 5: Viral Clip Cutter (TikTok / Reels / Shorts)
-        s5 = make_section("sec_clips")
-        self.set_vars["autoClipEnabled"] = tk.BooleanVar(value=False)
-        self._reg_text(
-            ttk.Checkbutton(s5, text=self.t("chk_auto_clip"), variable=self.set_vars["autoClipEnabled"]),
-            "chk_auto_clip",
-        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(2, 6))
-        self._reg_text(tk.Label(s5, text=self.t("lbl_clip_sec"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_clip_sec").grid(row=1, column=0, sticky="w", pady=4)
-        self.set_vars["autoClipSeconds"] = tk.StringVar(value="50")
-        ttk.Spinbox(s5, from_=15, to=120, textvariable=self.set_vars["autoClipSeconds"], width=10).grid(row=1, column=1, sticky="w", pady=4)
-        add_entry(s5, 2, "lbl_clip_wm", "autoClipWatermark", "aflam.fun", on_enter=self._cmd_save_clips)
-        add_entry(s5, 3, "lbl_clip_dir", "autoClipDir", "", on_enter=self._cmd_save_clips)
-        clip_row = tk.Frame(s5, bg=COLORS["surface"])
-        clip_row.grid(row=4, column=1, sticky="w", pady=(6, 2))
-        self.btn_save_clips = self._make_btn(clip_row, self.t("btn_save_clips"), self._cmd_save_clips, bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=10, pad_y=4, font_size=8)
-        self._reg_text(self.btn_save_clips, "btn_save_clips").pack(side="left")
-        self.clip_save_lbl = tk.Label(clip_row, text="", bg=COLORS["surface"], fg=COLORS["muted"], font=(UI_FONT, 8))
-        self.clip_save_lbl.pack(side="left", padx=10)
 
     def _on_lang_combo_change(self, _event=None):
         chosen = self.set_vars["desktopLang"].get()
@@ -3533,6 +3524,27 @@ class DesktopHubApp:
             callback=lambda r: self._on_simple_result(r, self.t("toast_saved_daily", dl["maxUploadsPerDay"], dl["maxEpisodesPerDay"])),
         )
 
+    def _cmd_save_worker_threads(self, worker):
+        mapping = {
+            "archive": (self.var_arch_conc, "worker_archive"),
+            "watcher": (self.var_watch_conc, "worker_watcher"),
+            "arabseed": (self.var_asd_conc, "worker_arabseed"),
+        }
+        entry = mapping.get(worker)
+        if not entry:
+            return
+        var, lbl_key = entry
+        try:
+            conc = max(1, min(32, int(str(var.get()).strip() or "16")))
+        except ValueError:
+            conc = 16
+        var.set(str(conc))
+        self.bridge.send_cmd(
+            "saveAutopilotConfig",
+            {worker: {"concurrency": conc}},
+            callback=lambda r: self._on_simple_result(r, self.t("toast_saved_threads", self.t_raw(lbl_key), conc)),
+        )
+
     def _cmd_reset_daily_usage(self):
         if not messagebox.askyesno(self.t("dlg_reset_daily_t"), self.t("dlg_reset_daily_m")):
             return
@@ -3836,16 +3848,11 @@ class DesktopHubApp:
                 "uploadHostMode": "auto",
                 "aflamSiteUrl": "https://aflam.fun",
                 "desktopLang": "en",
-                "autoClipWatermark": "aflam.fun",
             }
             for key, var in self.set_vars.items():
                 if key == "customDomains":
                     domains = s.get("customDomains") or []
                     var.set(", ".join(domains) if isinstance(domains, list) else str(domains))
-                elif key == "autoClipEnabled":
-                    var.set(bool(s.get(key, False)))
-                elif key == "autoClipSeconds":
-                    var.set(str(s.get(key, 50) or 50))
                 elif key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara", "autoMirrorVidaraToVoe"):
                     var.set(bool(s.get(key, True)))
                 elif key == "concurrency":
@@ -3874,13 +3881,8 @@ class DesktopHubApp:
             return
         payload = {}
         for key, var in self.set_vars.items():
-            if key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara", "autoMirrorVidaraToVoe", "autoClipEnabled"):
+            if key in ("autoTranslateSubs", "cleanSubs", "autoMirrorVoeToVidara", "autoMirrorVidaraToVoe"):
                 payload[key] = bool(var.get())
-            elif key == "autoClipSeconds":
-                try:
-                    payload[key] = max(15, min(120, int(str(var.get()).strip() or "50")))
-                except ValueError:
-                    payload[key] = 50
             elif key == "concurrency":
                 try:
                     payload[key] = max(1, min(32, int(str(var.get()).strip() or "16")))
@@ -3962,20 +3964,6 @@ class DesktopHubApp:
             "telegramChatId": self.set_vars["telegramChatId"].get().strip(),
         }
         self._save_settings_patch(patch, status_lbl=self.tg_test_lbl)
-
-    def _cmd_save_clips(self):
-        try:
-            dur = max(15, min(120, int(str(self.set_vars["autoClipSeconds"].get()).strip() or "50")))
-        except ValueError:
-            dur = 50
-        self.set_vars["autoClipSeconds"].set(str(dur))
-        patch = {
-            "autoClipEnabled": bool(self.set_vars["autoClipEnabled"].get()),
-            "autoClipSeconds": dur,
-            "autoClipWatermark": self.set_vars["autoClipWatermark"].get().strip() or "aflam.fun",
-            "autoClipDir": self.set_vars["autoClipDir"].get().strip(),
-        }
-        self._save_settings_patch(patch, status_lbl=self.clip_save_lbl)
 
     def _cmd_test_vidara(self):
         self.vidara_test_lbl.configure(text=self.t("rd_checking"), fg=COLORS["muted"])
