@@ -1408,12 +1408,15 @@ class DesktopHubApp:
             lbl_txt = self.t("stage_%d" % idx)
             if idx in self.arch_stage_pills:
                 self.arch_stage_pills[idx].configure(text=lbl_txt)
+            if hasattr(self, "asd_stage_pills") and idx in self.asd_stage_pills:
+                self.asd_stage_pills[idx].configure(text=lbl_txt)
             if idx in self.watch_stage_pills:
                 self.watch_stage_pills[idx].configure(text=lbl_txt)
         # Log filter buttons
-        flt_map = {"all": "flt_all", "archive": "flt_archive", "watcher": "flt_watcher", "err": "flt_err"}
+        flt_map = {"all": "flt_all", "archive": "flt_archive", "arabseed": "flt_arabseed", "watcher": "flt_watcher", "err": "flt_err"}
         for k, b in self.filter_btns.items():
-            b.configure(text=self.t(flt_map[k]))
+            if k in flt_map:
+                b.configure(text=self.t(flt_map[k]))
         # Dynamic states
         if self.state:
             self._apply_state(self.state)
