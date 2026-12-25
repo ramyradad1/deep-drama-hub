@@ -857,6 +857,71 @@
       </section>
     </div>
 
+    <section class="panel" style="margin-bottom:16px">
+      <h2>🎬 3) أتمتة عرب سيد / ماي سيد (أفلام ومسلسلات — تحكم مستقل)</h2>
+      <p class="hint">يعمل بالتوازي كعامل مستقل تماماً — يسحب الأفلام والمسلسلات من <code>myseed.sbs</code> / <code>arabsed.watch</code> ويرفع كل عمل على تصنيفه الصحيح في <code>aflam.fun</code> تلقائياً.</p>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label class="field" for="apAsdCat">تصنيف عرب سيد</label>
+          <select id="apAsdCat">
+            <option value="arabseed-movies-series">🎬 أفلام ومسلسلات (كل التصنيفات الـ 14 بالتناوب)</option>
+            <option value="arabseed-all">عرب سيد — الكل</option>
+            <option value="arabseed-films">أفلام فقط (الكل)</option>
+            <option value="arabseed-series">مسلسلات فقط (الكل)</option>
+            <option value="arabseed-foreign-movies">أفلام أجنبي</option>
+            <option value="arabseed-arabic-movies">أفلام عربي</option>
+            <option value="arabseed-indian-movies">أفلام هندي</option>
+            <option value="arabseed-asian-movies">أفلام آسيوي</option>
+            <option value="arabseed-turkish-movies">أفلام تركي</option>
+            <option value="arabseed-cartoon-movies">أفلام كرتون</option>
+            <option value="arabseed-anime-movies">أفلام أنمي</option>
+            <option value="arabseed-dubbed-movies">أفلام مدبلجة</option>
+            <option value="arabseed-foreign-series">مسلسلات أجنبي</option>
+            <option value="arabseed-arabic-series">مسلسلات عربي</option>
+            <option value="arabseed-turkish-series">مسلسلات تركي</option>
+            <option value="arabseed-asian-series">مسلسلات آسيوية / كوري</option>
+            <option value="arabseed-indian-series">مسلسلات هندي</option>
+            <option value="arabseed-anime-series">مسلسلات أنمي</option>
+            <option value="arabseed-ramadan">مسلسلات رمضان</option>
+            <option value="arabseed-tv-shows">برامج تلفزيونية</option>
+            <option value="arabseed-wrestling">المصارعة الحرة</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="apAsdLimit">عدد الأعمال</label>
+          <select id="apAsdLimit">
+            <option value="0">الكل (بدون حد)</option>
+            <option value="14">14 عمل (واحد من كل قسم)</option>
+            <option value="30">30 عمل</option>
+            <option value="50">50 عمل</option>
+            <option value="100">100 عمل</option>
+            <option value="500">500 عمل</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="apAsdQuality">الجودة</label>
+          <select id="apAsdQuality">
+            <option value="best">أعلى جودة (★)</option>
+            <option value="1080">1080p</option>
+            <option value="720">720p</option>
+            <option value="480">480p</option>
+            <option value="lowest">أقل جودة</option>
+          </select>
+        </div>
+      </div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="apAsdSkip" checked /> تخطي الأعمال المنشورة سابقاً</label>
+        <label class="check"><input type="checkbox" id="apAsdDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر</label>
+        <label class="check"><input type="checkbox" id="apAsdSkipCam" checked /> 🚫 تخطي نسخ الكاميرا (CAM/TS)</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn-primary" id="btnApAsdStart" type="button">▶ تشغيل عرب سيد</button>
+        <button class="btn-warn btn-sm hidden" id="btnApAsdPause" type="button">⏸ إيقاف مؤقت</button>
+        <button class="btn-danger btn-sm hidden" id="btnApAsdStop" type="button">⏹ إيقاف عرب سيد</button>
+      </div>
+      <div id="apAsdMeta" class="hint" style="margin-top:8px">الحالة: متوقف</div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>📈 التقدم المباشر وسجل التنفيذ</h2>
@@ -2761,6 +2826,18 @@
     $('btnApWatchStart').classList.toggle('hidden', !!st.watcherEnabled);
     $('btnApWatchStop').classList.toggle('hidden', !st.watcherEnabled);
 
+    if ($('btnApAsdStart')) {
+      $('btnApAsdStart').classList.toggle('hidden', !!st.arabseedRunning);
+      $('btnApAsdPause').classList.toggle('hidden', !st.arabseedRunning);
+      $('btnApAsdStop').classList.toggle('hidden', !st.arabseedRunning);
+      $('btnApAsdPause').textContent = st.arabseedPaused ? '▶ استكمال' : '⏸ إيقاف مؤقت';
+      const sOv = st.arabseedOverall || {};
+      const sw = st.arabseedWork || null;
+      $('apAsdMeta').innerHTML = st.arabseedRunning
+        ? `<span style="color:var(--ok)">● شغال</span>${sw ? ` • ${esc(sw.title || '')} (${esc(sw.stageLabel || '')})` : ''} • مكتمل: <strong>${sOv.doneWorks || 0}</strong> | متخطّى: <strong>${sOv.skippedWorks || 0}</strong> | فشل: <strong>${sOv.failedWorks || 0}</strong> | طابور: <strong>${st.arabseedQueuedCount || 0}</strong>`
+        : `الحالة: متوقف • مكتمل: <strong>${sOv.doneWorks || 0}</strong> | فشل: <strong>${sOv.failedWorks || 0}</strong>`;
+    }
+
     const wCfg = (st.config && st.config.watcher) || {};
     const lastStr = wCfg.lastChecked ? new Date(wCfg.lastChecked).toLocaleString('ar-EG') : 'لم يُفحص بعد';
     $('apWatchMeta').innerHTML = st.watcherEnabled
@@ -2781,6 +2858,13 @@
       $('apWatchExclude').value = (wCfg.excludeKeywords || []).join(', ');
       $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
       $('apWatchArabSeed').checked = wCfg.monitorArabSeed !== false;
+      const asdCfg = st.config.arabseed || {};
+      if ($('apAsdCat')) $('apAsdCat').value = asdCfg.category || 'arabseed-movies-series';
+      if ($('apAsdLimit')) $('apAsdLimit').value = String(asdCfg.limit ?? 0);
+      if ($('apAsdQuality')) $('apAsdQuality').value = asdCfg.quality || 'best';
+      if ($('apAsdSkip')) $('apAsdSkip').checked = asdCfg.skipProcessed !== false;
+      if ($('apAsdDelete')) $('apAsdDelete').checked = asdCfg.deleteLocalAfterVerify !== false;
+      if ($('apAsdSkipCam')) $('apAsdSkipCam').checked = asdCfg.skipCam !== false;
     }
 
     renderAutopilotProgress(st.currentWork, st.overall);
@@ -2929,6 +3013,29 @@
     await api(isPaused ? '/api/autopilot/archive/resume' : '/api/autopilot/archive/pause', {});
   });
   $('btnApArchStop').addEventListener('click', () => api('/api/autopilot/archive/stop', {}));
+
+  if ($('btnApAsdStart')) {
+    $('btnApAsdStart').addEventListener('click', async () => {
+      const payload = {
+        category: $('apAsdCat').value,
+        limit: Number($('apAsdLimit').value) || 0,
+        quality: $('apAsdQuality').value,
+        subMode: $('apArchSubMode').value,
+        skipProcessed: $('apAsdSkip').checked,
+        deleteLocalAfterVerify: $('apAsdDelete').checked,
+        skipCam: $('apAsdSkipCam').checked,
+        maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
+        maxEpisodesPerDay: Math.max(0, Number($('apMaxEpsDay').value) || 0),
+      };
+      const r = await api('/api/autopilot/arabseed/start', payload);
+      toast(r.ok ? '🎬 بدأت أتمتة عرب سيد!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
+    });
+    $('btnApAsdPause').addEventListener('click', async () => {
+      const isPaused = $('btnApAsdPause').textContent.includes('استكمال');
+      await api(isPaused ? '/api/autopilot/arabseed/resume' : '/api/autopilot/arabseed/pause', {});
+    });
+    $('btnApAsdStop').addEventListener('click', () => api('/api/autopilot/arabseed/stop', {}));
+  }
 
   $('btnApWatchStart').addEventListener('click', async () => {
     const payload = {

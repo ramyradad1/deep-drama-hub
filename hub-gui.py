@@ -279,6 +279,9 @@ STRINGS = {
         "pill_watch_off": "◎ Monitor: Stopped",
         "pill_watch_on": "◎ Monitor: Live 24/7",
         "pill_watch_chk": "◎ Monitor: Checking...",
+        "pill_asd_off": "🎬 ArabSeed: Stopped",
+        "pill_asd_on": "🎬 ArabSeed: Running",
+        "pill_asd_paused": "🎬 ArabSeed: Paused",
         "pill_par_off": "⚡ Parallel: Idle",
         "pill_par_on": "⚡ Parallel: Active!",
         "pill_always_on": "● Always-On 24/7",
@@ -310,6 +313,9 @@ STRINGS = {
         "toast_arch_started": "Archive automation started",
         "toast_arch_paused": "Archive state updated",
         "toast_arch_stopped": "Archive stopped (Monitor keeps running)",
+        "toast_asd_started": "ArabSeed automation started",
+        "toast_asd_paused": "ArabSeed state updated",
+        "toast_asd_stopped": "ArabSeed stopped (other workers keep running)",
         "toast_watch_started": "24/7 Live Monitor started",
         "toast_watch_checking": "↻ Checking latest releases...",
         "toast_watch_checked": "◎ Check complete — %s new works queued",
@@ -371,6 +377,13 @@ STRINGS = {
         "stage_6": "6.Cleanup",
         "arch_idle_title": "No active archive job",
         "arch_meta": "%.1f%%%s%s  |  Done: %d  |  Skipped: %d  |  Failed: %d  |  Queue: %d",
+        "asd_title": "🎬 ArabSeed / MySeed (Movies & Series)",
+        "chk_skip_cam": "Skip CAM/TS rips",
+        "btn_asd_start": "▶ Start ArabSeed",
+        "btn_asd_pause": "⏸ Pause",
+        "btn_asd_resume": "▶ Resume",
+        "btn_asd_stop": "■ Stop ArabSeed",
+        "asd_idle_title": "No ArabSeed movie/series running",
         "watch_title": "◎ Live Monitor 24/7 (New Releases)",
         "lbl_interval": "Every (min):",
         "lbl_filter": "Include keywords:",
@@ -389,6 +402,7 @@ STRINGS = {
         "log_title": "≡ Unified Live Logs",
         "flt_all": "All",
         "flt_archive": "■ Archive",
+        "flt_arabseed": "🎬 ArabSeed",
         "flt_watcher": "◎ Monitor",
         "flt_err": "⚠ Errors",
         "btn_clear_logs": "✕ Clear Logs",
@@ -545,6 +559,9 @@ STRINGS = {
         "pill_watch_off": "◎ المراقبة: متوقفة",
         "pill_watch_on": "◎ المراقبة: شغالة 24/7",
         "pill_watch_chk": "◎ المراقبة: تفحص الآن...",
+        "pill_asd_off": "🎬 عرب سيد: متوقف",
+        "pill_asd_on": "🎬 عرب سيد: شغال",
+        "pill_asd_paused": "🎬 عرب سيد: مؤقتاً",
         "pill_par_off": "⚡ التوازي: غير نشط",
         "pill_par_on": "⚡ التوازي: نشط (معاً!)",
         "pill_always_on": "● شغال دائم 24/7",
@@ -576,6 +593,9 @@ STRINGS = {
         "toast_arch_started": "تم تشغيل أتمتة الأرشيف",
         "toast_arch_paused": "تم تحديث حالة الأتمتة",
         "toast_arch_stopped": "تم إيقاف أتمتة الأرشيف فقط",
+        "toast_asd_started": "تم تشغيل أتمتة عرب سيد",
+        "toast_asd_paused": "تم تحديث حالة عرب سيد",
+        "toast_asd_stopped": "تم إيقاف أتمتة عرب سيد فقط",
         "toast_watch_started": "تم تشغيل المراقبة الحية 24/7",
         "toast_watch_checking": "↻ جاري فحص أحدث الإصدارات...",
         "toast_watch_checked": "◎ تم الفحص — أعمال جديدة مضافة: %s",
@@ -637,6 +657,13 @@ STRINGS = {
         "stage_6": "6.تنظيف",
         "arch_idle_title": "لا يوجد عمل قيد المعالجة",
         "arch_meta": "%.1f%%%s%s  |  مكتمل: %d  |  متخطّى: %d  |  فشل: %d  |  طابور: %d",
+        "asd_title": "🎬 أتمتة عرب سيد / ماي سيد (أفلام ومسلسلات)",
+        "chk_skip_cam": "تخطي نسخ الكاميرا (CAM)",
+        "btn_asd_start": "▶ تشغيل عرب سيد",
+        "btn_asd_pause": "⏸ إيقاف مؤقت",
+        "btn_asd_resume": "▶ استكمال",
+        "btn_asd_stop": "■ إيقاف عرب سيد",
+        "asd_idle_title": "لا يوجد فيلم/مسلسل قيد المعالجة",
         "watch_title": "◎ المراقبة الحية 24/7 (الجديد)",
         "lbl_interval": "كل (دقيقة):",
         "lbl_filter": "تصفية (كلمات):",
@@ -655,6 +682,7 @@ STRINGS = {
         "log_title": "≡ السجل المباشر الموحّد",
         "flt_all": "الكل",
         "flt_archive": "■ الأتمتة",
+        "flt_arabseed": "🎬 عرب سيد",
         "flt_watcher": "◎ المراقبة",
         "flt_err": "⚠ أخطاء",
         "btn_clear_logs": "✕ مسح السجل",
@@ -1506,6 +1534,15 @@ class DesktopHubApp:
             darkcolor=COLORS["ok"],
             thickness=16,
         )
+        style.configure(
+            "Arabseed.Horizontal.TProgressbar",
+            troughcolor=COLORS["input"],
+            background=COLORS["info"],
+            bordercolor=COLORS["border"],
+            lightcolor=COLORS["info"],
+            darkcolor=COLORS["info"],
+            thickness=16,
+        )
 
         style.configure(
             "Treeview",
@@ -1686,10 +1723,10 @@ class DesktopHubApp:
         if hasattr(self, "hdr_toast"):
             self.hdr_toast.configure(wraplength=toast_wrap)
         card_wrap = max(240, (w // 2 - 70) if mode == "wide" else (w - 80))
-        for attr in ("arch_title_lbl", "arch_stage_lbl", "arch_meta_lbl", "watch_title_lbl", "watch_stage_lbl", "watch_meta_lbl"):
+        for attr in ("arch_title_lbl", "arch_stage_lbl", "arch_meta_lbl", "watch_title_lbl", "watch_stage_lbl", "watch_meta_lbl", "asd_title_lbl", "asd_stage_lbl", "asd_meta_lbl"):
             lbl = getattr(self, attr, None)
             if lbl is not None:
-                lbl.configure(wraplength=card_wrap)
+                lbl.configure(wraplength=card_wrap if attr.startswith(("arch_", "watch_")) else max(260, w - 80))
         if hasattr(self, "daily_badge"):
             self.daily_badge.configure(wraplength=max(260, w - 180))
 
@@ -1785,18 +1822,22 @@ class DesktopHubApp:
                 self.hdr_btns_row.grid(row=0, column=0, sticky="w")
                 self.hdr_toast.grid(row=0, column=1, sticky="e", padx=(8, 0))
 
-            # Archive & Watcher cards (side-by-side wide, stacked medium/compact)
+            # Archive & Watcher & ArabSeed cards (2-top + 1-full wide, stacked medium/compact)
             if hasattr(self, "cards_frame"):
                 if mode == "wide":
                     self.cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
                     self.cards_frame.grid_columnconfigure(1, weight=1, uniform="cols")
                     self.arch_card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=2)
                     self.watch_card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=2)
+                    if hasattr(self, "asd_card"):
+                        self.asd_card.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=0, pady=(6, 2))
                 else:
                     self.cards_frame.grid_columnconfigure(0, weight=1, uniform="")
                     self.cards_frame.grid_columnconfigure(1, weight=0, uniform="")
                     self.arch_card.grid(row=0, column=0, sticky="nsew", padx=0, pady=(2, 4))
                     self.watch_card.grid(row=1, column=0, sticky="nsew", padx=0, pady=(2, 4))
+                    if hasattr(self, "asd_card"):
+                        self.asd_card.grid(row=2, column=0, columnspan=1, sticky="nsew", padx=0, pady=(2, 4))
 
         # Trigger scrollregion sync across tabs
         for entry in self._scroll_map.values():
@@ -1841,11 +1882,12 @@ class DesktopHubApp:
         self.hdr_status_row.pack(fill="x", padx=12, pady=(0, 5))
 
         self.pill_arch = self._make_pill(self.hdr_status_row, self.t("pill_arch_off"))
+        self.pill_asd = self._make_pill(self.hdr_status_row, self.t("pill_asd_off"))
         self.pill_watch = self._make_pill(self.hdr_status_row, self.t("pill_watch_off"))
         self.pill_parallel = self._make_pill(self.hdr_status_row, self.t("pill_par_off"))
         self.pill_always_on = self._make_pill(self.hdr_status_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
         self._reg_text(self.pill_always_on, "pill_always_on")
-        self._hdr_status_pills = [self.pill_arch, self.pill_watch, self.pill_parallel, self.pill_always_on]
+        self._hdr_status_pills = [self.pill_arch, self.pill_asd, self.pill_watch, self.pill_parallel, self.pill_always_on]
 
         self.hdr_ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
         self.hdr_ctrl_row.pack(fill="x", padx=12, pady=(2, 8))
@@ -1960,6 +2002,7 @@ class DesktopHubApp:
 
         self._build_archive_card(self.cards_frame)
         self._build_watcher_card(self.cards_frame)
+        self._build_arabseed_card(self.cards_frame)
         self._build_log_panel(par_inner)
 
     def _build_archive_card(self, parent):
@@ -2096,6 +2139,102 @@ class DesktopHubApp:
         self.watch_meta_lbl = tk.Label(pbox, text=self.t("watch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.watch_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
+    def _build_arabseed_card(self, parent):
+        card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
+        card.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=0, pady=(6, 2))
+        self.asd_card = card
+
+        ch = tk.Frame(card, bg=COLORS["surface"])
+        ch.pack(fill="x", padx=12, pady=(10, 6))
+        tl = tk.Label(ch, text=self.t("asd_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 11, "bold"))
+        self._reg_text(tl, "asd_title").pack(side="left")
+        self.asd_state_badge = self._make_pill(ch, self.t("badge_stopped"))
+        self.asd_state_badge.pack(side="right")
+
+        opt = tk.Frame(card, bg=COLORS["surface"])
+        opt.pack(fill="x", padx=12, pady=4)
+
+        self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
+        self.var_asd_cat = tk.StringVar(value="arabseed-movies-series")
+        ttk.Combobox(
+            opt,
+            textvariable=self.var_asd_cat,
+            values=[
+                "arabseed-movies-series",
+                "arabseed-all",
+                "arabseed-films",
+                "arabseed-series",
+                "arabseed-foreign-movies",
+                "arabseed-arabic-movies",
+                "arabseed-indian-movies",
+                "arabseed-asian-movies",
+                "arabseed-turkish-movies",
+                "arabseed-cartoon-movies",
+                "arabseed-anime-movies",
+                "arabseed-dubbed-movies",
+                "arabseed-foreign-series",
+                "arabseed-arabic-series",
+                "arabseed-turkish-series",
+                "arabseed-asian-series",
+                "arabseed-indian-series",
+                "arabseed-anime-series",
+                "arabseed-ramadan",
+                "arabseed-tv-shows",
+                "arabseed-wrestling",
+            ],
+            state="readonly",
+            width=25,
+        ).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+
+        self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
+        self.var_asd_limit = tk.StringVar(value="0")
+        ttk.Entry(opt, textvariable=self.var_asd_limit, width=8).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
+
+        self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
+        self.var_asd_conc = tk.StringVar(value="16")
+        ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_asd_conc, width=5).grid(row=0, column=5, sticky="w", pady=3)
+
+        self.asd_chk_row = tk.Frame(card, bg=COLORS["surface"])
+        self.asd_chk_row.pack(fill="x", padx=12, pady=(2, 6))
+        self.var_asd_skip = tk.BooleanVar(value=True)
+        self.var_asd_del = tk.BooleanVar(value=True)
+        self.var_asd_skip_cam = tk.BooleanVar(value=True)
+        ac1 = self._reg_text(ttk.Checkbutton(self.asd_chk_row, text=self.t("chk_skip_proc"), variable=self.var_asd_skip), "chk_skip_proc")
+        ac2 = self._reg_text(ttk.Checkbutton(self.asd_chk_row, text=self.t("chk_del_local"), variable=self.var_asd_del), "chk_del_local")
+        ac3 = self._reg_text(ttk.Checkbutton(self.asd_chk_row, text=self.t("chk_skip_cam"), variable=self.var_asd_skip_cam), "chk_skip_cam")
+        ac1.pack(side="left", padx=(0, 14))
+        ac2.pack(side="left", padx=(0, 14))
+        ac3.pack(side="left")
+
+        btns = tk.Frame(card, bg=COLORS["surface"])
+        btns.pack(fill="x", padx=12, pady=(2, 8))
+        self.btn_asd_start = self._make_btn(btns, self.t("btn_asd_start"), self._cmd_asd_start, bg=COLORS["info"], hover="#2563eb")
+        self._reg_text(self.btn_asd_start, "btn_asd_start").pack(side="left", padx=(0, 6))
+        self.btn_asd_pause = self._make_btn(btns, self.t("btn_asd_pause"), self._cmd_asd_pause_toggle, bg=COLORS["warn"], fg="#111827", hover="#d97706")
+        self.btn_asd_pause.pack(side="left", padx=(0, 6))
+        self.btn_asd_stop = self._make_btn(btns, self.t("btn_asd_stop"), self._cmd_asd_stop, bg="#7f1d1d", hover="#991b1b")
+        self._reg_text(self.btn_asd_stop, "btn_asd_stop").pack(side="left")
+
+        stages = tk.Frame(card, bg=COLORS["surface"])
+        stages.pack(fill="x", padx=12, pady=(2, 6))
+        self.asd_stage_pills = {}
+        for idx in range(1, 7):
+            p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
+            p.configure(padx=6)
+            p.pack(side="left", padx=(0, 3))
+            self.asd_stage_pills[idx] = p
+
+        pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
+        pbox.pack(fill="x", padx=12, pady=(2, 10))
+        self.asd_title_lbl = tk.Label(pbox, text=self.t("asd_idle_title"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w", justify="left")
+        self.asd_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
+        self.asd_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
+        self.asd_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
+        self.asd_progress = ttk.Progressbar(pbox, style="Arabseed.Horizontal.TProgressbar", maximum=100, value=0)
+        self.asd_progress.pack(fill="x", padx=10, pady=(0, 4))
+        self.asd_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
+        self.asd_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
+
     def _build_log_panel(self, parent):
         box = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         box.pack(fill="both", expand=True, padx=2, pady=(4, 4))
@@ -2105,7 +2244,7 @@ class DesktopHubApp:
         self._reg_text(tk.Label(bar, text=self.t("log_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")), "log_title").pack(side="left", padx=(0, 12))
 
         self.filter_btns = {}
-        for key, str_key in [("all", "flt_all"), ("archive", "flt_archive"), ("watcher", "flt_watcher"), ("err", "flt_err")]:
+        for key, str_key in [("all", "flt_all"), ("archive", "flt_archive"), ("arabseed", "flt_arabseed"), ("watcher", "flt_watcher"), ("err", "flt_err")]:
             b = self._make_btn(
                 bar,
                 self.t(str_key),
@@ -2131,6 +2270,7 @@ class DesktopHubApp:
         self.log_text.pack(side="left", fill="both", expand=True)
 
         self.log_text.tag_configure("archive", foreground="#fda4af")
+        self.log_text.tag_configure("arabseed", foreground="#38bdf8")
         self.log_text.tag_configure("watcher", foreground="#6ee7b7")
         self.log_text.tag_configure("system", foreground="#93c5fd")
         self.log_text.tag_configure("warn", foreground="#fcd34d")
@@ -2937,6 +3077,8 @@ class DesktopHubApp:
                 ev.get("archiveOverall"),
                 ev.get("watcherOverall"),
                 ev.get("watcherNextCheckAt", 0),
+                ev.get("arabseedWork"),
+                ev.get("arabseedOverall"),
             )
         elif etype == "autopilotLog" and ev.get("entry"):
             self._append_log_entry(ev["entry"])
@@ -2963,7 +3105,7 @@ class DesktopHubApp:
             else:
                 lbl.configure(bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-    def _apply_progress(self, arch_work, watch_work, arch_ov, watch_ov, next_check_at=0):
+    def _apply_progress(self, arch_work, watch_work, arch_ov, watch_ov, next_check_at=0, asd_work=None, asd_ov=None):
         if next_check_at is not None:
             self.watcher_next_check_at = float(next_check_at or 0)
 
@@ -3016,13 +3158,50 @@ class DesktopHubApp:
             self.watch_meta_lbl.configure(text=self.t("watch_meta", 0.0, "", "", w_ov.get("detectedCount", 0), w_ov.get("doneWorks", 0), w_ov.get("failedWorks", 0), wq_cnt))
             self._update_watcher_countdown_label()
 
+        # ArabSeed progress
+        if hasattr(self, "asd_progress"):
+            s_ov = asd_ov or self.state.get("arabseedOverall") or {}
+            sq_cnt = self.state.get("arabseedQueuedCount", 0)
+            if asd_work:
+                ep_str = ""
+                if (asd_work.get("episodeTotal") or 0) > 1:
+                    ep_str = self.t_raw("ep_fmt", asd_work.get("episodeIndex") or 1, asd_work.get("episodeTotal") or 0)
+                self.asd_title_lbl.configure(text=shape_arabic_for_tk((asd_work.get("title") or asd_work.get("url") or "") + ep_str))
+                self.asd_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(asd_work.get("stage"), asd_work.get("stageLabel"))))
+                self._set_stage_pills(self.asd_stage_pills, int(asd_work.get("stageIndex") or 0), asd_work.get("stage") or "")
+                p = asd_work.get("progress") or {}
+                pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
+                self.asd_progress.configure(value=pct)
+                sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
+                eta = self.t_raw("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
+                self.asd_meta_lbl.configure(text=self.t("arch_meta", pct, sp, eta, s_ov.get("doneWorks", 0), s_ov.get("skippedWorks", 0), s_ov.get("failedWorks", 0), sq_cnt))
+            else:
+                self._set_stage_pills(self.asd_stage_pills, 0, "")
+                self.asd_progress.configure(value=0)
+                self.asd_title_lbl.configure(text=self.t("asd_idle_title"))
+                self.asd_stage_lbl.configure(text="—")
+                self.asd_meta_lbl.configure(text=self.t("arch_meta", 0.0, "", "", s_ov.get("doneWorks", 0), s_ov.get("skippedWorks", 0), s_ov.get("failedWorks", 0), sq_cnt))
+
     def _apply_state(self, st):
         self.state = st or {}
         arch_on = bool(st.get("archiveRunning") or st.get("archiveWorkerActive"))
         arch_paused = bool(st.get("archivePaused"))
+        asd_on = bool(st.get("arabseedRunning") or st.get("arabseedWorkerActive"))
+        asd_paused = bool(st.get("arabseedPaused"))
         watch_on = bool(st.get("watcherEnabled") or st.get("watcherWorkerActive"))
-        parallel_on = bool(st.get("parallelActive")) or (arch_on and watch_on)
+        parallel_on = bool(st.get("parallelActive")) or (sum(1 for x in (arch_on, asd_on, watch_on) if x) >= 2)
         self.watcher_next_check_at = float(st.get("watcherNextCheckAt") or 0)
+
+        if hasattr(self, "pill_asd"):
+            if asd_on and asd_paused:
+                self.pill_asd.configure(text=self.t("pill_asd_paused"), bg="#78350f", fg="#fde68a")
+                self.asd_state_badge.configure(text=self.t("badge_paused"), bg="#78350f", fg="#fde68a")
+            elif asd_on:
+                self.pill_asd.configure(text=self.t("pill_asd_on"), bg="#1e3a8a", fg="#bfdbfe")
+                self.asd_state_badge.configure(text=self.t("badge_running"), bg="#1e3a8a", fg="#bfdbfe")
+            else:
+                self.pill_asd.configure(text=self.t("pill_asd_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
+                self.asd_state_badge.configure(text=self.t("badge_stopped"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
         if arch_on and arch_paused:
             self.pill_arch.configure(text=self.t("pill_arch_paused"), bg="#78350f", fg="#fde68a")
@@ -3047,7 +3226,7 @@ class DesktopHubApp:
         else:
             self.pill_parallel.configure(text=self.t("pill_par_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-        should_stay_awake = bool(arch_on or watch_on)
+        should_stay_awake = bool(arch_on or asd_on or watch_on)
         if should_stay_awake != self._awake_active:
             self._awake_active = should_stay_awake
             _set_windows_keep_awake(should_stay_awake)
@@ -3058,11 +3237,18 @@ class DesktopHubApp:
         )
         self.btn_arch_start.configure(state="disabled" if arch_on else "normal")
         self.btn_arch_stop.configure(state="normal" if arch_on else "disabled")
+        if hasattr(self, "btn_asd_start"):
+            self.btn_asd_pause.configure(
+                text=self.t("btn_asd_resume" if asd_paused else "btn_asd_pause"),
+                state="normal" if asd_on else "disabled",
+            )
+            self.btn_asd_start.configure(state="disabled" if asd_on else "normal")
+            self.btn_asd_stop.configure(state="normal" if asd_on else "disabled")
         self.btn_watch_start.configure(state="disabled" if watch_on else "normal")
         self.btn_watch_stop.configure(state="normal" if watch_on else "disabled")
         self.btn_watch_now.configure(state="disabled" if st.get("watcherChecking") else "normal")
         self.btn_start_both.configure(state="disabled" if (arch_on and watch_on) else "normal")
-        self.btn_stop_all.configure(state="normal" if (arch_on or watch_on) else "disabled")
+        self.btn_stop_all.configure(state="normal" if (arch_on or asd_on or watch_on) else "disabled")
 
         proc_sig = (int(st.get("processedCount") or 0), int(st.get("processedEpisodesCount") or 0))
         if self._last_processed_sig is not None and proc_sig != self._last_processed_sig:
@@ -3099,6 +3285,14 @@ class DesktopHubApp:
             self.var_watch_exclude.set(", ".join(w_cfg.get("excludeKeywords") or []))
             self.var_watch_del.set(bool(w_cfg.get("deleteLocalAfterVerify", True)))
             self.var_mon_arabseed.set(bool(w_cfg.get("monitorArabSeed", True)))
+            s_cfg = cfg.get("arabseed") or {}
+            if hasattr(self, "var_asd_cat"):
+                self.var_asd_cat.set(str(s_cfg.get("category") or "arabseed-movies-series"))
+                self.var_asd_limit.set(str(s_cfg.get("limit", 0)))
+                self.var_asd_conc.set(str(s_cfg.get("concurrency", 16)))
+                self.var_asd_skip.set(bool(s_cfg.get("skipProcessed", True)))
+                self.var_asd_del.set(bool(s_cfg.get("deleteLocalAfterVerify", True)))
+                self.var_asd_skip_cam.set(bool(s_cfg.get("skipCam", True)))
 
         ap_stats = st.get("stats") or {}
         self.kpi_labels["worksCompleted"].configure(text=str(ap_stats.get("worksCompleted", 0)))
@@ -3114,6 +3308,8 @@ class DesktopHubApp:
             st.get("archiveOverall"),
             st.get("watcherOverall"),
             st.get("watcherNextCheckAt", 0),
+            st.get("arabseedWork"),
+            st.get("arabseedOverall"),
         )
 
         if not self.log_entries and st.get("logs"):
@@ -3275,7 +3471,7 @@ class DesktopHubApp:
         msg = str(entry.get("message") or "")
         src = entry.get("source") or "system"
         lvl = entry.get("level") or "info"
-        tag = src if src in ("archive", "watcher", "system") else "system"
+        tag = src if src in ("archive", "arabseed", "watcher", "system") else "system"
         if lvl == "err":
             tag = "err"
         elif lvl == "warn":
@@ -3420,6 +3616,41 @@ class DesktopHubApp:
     def _cmd_arch_pause_toggle(self):
         cmd = "resumeArchive" if self.state.get("archivePaused") else "pauseArchive"
         self.bridge.send_cmd(cmd, callback=lambda r: self._on_simple_result(r, self.t("toast_arch_paused")))
+
+    def _get_arabseed_opts(self):
+        try:
+            limit = max(0, int(self.var_asd_limit.get().strip() or "0"))
+        except ValueError:
+            limit = 0
+        try:
+            conc = max(1, min(32, int(self.var_asd_conc.get().strip() or "16")))
+        except ValueError:
+            conc = 16
+        opts = {
+            "category": self.var_asd_cat.get() or "arabseed-movies-series",
+            "limit": limit,
+            "concurrency": conc,
+            "skipProcessed": bool(self.var_asd_skip.get()),
+            "deleteLocalAfterVerify": bool(self.var_asd_del.get()),
+            "skipCam": bool(self.var_asd_skip_cam.get()),
+        }
+        if self.settings_loaded:
+            opts["quality"] = self.set_vars["quality"].get() or "best"
+            opts["format"] = self.set_vars["format"].get() or "auto"
+            opts["subMode"] = self.set_vars["subMode"].get() or "soft"
+            opts["subLangs"] = self.set_vars["subLangs"].get() or "ar,en"
+            opts["autoTranslateSubs"] = bool(self.set_vars["autoTranslateSubs"].get())
+        return opts
+
+    def _cmd_asd_start(self):
+        self.bridge.send_cmd("startArabseed", self._get_arabseed_opts(), callback=lambda r: self._on_simple_result(r, self.t("toast_asd_started")))
+
+    def _cmd_asd_pause_toggle(self):
+        cmd = "resumeArabseed" if self.state.get("arabseedPaused") else "pauseArabseed"
+        self.bridge.send_cmd(cmd, callback=lambda r: self._on_simple_result(r, self.t("toast_asd_paused")))
+
+    def _cmd_asd_stop(self):
+        self.bridge.send_cmd("stopArabseed", callback=lambda r: self._on_simple_result(r, self.t("toast_asd_stopped")))
 
     def _cmd_arch_stop(self):
         self.bridge.send_cmd("stopArchive", callback=lambda r: self._on_simple_result(r, self.t("toast_arch_stopped")))

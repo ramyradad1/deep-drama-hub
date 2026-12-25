@@ -2581,6 +2581,24 @@ autopilot.resumeOnBoot();
     return json(res, 200, autopilot.stopArchive());
   }
 
+  if (req.method === 'POST' && p === '/api/autopilot/arabseed/start') {
+    const body = await readBody(req).catch(() => ({}));
+    const out = await autopilot.startArabseed(body);
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/arabseed/pause') {
+    return json(res, 200, autopilot.pauseArabseed());
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/arabseed/resume') {
+    return json(res, 200, autopilot.resumeArabseed());
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/arabseed/stop') {
+    return json(res, 200, autopilot.stopArabseed());
+  }
+
   if (req.method === 'POST' && p === '/api/autopilot/watcher/start') {
     const body = await readBody(req).catch(() => ({}));
     const out = await autopilot.startWatcher(body);
