@@ -53,17 +53,31 @@ fi
 
 # Parse launcher flags
 FOREGROUND=0
+RESTART=0
+NO_UPDATE=0
 HAS_DB_FLAG=0
 HAS_NO_RESUME=0
 PASS_ARGS=()
 for arg in "$@"; do
   case "$arg" in
     --foreground) FOREGROUND=1 ;;
+    --restart) RESTART=1 ;;
+    --no-update) NO_UPDATE=1 ;;
     --db|--db=*) HAS_DB_FLAG=1; PASS_ARGS+=("$arg") ;;
     --no-resume) HAS_NO_RESUME=1; PASS_ARGS+=("$arg") ;;
     *) PASS_ARGS+=("$arg") ;;
   esac
 done
+
+# Safe non-fatal auto-update (database.json is gitignored & untouched)
+if [ "$NO_UPDATE" -eq 0 ] && [ -d "$SCRIPT_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+  git checkout -- Deep-Drama-Desktop.desktop Deep-Drama-Hub.desktop 2>/dev/null || true
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 8 git pull --ff-only origin main >/dev/null 2>&1 || true
+  else
+    git pull --ff-only origin main >/dev/null 2>&1 || true
+  fi
+fi
 
 if [ "$HAS_DB_FLAG" -eq 0 ] && [ -f "$SCRIPT_DIR/database.json" ]; then
   echo "✓ الاستكمال على نفس قاعدة البيانات: $SCRIPT_DIR/database.json"
@@ -76,6 +90,13 @@ fi
 STOP_FILE="$SCRIPT_DIR/.desktop-manual-stop"
 PID_FILE="$SCRIPT_DIR/.desktop-watchdog.pid"
 LOG_FILE="$SCRIPT_DIR/desktop-gui.log"
+
+if [ "$RESTART" -eq 1 ]; then
+  echo "🔄 جاري إيقاف النسخة القديمة لإعادة التشغيل بأحدث إصدار..."
+  "$SCRIPT_DIR/stop-desktop-ubuntu.sh" || true
+  sleep 1
+fi
+
 rm -f "$STOP_FILE"
 
 if [ "$FOREGROUND" -eq 1 ]; then

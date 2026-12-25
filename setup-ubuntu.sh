@@ -61,6 +61,7 @@ chmod +x "$SCRIPT_DIR/start-ubuntu.sh" \
          "$SCRIPT_DIR/start-autopilot-ubuntu.sh" \
          "$SCRIPT_DIR/start-desktop-ubuntu.sh" \
          "$SCRIPT_DIR/stop-desktop-ubuntu.sh" \
+         "$SCRIPT_DIR/update-ubuntu.sh" \
          "$SCRIPT_DIR/hub-gui.py" \
          "$SCRIPT_DIR/hub-gui.pyw" \
          "$SCRIPT_DIR/setup-ubuntu.sh" \
@@ -89,10 +90,7 @@ StartupNotify=true
 Categories=AudioVideo;Network;Utility;
 "
 
-printf '%s' "$DESKTOP_CONTENT" > "$SCRIPT_DIR/Deep-Drama-Hub.desktop"
-chmod +x "$SCRIPT_DIR/Deep-Drama-Hub.desktop"
-
-# Install into Ubuntu App Menu
+# Install into Ubuntu App Menu (never overwrite git-tracked .desktop files inside $SCRIPT_DIR)
 APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$APP_DIR"
 printf '%s' "$DESKTOP_CONTENT" > "$APP_DIR/deep-drama-hub.desktop"
@@ -112,8 +110,6 @@ Terminal=false
 StartupNotify=true
 Categories=AudioVideo;Network;Utility;
 "
-printf '%s' "$TK_DESKTOP_CONTENT" > "$SCRIPT_DIR/Deep-Drama-Desktop.desktop"
-chmod +x "$SCRIPT_DIR/Deep-Drama-Desktop.desktop"
 printf '%s' "$TK_DESKTOP_CONTENT" > "$APP_DIR/deep-drama-desktop.desktop"
 chmod +x "$APP_DIR/deep-drama-desktop.desktop"
 
@@ -132,9 +128,7 @@ if [ -d "$HOME/Desktop" ]; then
   chmod +x "$HOME/Desktop/Deep-Drama-Desktop.desktop"
   if command -v gio >/dev/null 2>&1; then
     gio set "$HOME/Desktop/Deep-Drama-Hub.desktop" metadata::trusted true 2>/dev/null || true
-    gio set "$SCRIPT_DIR/Deep-Drama-Hub.desktop" metadata::trusted true 2>/dev/null || true
     gio set "$HOME/Desktop/Deep-Drama-Desktop.desktop" metadata::trusted true 2>/dev/null || true
-    gio set "$SCRIPT_DIR/Deep-Drama-Desktop.desktop" metadata::trusted true 2>/dev/null || true
   fi
   echo "✓ تم إنشاء أيقونات التشغيل على سطح المكتب: Deep-Drama-Hub.desktop و Deep-Drama-Desktop.desktop"
 fi
