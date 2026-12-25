@@ -358,6 +358,7 @@ STRINGS = {
         "chk_skip_proc": "Skip already published",
         "chk_del_local": "Delete local after verifying on aflam.fun",
         "chk_del_local_short": "Delete local after verify",
+        "chk_mon_arabseed": "+ ArabSeed Films",
         "btn_arch_start": "▶ Start Archive",
         "btn_arch_pause": "⏸ Pause",
         "btn_arch_resume": "▶ Resume",
@@ -623,6 +624,7 @@ STRINGS = {
         "chk_skip_proc": "تخطي المنشور سابقاً",
         "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
         "chk_del_local_short": "حذف المحلي بعد التحقق",
+        "chk_mon_arabseed": "+ أفلام عرب سيد",
         "btn_arch_start": "▶ تشغيل الأتمتة",
         "btn_arch_pause": "⏸ إيقاف مؤقت",
         "btn_arch_resume": "▶ استكمال",
@@ -1975,7 +1977,7 @@ class DesktopHubApp:
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_cat = tk.StringVar(value="all")
-        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies"], state="readonly", width=11).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
+        ttk.Combobox(opt, textvariable=self.var_arch_cat, values=["all", "series", "movies", "arabseed-films", "arabseed-foreign", "arabseed-arabic", "arabseed-indian", "arabseed-asian", "arabseed-turkish", "arabseed-anime", "all+arabseed"], state="readonly", width=16).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
         self.var_arch_limit = tk.StringVar(value="0")
@@ -2049,6 +2051,8 @@ class DesktopHubApp:
 
         self.var_watch_del = tk.BooleanVar(value=True)
         self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=4, sticky="w", pady=3)
+        self.var_mon_arabseed = tk.BooleanVar(value=True)
+        self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_mon_arabseed"), variable=self.var_mon_arabseed), "chk_mon_arabseed").grid(row=1, column=0, columnspan=5, sticky="w", pady=(2, 0))
 
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
@@ -3092,6 +3096,7 @@ class DesktopHubApp:
             self.var_watch_filter.set(", ".join(w_cfg.get("filterKeywords") or []))
             self.var_watch_exclude.set(", ".join(w_cfg.get("excludeKeywords") or []))
             self.var_watch_del.set(bool(w_cfg.get("deleteLocalAfterVerify", True)))
+            self.var_mon_arabseed.set(bool(w_cfg.get("monitorArabSeed", True)))
 
         ap_stats = st.get("stats") or {}
         self.kpi_labels["worksCompleted"].configure(text=str(ap_stats.get("worksCompleted", 0)))
@@ -3375,6 +3380,7 @@ class DesktopHubApp:
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
+            "monitorArabSeed": bool(self.var_mon_arabseed.get()),
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"

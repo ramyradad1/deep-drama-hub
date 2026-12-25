@@ -333,6 +333,14 @@
               <option value="all">الكل (مسلسلات وأفلام)</option>
               <option value="series">المسلسلات فقط</option>
               <option value="movies">الأفلام فقط</option>
+              <option value="arabseed-films">أفلام عرب سيد (الكل)</option>
+              <option value="arabseed-foreign">أفلام عرب سيد — أجنبي</option>
+              <option value="arabseed-arabic">أفلام عرب سيد — عربي</option>
+              <option value="arabseed-indian">أفلام عرب سيد — هندي</option>
+              <option value="arabseed-asian">أفلام عرب سيد — آسيوي</option>
+              <option value="arabseed-turkish">أفلام عرب سيد — تركي</option>
+              <option value="arabseed-anime">أفلام عرب سيد — أنمي</option>
+              <option value="all+arabseed">ديب دراما + أفلام عرب سيد</option>
             </select>
           </div>
           <div>
@@ -733,6 +741,14 @@
               <option value="مسلسل أكشن">أكشن</option>
               <option value="مسلسل رومانسي">رومانسي</option>
               <option value="مسلسل دراما">دراما</option>
+              <option value="arabseed-films">أفلام عرب سيد (الكل)</option>
+              <option value="arabseed-foreign">أفلام عرب سيد — أجنبي</option>
+              <option value="arabseed-arabic">أفلام عرب سيد — عربي</option>
+              <option value="arabseed-indian">أفلام عرب سيد — هندي</option>
+              <option value="arabseed-asian">أفلام عرب سيد — آسيوي</option>
+              <option value="arabseed-turkish">أفلام عرب سيد — تركي</option>
+              <option value="arabseed-anime">أفلام عرب سيد — أنمي</option>
+              <option value="all+arabseed">ديب دراما + أفلام عرب سيد</option>
             </select>
           </div>
           <div>
@@ -795,6 +811,7 @@
         </div>
         <div class="check-row">
           <label class="check"><input type="checkbox" id="apWatchDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر على aflam.fun</label>
+          <label class="check"><input type="checkbox" id="apWatchArabSeed" checked /> 🎬 مراقبة أفلام عرب سيد أيضاً</label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button class="btn-ok" id="btnApWatchStart" type="button">▶ تشغيل دائم 24/7</button>
@@ -2737,6 +2754,7 @@
       $('apWatchFilter').value = (wCfg.filterKeywords || []).join(', ');
       $('apWatchExclude').value = (wCfg.excludeKeywords || []).join(', ');
       $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
+      $('apWatchArabSeed').checked = wCfg.monitorArabSeed !== false;
     }
 
     renderAutopilotProgress(st.currentWork, st.overall);
@@ -2892,6 +2910,7 @@
       filterKeywords: $('apWatchFilter').value.trim(),
       excludeKeywords: $('apWatchExclude').value.trim(),
       deleteLocalAfterVerify: $('apWatchDelete').checked,
+      monitorArabSeed: $('apWatchArabSeed').checked,
       quality: $('apArchQuality').value,
       subMode: $('apArchSubMode').value,
       maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
