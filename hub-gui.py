@@ -3740,7 +3740,10 @@ class DesktopHubApp:
 
             self._set_rd("deepDrama", dd.get("ok"), self.t("rd_connected", dd.get("source") or "ok") if dd.get("ok") else dd.get("error"))
             self._set_rd("vidara", vid.get("ok"), self.t("rd_connected", vid.get("username") or "ok") if vid.get("ok") else vid.get("error"))
-            self._set_rd("aflam", af.get("ok"), self.t("rd_aflam_ok", af_h.get("seriesCount", 0)) if af.get("ok") else af.get("error"))
+            af_count = af_h.get("seriesCount", 0)
+            af_mode = str(af_h.get("storageMode") or "")
+            af_tag = f"{af_count} · Cloudflare D1" if af_mode.startswith("cloudflare") else str(af_count)
+            self._set_rd("aflam", af.get("ok"), self.t("rd_aflam_ok", af_tag) if af.get("ok") else af.get("error"))
             self._set_rd("ffmpeg", r.get("ffmpeg"), self.t("rd_ready") if r.get("ffmpeg") else self.t("rd_missing"))
             self._set_rd("ytdlp", r.get("ytdlp"), self.t("rd_ready") if r.get("ytdlp") else self.t("rd_missing_opt"), optional=True)
             seo_issues = seo.get("issues") or []
@@ -4033,7 +4036,9 @@ class DesktopHubApp:
             d = resp.get("data") or {}
             if d.get("ok"):
                 h = d.get("health") or {}
-                conn_txt = "✓ " + self.t("rd_aflam_ok", h.get("seriesCount", 0))
+                af_mode = str(h.get("storageMode") or "")
+                af_tag = f"{h.get('seriesCount', 0)} · Cloudflare D1" if af_mode.startswith("cloudflare") else str(h.get("seriesCount", 0))
+                conn_txt = "✓ " + self.t("rd_aflam_ok", af_tag)
                 self._save_settings_patch(
                     {
                         "aflamSiteUrl": params["siteUrl"],

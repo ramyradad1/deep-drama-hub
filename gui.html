@@ -1075,7 +1075,7 @@
 
     <section class="panel">
       <h2>🚀 النشر التلقائي على aflam.fun (deep-drama-clone)</h2>
-      <p class="hint" style="margin-top:4px">يرسل المسلسل بنفس <strong>التصنيفات والبوستر والقصة</strong> تلقائياً بعد رفعه على Vidara إلى نقطة <code>POST /api/ingest</code> في موقعك — انسخ قيمة <code>INGEST_API_KEY</code> من إعدادات Vercel:</p>
+      <p class="hint" style="margin-top:4px">يرسل المسلسل بنفس <strong>التصنيفات والبوستر والقصة</strong> تلقائياً بعد رفعه على Vidara إلى نقطة <code>POST /api/ingest</code> في موقعك — انسخ قيمة <code>INGEST_API_KEY</code> من إعدادات Cloudflare Workers Secrets:</p>
       <div class="grid-3" style="margin-top:10px">
         <div>
           <label class="field" for="setAflamUrl">رابط الموقع</label>
@@ -1083,7 +1083,7 @@
         </div>
         <div>
           <label class="field" for="setAflamKey">INGEST_API_KEY (x-ingest-key)</label>
-          <input type="password" id="setAflamKey" placeholder="الصق INGEST_API_KEY من Vercel..." dir="ltr" />
+          <input type="password" id="setAflamKey" placeholder="الصق INGEST_API_KEY من Cloudflare..." dir="ltr" />
         </div>
         <div>
           <label class="field" for="setAflamStatus">حالة النشر</label>
