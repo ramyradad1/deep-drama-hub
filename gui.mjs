@@ -75,10 +75,16 @@ import {
 import { createAutopilotEngine } from './lib/autopilot.mjs';
 import { createSyncEngine } from './lib/sync-engine.mjs';
 import { createLocalDb } from './lib/db.mjs';
+import {
+  oscarSearch,
+  oscarDetail,
+  pickOscarEpisodes,
+  buildOscarQueueInputs,
+} from './lib/oscar.mjs';
 
 const HOST = process.env.HOST || '127.0.0.1';
 const BASE_PORT = Number(process.env.PORT) || 17321;
-const BUILD_ID = '3.9-vidara-url-fix';
+const BUILD_ID = '3.10-oscar-tv';
 const STARTED_AT = Date.now();
 let PORT = BASE_PORT;
 let triedReplaceStale = false;
@@ -1776,6 +1782,75 @@ autopilot.resumeOnBoot();
     }
   }
 
+  /* ---------------- Oscar TV (ffzy API) ---------------- */
+
+  if (req.method === 'GET' && p === '/api/oscar/search') {
+    try {
+      const data = await oscarSearch({
+        wd: url.searchParams.get('wd') || '',
+        type: url.searchParams.get('type') || '',
+        area: url.searchParams.get('area') || '',
+        page: Number(url.searchParams.get('pg')) || 1,
+      });
+      return json(res, 200, { ok: true, ...data });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.message });
+    }
+  }
+
+  if (req.method === 'GET' && p === '/api/oscar/detail') {
+    try {
+      const id = Number(url.searchParams.get('id'));
+      if (!id) return json(res, 400, { ok: false, error: 'معرّف غير صالح' });
+      const item = await oscarDetail(id);
+      return json(res, 200, { ok: true, item });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.message });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/oscar/add') {
+    const body = await readBody(req);
+    try {
+      const item = await oscarDetail(body.vodId);
+      const picks = pickOscarEpisodes(item, { sources: body.sources, episodes: body.episodes });
+      if (!picks.length) return json(res, 400, { ok: false, error: 'لم يتم اختيار أي حلقة أو سيرفر' });
+      const baseOut = String(body.outDir || settings.outDir || '').trim() || settings.outDir || process.cwd();
+      const options = body.options && typeof body.options === 'object' ? body.options : {};
+      const inputs = buildOscarQueueInputs(item, picks, { baseOutDir: baseOut, options });
+      const added = [];
+      let skippedDuplicates = 0;
+      for (const raw of inputs) {
+        if (queueState.items.some((x) => x.url === raw.url && (x.status === 'queued' || x.status === 'running'))) {
+          skippedDuplicates++;
+          continue;
+        }
+        added.push(makeQueueItem(raw));
+      }
+      if (!added.length) {
+        return json(res, 200, {
+          ok: true,
+          added: [],
+          skippedDuplicates,
+          message: 'كل الحلقات المختارة موجودة بالفعل في قائمة الانتظار',
+        });
+      }
+      queueState.items.push(...added);
+      saveQueue();
+      broadcastQueueSnapshot();
+      processQueue();
+      return json(res, 200, {
+        ok: true,
+        added: added.map(sanitizeItemForWire),
+        skippedDuplicates,
+        totalPicked: inputs.length,
+        folder: added[0].outDir,
+      });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.message });
+    }
+  }
+
   /* ---------------- قائمة المراقبة (Watchlist) ---------------- */
 
   if (req.method === 'GET' && p === '/api/watchlist') {
@@ -2597,6 +2672,24 @@ autopilot.resumeOnBoot();
 
   if (req.method === 'POST' && p === '/api/autopilot/arabseed/stop') {
     return json(res, 200, autopilot.stopArabseed());
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/oscar/start') {
+    const body = await readBody(req).catch(() => ({}));
+    const out = await autopilot.startOscar(body);
+    return json(res, 200, out);
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/oscar/pause') {
+    return json(res, 200, autopilot.pauseOscar());
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/oscar/resume') {
+    return json(res, 200, autopilot.resumeOscar());
+  }
+
+  if (req.method === 'POST' && p === '/api/autopilot/oscar/stop') {
+    return json(res, 200, autopilot.stopOscar());
   }
 
   if (req.method === 'POST' && p === '/api/autopilot/watcher/start') {
