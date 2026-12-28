@@ -880,7 +880,7 @@
 
       <section class="panel" style="margin-bottom:0">
         <h2>♾️ 2) التشغيل الدائم 24/7 للسيرفر (Live Watcher)</h2>
-        <p class="hint">يراقب موقع <code>deep-drama.net</code> باستمرار — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← رفعها على Vidara ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً للأبد.</p>
+        <p class="hint">يراقب المواقع الثلاثة (<code>deep-drama.net</code> + <code>arabseed</code> + <code>Oscar TV</code>) باستمرار بالتوازي — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← رفعها على Vidara / VOE ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً للأبد.</p>
         <div class="grid-2" style="margin-top:10px">
           <div>
             <label class="field" for="apWatchInterval">الفحص كل (دقيقة)</label>
@@ -902,7 +902,10 @@
             <input type="text" id="apWatchExclude" placeholder="إعلان, تريلر" />
           </div>
         </div>
-        <div class="check-row">
+        <div class="check-row" style="gap:14px;flex-wrap:wrap">
+          <label class="check"><input type="checkbox" id="apWatchDD" checked /> 🎬 ديب دراما</label>
+          <label class="check"><input type="checkbox" id="apWatchAsd" checked /> 🍿 عرب سيد</label>
+          <label class="check"><input type="checkbox" id="apWatchOsc" checked /> ⭐ أوسكار TV</label>
           <label class="check"><input type="checkbox" id="apWatchDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر على aflam.fun</label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -3137,6 +3140,9 @@
       $('apWatchFilter').value = (wCfg.filterKeywords || []).join(', ');
       $('apWatchExclude').value = (wCfg.excludeKeywords || []).join(', ');
       $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
+      if ($('apWatchDD')) $('apWatchDD').checked = wCfg.monitorDeepDrama !== false;
+      if ($('apWatchAsd')) $('apWatchAsd').checked = wCfg.monitorArabSeed !== false;
+      if ($('apWatchOsc')) $('apWatchOsc').checked = wCfg.monitorOscar !== false;
       const asdCfg = st.config.arabseed || {};
       if ($('apAsdCat')) $('apAsdCat').value = asdCfg.category || 'arabseed-movies-series';
       if ($('apAsdLimit')) $('apAsdLimit').value = String(asdCfg.limit ?? 0);
@@ -3366,6 +3372,19 @@
     $('btnApOscStop').addEventListener('click', () => api('/api/autopilot/oscar/stop', {}));
   }
 
+  const saveWatchSources = async () => {
+    const watcher = {
+      monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
+      monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
+      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
+    };
+    const r = await api('/api/autopilot/config', { watcher });
+    if (r.ok) toast('تم تحديث مصادر المراقب', 'ok');
+  };
+  ['apWatchDD', 'apWatchAsd', 'apWatchOsc'].forEach((id) => {
+    if ($(id)) $(id).addEventListener('change', saveWatchSources);
+  });
+
   $('btnApWatchStart').addEventListener('click', async () => {
     const payload = {
       intervalMinutes: Number($('apWatchInterval').value) || 10,
@@ -3373,7 +3392,10 @@
       filterKeywords: $('apWatchFilter').value.trim(),
       excludeKeywords: $('apWatchExclude').value.trim(),
       deleteLocalAfterVerify: $('apWatchDelete').checked,
-      monitorArabSeed: false,
+      monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
+      monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
+      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
+      skipCam: true,
       quality: $('apArchQuality').value,
       subMode: $('apArchSubMode').value,
       maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
@@ -3384,7 +3406,16 @@
   });
   $('btnApWatchStop').addEventListener('click', () => api('/api/autopilot/watcher/stop', {}));
   $('btnApWatchNow').addEventListener('click', async () => {
-    const r = await api('/api/autopilot/watcher/check-now', {});
+    const payload = {
+      monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
+      monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
+      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
+      filterKeywords: $('apWatchFilter').value.trim(),
+      excludeKeywords: $('apWatchExclude').value.trim(),
+      deleteLocalAfterVerify: $('apWatchDelete').checked,
+      skipCam: true,
+    };
+    const r = await api('/api/autopilot/watcher/check-now', payload);
     toast(r.ok ? (r.added > 0 ? `🆕 تم اكتشاف ${r.added} عمل جديد وإدراجه!` : 'لا توجد أعمال جديدة حالياً') : '⚠ ' + r.error, r.ok ? 'ok' : 'err');
   });
   $('btnApResetProcessed').addEventListener('click', async () => {

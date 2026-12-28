@@ -403,6 +403,11 @@ STRINGS = {
         "osc_idle_title": "No Oscar TV movie/series running",
         "watch_title": "◎ Live Monitor 24/7 (New Releases)",
         "lbl_interval": "Every (min):",
+        "lbl_watch_sources": "Sources:",
+        "chk_watch_dd": "Deep Drama",
+        "chk_watch_asd": "ArabSeed",
+        "chk_watch_osc": "Oscar TV",
+        "toast_watch_sources_saved": "Watcher sources updated",
         "lbl_filter": "Include keywords:",
         "lbl_exclude": "Exclude:",
         "btn_watch_start": "∞ Start Monitor",
@@ -695,6 +700,11 @@ STRINGS = {
         "osc_idle_title": "لا يوجد عمل أوسكار TV قيد المعالجة",
         "watch_title": "◎ المراقبة الحية 24/7 (الجديد)",
         "lbl_interval": "كل (دقيقة):",
+        "lbl_watch_sources": "المصادر:",
+        "chk_watch_dd": "ديب دراما",
+        "chk_watch_asd": "عرب سيد",
+        "chk_watch_osc": "أوسكار TV",
+        "toast_watch_sources_saved": "تم تحديث مصادر المراقب",
         "lbl_filter": "تصفية (كلمات):",
         "lbl_exclude": "استبعاد:",
         "btn_watch_start": "∞ تشغيل المراقبة",
@@ -2149,6 +2159,16 @@ class DesktopHubApp:
         self.var_watch_del = tk.BooleanVar(value=True)
         self._reg_text(ttk.Checkbutton(opt, text=self.t("chk_del_local_short"), variable=self.var_watch_del), "chk_del_local_short").grid(row=0, column=5, sticky="w", pady=3)
 
+        src_row = tk.Frame(card, bg=COLORS["surface"])
+        src_row.pack(fill="x", padx=12, pady=(0, 4))
+        self._reg_text(tk.Label(src_row, text=self.t("lbl_watch_sources"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_watch_sources").pack(side="left", padx=(0, 6))
+        self.var_watch_dd = tk.BooleanVar(value=True)
+        self.var_watch_asd = tk.BooleanVar(value=True)
+        self.var_watch_osc = tk.BooleanVar(value=True)
+        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_dd"), variable=self.var_watch_dd, command=self._cmd_save_watch_sources), "chk_watch_dd").pack(side="left", padx=(0, 8))
+        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_asd"), variable=self.var_watch_asd, command=self._cmd_save_watch_sources), "chk_watch_asd").pack(side="left", padx=(0, 8))
+        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_osc"), variable=self.var_watch_osc, command=self._cmd_save_watch_sources), "chk_watch_osc").pack(side="left")
+
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
         kw.grid_columnconfigure(1, weight=1)
@@ -3456,6 +3476,10 @@ class DesktopHubApp:
             self.var_watch_filter.set(", ".join(w_cfg.get("filterKeywords") or []))
             self.var_watch_exclude.set(", ".join(w_cfg.get("excludeKeywords") or []))
             self.var_watch_del.set(bool(w_cfg.get("deleteLocalAfterVerify", True)))
+            if hasattr(self, "var_watch_dd"):
+                self.var_watch_dd.set(bool(w_cfg.get("monitorDeepDrama", True)))
+                self.var_watch_asd.set(bool(w_cfg.get("monitorArabSeed", True)))
+                self.var_watch_osc.set(bool(w_cfg.get("monitorOscar", True)))
             s_cfg = cfg.get("arabseed") or {}
             if hasattr(self, "var_asd_cat"):
                 self.var_asd_cat.set(str(s_cfg.get("category") or "arabseed-movies-series"))
@@ -3781,7 +3805,10 @@ class DesktopHubApp:
             "filterKeywords": self.var_watch_filter.get().strip(),
             "excludeKeywords": self.var_watch_exclude.get().strip(),
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
-            "monitorArabSeed": False,
+            "monitorDeepDrama": bool(self.var_watch_dd.get()),
+            "monitorArabSeed": bool(self.var_watch_asd.get()),
+            "monitorOscar": bool(self.var_watch_osc.get()),
+            "skipCam": True,
         }
         if self.settings_loaded:
             opts["quality"] = self.set_vars["quality"].get() or "best"
@@ -3887,12 +3914,26 @@ class DesktopHubApp:
     def _cmd_arch_stop(self):
         self.bridge.send_cmd("stopArchive", callback=lambda r: self._on_simple_result(r, self.t("toast_arch_stopped")))
 
+    def _cmd_save_watch_sources(self):
+        payload = {
+            "watcher": {
+                "monitorDeepDrama": bool(self.var_watch_dd.get()),
+                "monitorArabSeed": bool(self.var_watch_asd.get()),
+                "monitorOscar": bool(self.var_watch_osc.get()),
+            }
+        }
+        self.bridge.send_cmd(
+            "saveAutopilotConfig",
+            payload,
+            callback=lambda r: self._on_simple_result(r, self.t("toast_watch_sources_saved")),
+        )
+
     def _cmd_watch_start(self):
         self.bridge.send_cmd("startWatcher", self._get_watcher_opts(), callback=lambda r: self._on_simple_result(r, self.t("toast_watch_started")))
 
     def _cmd_watch_now(self):
         self._toast(self.t("toast_watch_checking"), COLORS["info"])
-        self.bridge.send_cmd("checkWatcherNow", callback=lambda r: self._on_watch_check_result(r))
+        self.bridge.send_cmd("checkWatcherNow", self._get_watcher_opts(), callback=lambda r: self._on_watch_check_result(r))
 
     def _cmd_watch_stop(self):
         self.bridge.send_cmd("stopWatcher", callback=lambda r: self._on_simple_result(r, self.t("toast_watch_stopped")))

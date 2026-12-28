@@ -2830,7 +2830,8 @@ autopilot.resumeOnBoot();
   }
 
   if (req.method === 'POST' && p === '/api/autopilot/watcher/check-now') {
-    const out = await autopilot.checkWatcherNow();
+    const body = await readBody(req).catch(() => ({}));
+    const out = await autopilot.checkWatcherNow(body);
     return json(res, 200, out);
   }
 
