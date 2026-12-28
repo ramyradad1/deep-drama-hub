@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import {
   getPageInfo,
   fetchDdEpsData,
+  ensureBilingualMetadata,
   resolveCandidate,
   getStreamInfo,
   runDownload,
@@ -64,6 +65,7 @@ import {
 } from './lib/vidara-upload.mjs';
 import {
   getVoeAccountInfo,
+  uploadFileToVoe,
 } from './lib/voe-upload.mjs';
 import {
   mapCategoriesForAflam,
@@ -780,12 +782,17 @@ async function runSingleQueueItem(item) {
 
     if (!completedResult) throw lastErr || new Error('فشلت كل السيرفرات المتاحة');
 
-    // الرفع التلقائي على Vidara فور انتهاء التنزيل (إن كان مفعّلاً)
-    const shouldUploadVidara = (item.vidaraAutoUpload || settings.vidaraAutoUpload) && settings.vidaraApiKey;
+    // الرفع التلقائي على Vidara / VOE.sx فور انتهاء التنزيل (مع تحويل تلقائي ونسخ مزدوج)
+    const vidaraKey = String(settings.vidaraApiKey || '').trim();
+    const voeKey = String(settings.voeApiKey || '').trim();
+    const hostMode = String(settings.uploadHostMode || 'auto').trim().toLowerCase();
+    const canUseVidara = !!vidaraKey && hostMode !== 'voe';
+    const canUseVoe = !!voeKey && hostMode !== 'vidara';
+    const shouldAutoUpload = (item.vidaraAutoUpload || settings.vidaraAutoUpload) && (canUseVidara || canUseVoe);
     const mainVideoFile = (completedResult.files || []).find((f) => /\.(mp4|ts|mkv|webm)$/i.test(f));
-    if (shouldUploadVidara && mainVideoFile && fs.existsSync(mainVideoFile)) {
+    if (shouldAutoUpload && mainVideoFile && fs.existsSync(mainVideoFile)) {
       item.stage = 'upload';
-      item.stageText = 'جاري الرفع التلقائي على Vidara...';
+      item.stageText = 'جاري الرفع التلقائي (Vidara / VOE)...';
       item.progress = { stage: 'upload', bytes: 0, totalBytes: completedResult.size || 0, percent: 0, speed: 0, eta: 0 };
       broadcastQueue({ type: 'status', id: item.id, stage: 'upload', stageText: item.stageText, title: item.title, serverLabel: item.serverLabel });
       try {
@@ -795,31 +802,110 @@ async function runSingleQueueItem(item) {
           path.resolve(parentDir) !== path.resolve(settings.outDir || '') && path.basename(parentDir)
             ? path.basename(parentDir)
             : completedResult.title || item.title || '';
-        let lastUpTick = 0;
-        const upRes = await uploadFileToVidara({
-          apiKey: settings.vidaraApiKey,
-          apiBase: settings.vidaraApiBase || undefined,
-          filePath: mainVideoFile,
-          title: item.title || completedResult.title || path.basename(mainVideoFile, path.extname(mainVideoFile)),
-          folderId: settings.vidaraFolderId || '',
-          folderName,
-          signal: controller.signal,
-          onLog: (ln) => pushItemLog(item, ln),
-          onProgress: (p) => {
+        const uploadTitle = item.title || completedResult.title || path.basename(mainVideoFile, path.extname(mainVideoFile));
+        const makeProg = (label) => {
+          let lastTick = 0;
+          return (p) => {
             item.progress = p;
-            item.stageText = `جاري الرفع على Vidara — ${(p.percent || 0).toFixed(1)}%`;
+            item.stageText = `جاري الرفع على ${label} — ${(p.percent || 0).toFixed(1)}%`;
             const now = Date.now();
-            if (p.percent >= 100 || now - lastUpTick >= 250) {
-              lastUpTick = now;
+            if (p.percent >= 100 || now - lastTick >= 250) {
+              lastTick = now;
               broadcastQueue({ type: 'progress', id: item.id, progress: p, stageText: item.stageText });
             }
-          },
-        });
-        completedResult.vidara = upRes;
-        await recordVidaraUpload({ ...upRes, localPath: mainVideoFile });
-        pushItemLog(item, `🔗 Embed: ${upRes.embedUrl}`);
+          };
+        };
 
-        // النشر التلقائي على aflam.fun فور نجاح الرفع على Vidara
+        let upRes = null;
+        let vidMirrorRes = null;
+        let voeMirrorRes = null;
+        let vidaraHitLimit = false;
+        let shouldQueueVidaraMirror = false;
+
+        if (canUseVidara) {
+          try {
+            upRes = await uploadFileToVidara({
+              apiKey: vidaraKey,
+              apiBase: settings.vidaraApiBase || undefined,
+              filePath: mainVideoFile,
+              title: uploadTitle,
+              folderId: settings.vidaraFolderId || '',
+              folderName,
+              signal: controller.signal,
+              onLog: (ln) => pushItemLog(item, ln),
+              onProgress: makeProg('Vidara'),
+            });
+            upRes.provider = 'vidara';
+            completedResult.vidara = upRes;
+            await recordVidaraUpload({ ...upRes, provider: 'vidara', localPath: mainVideoFile });
+            pushItemLog(item, `🔗 Vidara Embed: ${upRes.embedUrl}`);
+          } catch (ve) {
+            if (controller.signal.aborted || /تم الإلغاء/.test(ve.message || '')) throw ve;
+            const vMsg = String(ve.message || ve);
+            if (/429|limit|quota/i.test(vMsg)) vidaraHitLimit = true;
+            if (!canUseVoe) throw ve;
+            pushItemLog(item, `↪ تعذّر الرفع على Vidara (${vMsg.slice(0, 100)}) — التحويل التلقائي إلى VOE.sx...`);
+          }
+        }
+
+        if (!upRes && canUseVoe) {
+          upRes = await uploadFileToVoe({
+            apiKey: voeKey,
+            apiBase: settings.voeApiBase || undefined,
+            filePath: mainVideoFile,
+            title: uploadTitle,
+            folderId: settings.voeFolderId || '',
+            signal: controller.signal,
+            onLog: (ln) => pushItemLog(item, ln),
+            onProgress: makeProg('VOE.sx'),
+          });
+          upRes.provider = 'voe';
+          completedResult.voe = upRes;
+          await recordVidaraUpload({ ...upRes, provider: 'voe', localPath: mainVideoFile });
+          pushItemLog(item, `🔗 VOE Embed: ${upRes.embedUrl}`);
+          if (settings.autoMirrorVoeToVidara !== false && canUseVidara) {
+            shouldQueueVidaraMirror = true;
+          }
+        } else if (upRes && upRes.provider === 'vidara' && settings.autoMirrorVidaraToVoe !== false && voeKey) {
+          try {
+            pushItemLog(item, '🔁 جاري رفع نسخة مطابقة على VOE.sx...');
+            voeMirrorRes = await uploadFileToVoe({
+              apiKey: voeKey,
+              apiBase: settings.voeApiBase || undefined,
+              filePath: mainVideoFile,
+              title: uploadTitle,
+              folderId: settings.voeFolderId || '',
+              signal: controller.signal,
+              onLog: (ln) => pushItemLog(item, ln),
+            });
+            voeMirrorRes.provider = 'voe';
+            completedResult.voe = voeMirrorRes;
+            await recordVidaraUpload({ ...voeMirrorRes, provider: 'voe', localPath: mainVideoFile });
+            pushItemLog(item, `✅ تم الرفع المزدوج على Vidara + VOE.sx!`);
+          } catch (me) {
+            if (controller.signal.aborted || /تم الإلغاء/.test(me.message || '')) throw me;
+            pushItemLog(item, `⚠ تعذّر النسخ على VOE.sx: ${String(me.message || me).slice(0, 100)}`);
+          }
+        }
+
+        const primaryProvider = upRes.provider === 'voe' ? 'voe' : 'vidara';
+        const primaryServerName = primaryProvider === 'voe' ? 'VOE' : 'Vidara';
+        const primaryEmbedUrl = vidMirrorRes ? vidMirrorRes.embedUrl : upRes.embedUrl;
+        const episodeServers = vidMirrorRes
+          ? [
+              { name: 'Vidara', provider: 'vidara', type: 'embed', url: vidMirrorRes.embedUrl, priority: 1 },
+              { name: 'VOE', provider: 'voe', type: 'embed', url: upRes.embedUrl, priority: 2 },
+            ]
+          : voeMirrorRes
+            ? [
+                { name: 'Vidara', provider: 'vidara', type: 'embed', url: upRes.embedUrl, priority: 1 },
+                { name: 'VOE', provider: 'voe', type: 'embed', url: voeMirrorRes.embedUrl, priority: 2 },
+              ]
+            : [
+                { name: primaryServerName, provider: primaryProvider, type: 'embed', url: upRes.embedUrl, priority: 1 },
+              ];
+
+        // النشر التلقائي على aflam.fun فور نجاح الرفع على Vidara أو VOE
         const shouldPublishAflam = (item.aflamAutoPublish || settings.aflamAutoPublish) && settings.aflamIngestKey && settings.aflamSiteUrl;
         const wantDeleteAfterPublish = !!(item.aflamDeleteAfterPublish || settings.aflamDeleteAfterPublish);
         const wantDeleteAfterUpload = !!settings.vidaraDeleteAfterUpload;
@@ -827,12 +913,24 @@ async function runSingleQueueItem(item) {
         if (wantDeleteAfterUpload && (!wantDeleteAfterPublish || !shouldPublishAflam)) {
           await cleanupDownloadedLocalFiles(completedResult, item.outDir);
           completedResult.localDeleted = true;
-          pushItemLog(item, '🧹 تم حذف النسخة المحلية بعد نجاح الرفع على Vidara (الفيديو محفوظ على Vidara).');
+          pushItemLog(item, `🧹 تم حذف النسخة المحلية بعد نجاح الرفع على ${primaryServerName}.`);
         }
 
         if (shouldPublishAflam) {
           try {
-            const seriesTitle = item.seriesTitle || completedResult.title || item.title || 'مسلسل';
+            const rawSeriesTitle = item.seriesTitle || completedResult.title || item.title || 'مسلسل';
+            const bi = await ensureBilingualMetadata(
+              {
+                title: rawSeriesTitle,
+                title_ar: item.title_ar || pageInfo.title_ar || rawSeriesTitle,
+                title_en: item.title_en || pageInfo.title_en || completedResult.title_en || '',
+                synopsis: item.synopsis || pageInfo.synopsis || '',
+                synopsis_ar: item.synopsis_ar || pageInfo.synopsis_ar || item.synopsis || pageInfo.synopsis || completedResult.synopsis_ar || '',
+                synopsis_en: item.synopsis_en || pageInfo.synopsis_en || completedResult.synopsis_en || '',
+              },
+              controller.signal,
+            );
+            const seriesTitle = bi.title_ar || rawSeriesTitle;
             const mapped = mapCategoriesForAflam(item.categories || pageInfo.categories || [], seriesTitle);
             const epNum = item.epNum || 1;
             const epTitle = item.epNum ? `الحلقة ${String(epNum).padStart(2, '0')}` : seriesTitle;
@@ -845,35 +943,63 @@ async function runSingleQueueItem(item) {
               series: {
                 slug: makeAflamSlug(seriesTitle),
                 title_ar: seriesTitle,
-                title_en: item.title_en || pageInfo.title_en || completedResult.title_en || '',
-                synopsis_ar: item.synopsis_ar || pageInfo.synopsis_ar || item.synopsis || pageInfo.synopsis || completedResult.synopsis_ar || '',
-                synopsis_en: item.synopsis_en || pageInfo.synopsis_en || completedResult.synopsis_en || '',
+                title_en: bi.title_en || '',
+                synopsis_ar: bi.synopsis_ar || '',
+                synopsis_en: bi.synopsis_en || '',
                 poster_url: item.poster || pageInfo.poster || '',
                 backdrop_url: item.poster || pageInfo.poster || '',
                 category: mapped.category,
                 tags: mapped.tags,
                 audio_type: mapped.audio_type,
+                ...(pageInfo.year ? { year: Number(pageInfo.year) } : {}),
+                ...(pageInfo.rating ? { rating: Number(pageInfo.rating) } : {}),
               },
               episode: {
                 episode_number: epNum,
                 title_ar: epTitle,
                 duration_sec: Math.max(1, Math.round(completedResult.duration || 180)),
-                hls_url: upRes.embedUrl,
+                hls_url: primaryEmbedUrl,
                 subtitle_ar_url: (completedResult.subtitleUrls && completedResult.subtitleUrls.ar) || '',
                 subtitle_en_url: (completedResult.subtitleUrls && completedResult.subtitleUrls.en) || '',
-                servers: [
-                  { name: 'Vidara', provider: 'vidara', type: 'embed', url: upRes.embedUrl, priority: 1 },
-                ],
+                servers: episodeServers,
               },
             });
             completedResult.aflam = pubRes;
-            await recordAflamPublish({ ...pubRes, title: seriesTitle, epNum, embedUrl: upRes.embedUrl });
+            await recordAflamPublish({ ...pubRes, title: seriesTitle, epNum, embedUrl: primaryEmbedUrl });
+            if (shouldQueueVidaraMirror && !vidaraHitLimit) {
+              autopilot.enqueueVidaraMirror({
+                key: `${pubRes.slug}#ep=${epNum}`,
+                slug: pubRes.slug,
+                seriesTitle,
+                titleEn: bi.title_en || '',
+                synopsisAr: bi.synopsis_ar || '',
+                synopsisEn: bi.synopsis_en || '',
+                poster: item.poster || pageInfo.poster || '',
+                category: mapped.category,
+                tags: mapped.tags,
+                audio_type: mapped.audio_type,
+                epNum,
+                epTitleAr: epTitle,
+                epFolder: epTitle,
+                durationSec: Math.max(1, Math.round(completedResult.duration || 180)),
+                voeFilecode: upRes.filecode,
+                voeEmbedUrl: upRes.embedUrl,
+                sourceUrl: item.url,
+                year: Number(pageInfo.year) || new Date().getFullYear(),
+                subtitleArUrl: (completedResult.subtitleUrls && completedResult.subtitleUrls.ar) || '',
+                subtitleEnUrl: (completedResult.subtitleUrls && completedResult.subtitleUrls.en) || '',
+                status: settings.aflamStatus || 'published',
+                queuedAt: Date.now(),
+                retries: 0,
+              });
+              pushItemLog(item, '🔁 تمت جدولة النسخ التلقائي إلى Vidara.');
+            }
             if ((wantDeleteAfterPublish || wantDeleteAfterUpload) && !completedResult.localDeleted) {
               const ver = await verifyAflamPublished({
                 siteUrl: settings.aflamSiteUrl,
                 slug: pubRes.slug,
                 epNum,
-                embedUrl: upRes.embedUrl,
+                embedUrl: primaryEmbedUrl,
                 status: settings.aflamStatus || 'published',
                 signal: controller.signal,
                 onLog: (ln) => pushItemLog(item, ln),
@@ -881,7 +1007,7 @@ async function runSingleQueueItem(item) {
               if (ver.ok && ver.verified) {
                 await cleanupDownloadedLocalFiles(completedResult, item.outDir);
                 completedResult.localDeleted = true;
-                pushItemLog(item, '🧹 تم حذف النسخة المحلية تلقائياً بعد نجاح الرفع والنشر والتحقق على aflam.fun (الفيديو محفوظ على Vidara).');
+                pushItemLog(item, `🧹 تم حذف النسخة المحلية تلقائياً بعد نجاح الرفع والنشر والتحقق على aflam.fun (محفوظ على ${primaryServerName}).`);
               } else {
                 completedResult.aflamVerifyError = ver.error || 'تعذّر التحقق';
                 pushItemLog(item, `⚠ لم يتم حذف الملف المحلي لأن التحقق على aflam.fun لم ينجح: ${completedResult.aflamVerifyError}`);
@@ -896,7 +1022,7 @@ async function runSingleQueueItem(item) {
       } catch (e) {
         if (controller.signal.aborted || /تم الإلغاء/.test(e.message || '')) throw e;
         completedResult.vidaraError = e.message || String(e);
-        pushItemLog(item, `⚠ فشل الرفع إلى Vidara (الملف محفوظ محلياً): ${completedResult.vidaraError}`);
+        pushItemLog(item, `⚠ فشل الرفع (الملف محفوظ محلياً): ${completedResult.vidaraError}`);
       }
     }
 
@@ -904,8 +1030,8 @@ async function runSingleQueueItem(item) {
     item.stage = 'done';
     item.stageText = completedResult.aflam
       ? `اكتمل التنزيل والرفع والنشر على aflam.fun ✓${completedResult.localDeleted ? ' (تم تنظيف النسخة المحلية)' : ''}`
-      : completedResult.vidara
-        ? `اكتمل التنزيل والرفع على Vidara ✓${completedResult.localDeleted ? ' (تم تنظيف النسخة المحلية)' : ''}`
+      : (completedResult.vidara || completedResult.voe)
+        ? `اكتمل التنزيل والرفع (${completedResult.vidara && completedResult.voe ? 'Vidara + VOE' : completedResult.vidara ? 'Vidara' : 'VOE'}) ✓${completedResult.localDeleted ? ' (تم تنظيف النسخة المحلية)' : ''}`
         : 'اكتمل التنزيل بنجاح ✓';
     item.result = completedResult;
     if (completedResult.title && !item.title) item.title = completedResult.title;

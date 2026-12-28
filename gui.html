@@ -1046,6 +1046,7 @@
       <div class="check-row">
         <label class="check"><input type="checkbox" id="apOscSkip" checked /> تخطي الأعمال المنشورة سابقاً</label>
         <label class="check"><input type="checkbox" id="apOscDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر</label>
+        <label class="check"><input type="checkbox" id="apOscSkipCam" checked /> 🚫 تخطي نسخ الكاميرا (CAM/TS)</label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn-primary" id="btnApOscStart" type="button">▶ تشغيل أوسكار TV</button>
@@ -3151,6 +3152,7 @@
       if ($('apOscConc')) $('apOscConc').value = String(oscCfg.concurrency || 16);
       if ($('apOscSkip')) $('apOscSkip').checked = oscCfg.skipProcessed !== false;
       if ($('apOscDelete')) $('apOscDelete').checked = oscCfg.deleteLocalAfterVerify !== false;
+      if ($('apOscSkipCam')) $('apOscSkipCam').checked = oscCfg.skipCam !== false;
     }
 
     renderAutopilotProgress(st.currentWork, st.overall);
@@ -3350,6 +3352,7 @@
         concurrency: clampConc($('apOscConc')),
         skipProcessed: $('apOscSkip').checked,
         deleteLocalAfterVerify: $('apOscDelete').checked,
+        skipCam: $('apOscSkipCam') ? $('apOscSkipCam').checked : true,
         maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
         maxEpisodesPerDay: Math.max(0, Number($('apMaxEpsDay').value) || 0),
       };

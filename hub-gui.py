@@ -2341,10 +2341,13 @@ class DesktopHubApp:
         self.osc_chk_row.pack(fill="x", padx=12, pady=(2, 6))
         self.var_osc_skip = tk.BooleanVar(value=True)
         self.var_osc_del = tk.BooleanVar(value=True)
+        self.var_osc_skip_cam = tk.BooleanVar(value=True)
         oc1 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_skip_proc"), variable=self.var_osc_skip), "chk_skip_proc")
         oc2 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_del_local"), variable=self.var_osc_del), "chk_del_local")
+        oc3 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_skip_cam"), variable=self.var_osc_skip_cam), "chk_skip_cam")
         oc1.pack(side="left", padx=(0, 14))
-        oc2.pack(side="left")
+        oc2.pack(side="left", padx=(0, 14))
+        oc3.pack(side="left")
 
         btns = tk.Frame(card, bg=COLORS["surface"])
         btns.pack(fill="x", padx=12, pady=(2, 8))
@@ -3468,6 +3471,7 @@ class DesktopHubApp:
                 self.var_osc_conc.set(str(o_cfg.get("concurrency", 16)))
                 self.var_osc_skip.set(bool(o_cfg.get("skipProcessed", True)))
                 self.var_osc_del.set(bool(o_cfg.get("deleteLocalAfterVerify", True)))
+                self.var_osc_skip_cam.set(bool(o_cfg.get("skipCam", True)))
 
         ap_stats = st.get("stats") or {}
         self.kpi_labels["worksCompleted"].configure(text=str(ap_stats.get("worksCompleted", 0)))
@@ -3866,6 +3870,7 @@ class DesktopHubApp:
             "concurrency": conc,
             "skipProcessed": bool(self.var_osc_skip.get()),
             "deleteLocalAfterVerify": bool(self.var_osc_del.get()),
+            "skipCam": bool(self.var_osc_skip_cam.get()),
             "subMode": "none",
         }
 
