@@ -1041,7 +1041,7 @@
         <div>
           <label class="field" for="apOscConc">الاتصالات (Threads)</label>
           <div style="display:flex;gap:6px;align-items:center">
-            <input type="number" id="apOscConc" min="1" max="32" value="16" style="width:76px" />
+            <input type="number" id="apOscConc" min="1" max="32" value="6" style="width:76px" />
             <button class="btn-ok btn-sm" id="btnApOscSaveConc" type="button">✓ حفظ</button>
           </div>
         </div>
@@ -3155,7 +3155,7 @@
       if ($('apOscCat')) $('apOscCat').value = oscCfg.category || 'oscar-all';
       if ($('apOscLimit')) $('apOscLimit').value = String(oscCfg.limit ?? 0);
       if ($('apOscQuality')) $('apOscQuality').value = oscCfg.quality || 'best';
-      if ($('apOscConc')) $('apOscConc').value = String(oscCfg.concurrency || 16);
+      if ($('apOscConc')) $('apOscConc').value = String(oscCfg.concurrency || 6);
       if ($('apOscSkip')) $('apOscSkip').checked = oscCfg.skipProcessed !== false;
       if ($('apOscDelete')) $('apOscDelete').checked = oscCfg.deleteLocalAfterVerify !== false;
       if ($('apOscSkipCam')) $('apOscSkipCam').checked = oscCfg.skipCam !== false;

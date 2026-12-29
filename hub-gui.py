@@ -2350,7 +2350,7 @@ class DesktopHubApp:
         ttk.Entry(opt, textvariable=self.var_osc_limit, width=8).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
 
         self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
-        self.var_osc_conc = tk.StringVar(value="16")
+        self.var_osc_conc = tk.StringVar(value="6")
         osc_conc_sb = ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_osc_conc, width=4)
         osc_conc_sb.grid(row=0, column=5, sticky="w", pady=3)
         osc_conc_sb.bind("<Return>", lambda _e: self._cmd_save_worker_threads("oscar"))
@@ -3492,7 +3492,7 @@ class DesktopHubApp:
             if hasattr(self, "var_osc_cat"):
                 self.var_osc_cat.set(str(o_cfg.get("category") or "oscar-all"))
                 self.var_osc_limit.set(str(o_cfg.get("limit", 0)))
-                self.var_osc_conc.set(str(o_cfg.get("concurrency", 16)))
+                self.var_osc_conc.set(str(o_cfg.get("concurrency", 6)))
                 self.var_osc_skip.set(bool(o_cfg.get("skipProcessed", True)))
                 self.var_osc_del.set(bool(o_cfg.get("deleteLocalAfterVerify", True)))
                 self.var_osc_skip_cam.set(bool(o_cfg.get("skipCam", True)))
@@ -3888,7 +3888,7 @@ class DesktopHubApp:
         except ValueError:
             limit = 0
         try:
-            conc = max(1, min(32, int(self.var_osc_conc.get().strip() or "16")))
+            conc = max(1, min(32, int(self.var_osc_conc.get().strip() or "6")))
         except ValueError:
             conc = 16
         return {
