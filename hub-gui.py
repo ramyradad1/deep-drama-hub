@@ -1146,6 +1146,11 @@ class BridgeClient:
         self.intentional_stop = False
         self.proc = None
         self.msg_queue = queue.Queue()
+        self.ctrl_queue = queue.Queue()
+        self.last_rx_time = time.monotonic()
+        self._latest_progress_lock = threading.Lock()
+        self._latest_ap_progress = None
+        self._latest_sync_progress = None
         self.write_lock = threading.Lock()
         self.callbacks = {}
         self.next_id = 1
@@ -1176,6 +1181,23 @@ class BridgeClient:
         threading.Thread(target=self._reader_loop, args=(self.proc.stdout, "stdout"), daemon=True).start()
         threading.Thread(target=self._reader_loop, args=(self.proc.stderr, "stderr"), daemon=True).start()
 
+    def _enqueue_event_msg(self, ev):
+        et = ev.get("type")
+        if et == "autopilotProgress":
+            with self._latest_progress_lock:
+                self._latest_ap_progress = ev
+            return
+        if et == "syncProgress":
+            with self._latest_progress_lock:
+                self._latest_sync_progress = ev
+            return
+        if self.msg_queue.qsize() > 600:
+            try:
+                self.msg_queue.get_nowait()
+            except queue.Empty:
+                pass
+        self.msg_queue.put(("event", ev))
+
     def _reader_loop(self, pipe, channel):
         try:
             for line in iter(pipe.readline, ""):
@@ -1184,7 +1206,22 @@ class BridgeClient:
                 text = line.strip()
                 if not text:
                     continue
-                self.msg_queue.put((channel, text))
+                if channel == "stdout":
+                    self.last_rx_time = time.monotonic()
+                    try:
+                        msg = json.loads(text)
+                    except ValueError:
+                        self.msg_queue.put(("stderr", text))
+                        continue
+                    msg_type = msg.get("type")
+                    if msg_type in ("ready", "response"):
+                        self.ctrl_queue.put(msg)
+                    elif msg_type == "event":
+                        self._enqueue_event_msg(msg.get("event") or {})
+                    else:
+                        self.msg_queue.put(("stderr", text))
+                else:
+                    self.msg_queue.put((channel, text))
         except Exception as exc:
             self.msg_queue.put(("stderr", "Reader error (%s): %s" % (channel, exc)))
         finally:
@@ -1212,17 +1249,54 @@ class BridgeClient:
                 return None
             return req_id
 
+    def _dispatch_ctrl_msg(self, msg):
+        msg_type = msg.get("type")
+        if msg_type == "ready":
+            if self.on_ready:
+                self.on_ready(msg)
+        elif msg_type == "response":
+            req_id = msg.get("id")
+            cb = self.callbacks.pop(req_id, None)
+            if cb:
+                try:
+                    cb(msg)
+                except Exception as exc:
+                    if self.on_stderr:
+                        self.on_stderr("Callback error: %s" % exc)
+
     def pump_messages(self):
+        # Step A: Always drain ALL high-priority control messages (ready / response / ping pong) first
+        while True:
+            try:
+                ctrl_msg = self.ctrl_queue.get_nowait()
+            except queue.Empty:
+                break
+            self._dispatch_ctrl_msg(ctrl_msg)
+
+        # Step B: Deliver single latest coalesced progress updates (latest-wins, zero backlog)
+        ap_prog = None
+        sync_prog = None
+        with self._latest_progress_lock:
+            ap_prog = self._latest_ap_progress
+            sync_prog = self._latest_sync_progress
+            self._latest_ap_progress = None
+            self._latest_sync_progress = None
+        if ap_prog is not None and self.on_event:
+            self.on_event(ap_prog)
+        if sync_prog is not None and self.on_event:
+            self.on_event(sync_prog)
+
+        # Step C: Drain up to 80 regular events/logs/stderr/exit items
         handled = 0
         while handled < 80:
             try:
-                channel, text = self.msg_queue.get_nowait()
+                channel, payload = self.msg_queue.get_nowait()
             except queue.Empty:
                 break
             handled += 1
             if channel == "stderr":
                 if self.on_stderr:
-                    self.on_stderr(text)
+                    self.on_stderr(payload)
                 continue
             if channel == "exit":
                 self.running = False
@@ -1232,28 +1306,10 @@ class BridgeClient:
                     if self.on_exit:
                         self.on_exit(self)
                 continue
-            try:
-                msg = json.loads(text)
-            except ValueError:
-                if self.on_stderr:
-                    self.on_stderr(text)
-                continue
-            msg_type = msg.get("type")
-            if msg_type == "ready":
-                if self.on_ready:
-                    self.on_ready(msg)
-            elif msg_type == "event":
+            if channel == "event":
                 if self.on_event:
-                    self.on_event(msg.get("event") or {})
-            elif msg_type == "response":
-                req_id = msg.get("id")
-                cb = self.callbacks.pop(req_id, None)
-                if cb:
-                    try:
-                        cb(msg)
-                    except Exception as exc:
-                        if self.on_stderr:
-                            self.on_stderr("Callback error: %s" % exc)
+                    self.on_event(payload)
+                continue
 
     def stop(self):
         self.intentional_stop = True
@@ -3094,18 +3150,25 @@ class DesktopHubApp:
                 if not self.bridge or not self.bridge.proc or self.bridge.proc.poll() is not None:
                     self._schedule_bridge_restart("Heartbeat: bridge down")
                 else:
-                    self.missed_pongs += 1
-                    if self.missed_pongs >= 3:
-                        try:
-                            self.bridge.proc.kill()
-                        except Exception:
-                            pass
-                        self._schedule_bridge_restart("Heartbeat timeout")
-                    else:
-                        def _on_pong(resp):
-                            if resp.get("ok"):
-                                self.missed_pongs = 0
+                    def _on_pong(resp):
+                        if resp.get("ok"):
+                            self.missed_pongs = 0
+                    idle_sec = time.monotonic() - getattr(self.bridge, "last_rx_time", time.monotonic())
+                    if idle_sec < 45.0:
+                        # Backend is actively sending stdout traffic; reset counter and send ping without penalizing
+                        self.missed_pongs = 0
                         self.bridge.send_cmd("ping", callback=_on_pong)
+                    else:
+                        self.missed_pongs += 1
+                        if self.missed_pongs >= 4:
+                            try:
+                                self.bridge.intentional_stop = True
+                                self.bridge.proc.kill()
+                            except Exception:
+                                pass
+                            self._schedule_bridge_restart("Heartbeat timeout")
+                        else:
+                            self.bridge.send_cmd("ping", callback=_on_pong)
         except Exception as exc:
             _write_error_log("heartbeat error: %s" % exc)
         finally:
@@ -3133,6 +3196,7 @@ class DesktopHubApp:
         self.db_info_meta_lbl.configure(text=self.t("db_meta_fmt", p_cnt, ep_cnt, v_ok, voe_ok, a_ok))
 
     def _on_bridge_ready(self, msg):
+        self.missed_pongs = 0
         ver = msg.get("nodeVersion", "")
         self.status_lbl.configure(text=self.t("status_conn", ver), fg=COLORS["ok"])
         self._update_db_info_ui(msg)
