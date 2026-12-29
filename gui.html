@@ -268,7 +268,6 @@
   <nav class="main-nav">
     <button class="active" data-view="dl" data-i18n="navDl">⬇ التنزيل والقائمة</button>
     <button data-view="search" data-i18n="navSearch">🔍 بحث ديب دراما</button>
-    <button data-view="oscar" type="button">🎬 Oscar TV (ffzy)</button>
     <button data-view="library" data-i18n="navLib">🎬 مكتبتي والمشغل</button>
     <button data-view="watch"><span data-i18n="navWatch">👁 المراقبة</span> <span id="navWatchBadge" class="ver-pill hidden" style="margin-inline-start:4px">0</span></button>
     <button data-view="autopilot">🤖 الأتمتة (Workflow) <span id="apLiveDot" class="pill hidden" style="background:rgba(52,211,153,.2);color:var(--ok);margin-inline-start:4px">● شغال</span></button>
@@ -564,100 +563,6 @@
     </section>
   </div>
 
-  <!-- ==================== VIEW: Oscar TV (ffzy) ==================== -->
-  <div id="view-oscar" class="hidden">
-    <section class="panel">
-      <h2>🎬 Oscar TV (ffzy API) — بحث وتنزيل</h2>
-      <div class="url-row" style="margin-top:12px">
-        <input type="text" id="oscarQuery" placeholder="اكتب اسم العمل (بحث بالصينية أو الإنجليزية)..." autocomplete="off" />
-        <button class="btn-primary" id="btnOscarSearch" type="button">🔍 بحث</button>
-      </div>
-      <div class="grid-3" style="margin-top:10px">
-        <div>
-          <label class="field" for="oscarType">التصنيف</label>
-          <select id="oscarType">
-            <option value="">كل التصنيفات</option>
-            <optgroup label="أفلام (Movies)">
-              <option value="1">电影片 — أفلام</option>
-              <option value="6">动作片 — أكشن</option>
-              <option value="7">喜剧片 — كوميدي</option>
-              <option value="8">爱情片 — رومانسي</option>
-              <option value="9">科幻片 — خيال علمي</option>
-              <option value="10">恐怖片 — رعب</option>
-              <option value="11">剧情片 — دراما</option>
-              <option value="12">战争片 — حرب</option>
-              <option value="20">记录片 — وثائقي</option>
-              <option value="34">伦理片</option>
-            </optgroup>
-            <optgroup label="مسلسلات (Series)">
-              <option value="2">连续剧 — مسلسلات</option>
-              <option value="13">国产剧 — صيني</option>
-              <option value="14">香港剧 — هونغ كونغ</option>
-              <option value="15">韩国剧 — كوري</option>
-              <option value="16">欧美剧 — أمريكي / أوروبي</option>
-              <option value="21">台湾剧 — تايوان</option>
-              <option value="22">日本剧 — ياباني</option>
-              <option value="23">海外剧 — عالمي</option>
-              <option value="24">泰国剧 — تايلاندي</option>
-              <option value="36">短剧 — مسلسلات قصيرة</option>
-            </optgroup>
-            <optgroup label="برامج (Variety)">
-              <option value="3">综艺片 — برامج</option>
-              <option value="25">大陆综艺</option>
-              <option value="26">港台综艺</option>
-              <option value="27">日韩综艺</option>
-              <option value="28">欧美综艺</option>
-            </optgroup>
-            <optgroup label="أنمي (Anime)">
-              <option value="4">动漫片 — أنمي</option>
-              <option value="29">国产动漫</option>
-              <option value="30">日韩动漫</option>
-              <option value="31">欧美动漫</option>
-              <option value="32">港台动漫</option>
-              <option value="33">海外动漫</option>
-            </optgroup>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="oscarArea">المنطقة / اللغة</label>
-          <select id="oscarArea">
-            <option value="">كل المناطق واللغات</option>
-            <option value="阿拉伯">🌍 محتوى عربي (Arabic)</option>
-            <option value="美国">🇺🇸 أمريكا / إنجليزي</option>
-            <option value="英国">🇬🇧 بريطانيا</option>
-            <option value="加拿大">كندا</option>
-            <option value="澳大利亚">أستراليا</option>
-            <option value="法国">فرنسا</option>
-            <option value="韩国">كوريا</option>
-            <option value="日本">اليابان</option>
-            <option value="泰国">تايلاند</option>
-            <option value="香港">هونغ كونغ</option>
-            <option value="台湾">تايوان</option>
-            <option value="大陆">الصين</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="oscarPage">الصفحة</label>
-          <div style="display:flex;gap:6px">
-            <input type="number" id="oscarPage" min="1" value="1" style="flex:1" />
-            <button class="btn-ghost btn-sm" id="btnOscarPrev" type="button">◀</button>
-            <button class="btn-ghost btn-sm" id="btnOscarNext" type="button">▶</button>
-          </div>
-        </div>
-      </div>
-      <div class="hint">المصدر: ffzy API — يدعم المحتوى الصيني والعربي والإنجليزي والكوري والياباني... (اختر «محتوى عربي» أو «أمريكا/إنجليزي» من المنطقة). لكل عنوان سيرفران: <code>feifan</code> و<code>ffm3u8</code>. لا توجد ترجمات ولا بث مباشر في هذا المصدر.</div>
-      <div id="oscarStatus" class="hint"></div>
-      <div class="media-grid" id="oscarGrid"></div>
-    </section>
-    <section class="panel hidden" id="oscarDetailPanel">
-      <div class="panel-head">
-        <h2 id="oscarDetailTitle">تفاصيل العنوان</h2>
-        <button class="btn-ghost btn-sm" id="btnOscarClose" type="button">✖ إغلاق</button>
-      </div>
-      <div id="oscarDetailBody"></div>
-    </section>
-  </div>
-
   <!-- ==================== VIEW 3: مكتبتي والمشغل ==================== -->
   <div id="view-library" class="hidden">
     <section class="panel">
@@ -880,7 +785,7 @@
 
       <section class="panel" style="margin-bottom:0">
         <h2>♾️ 2) التشغيل الدائم 24/7 للسيرفر (Live Watcher)</h2>
-        <p class="hint">يراقب المواقع الثلاثة (<code>deep-drama.net</code> + <code>arabseed</code> + <code>Oscar TV</code>) باستمرار بالتوازي — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← رفعها على Vidara / VOE ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً للأبد.</p>
+        <p class="hint">يراقب <code>deep-drama.net</code> و<code>arabseed</code> باستمرار بالتوازي — أي عمل أو حلقة جديدة تنزل يتم تنزيلها ← حفظ الميتا داتا الكاملة ← رفعها على Vidara / VOE ← نشرها على <code>aflam.fun</code> ← التحقق منها ← مسح المجلد المحلي تلقائياً.</p>
         <div class="grid-2" style="margin-top:10px">
           <div>
             <label class="field" for="apWatchInterval">الفحص كل (دقيقة)</label>
@@ -905,7 +810,6 @@
         <div class="check-row" style="gap:14px;flex-wrap:wrap">
           <label class="check"><input type="checkbox" id="apWatchDD" checked /> 🎬 ديب دراما</label>
           <label class="check"><input type="checkbox" id="apWatchAsd" checked /> 🍿 عرب سيد</label>
-          <label class="check"><input type="checkbox" id="apWatchOsc" checked /> ⭐ أوسكار TV</label>
           <label class="check"><input type="checkbox" id="apWatchDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر على aflam.fun</label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -996,67 +900,6 @@
         <button class="btn-danger btn-sm hidden" id="btnApAsdStop" type="button">⏹ إيقاف عرب سيد</button>
       </div>
       <div id="apAsdMeta" class="hint" style="margin-top:8px">الحالة: متوقف</div>
-    </section>
-
-    <section class="panel" style="margin-bottom:16px">
-      <h2>★ 4) أتمتة أوسكار TV (Oscar TV — أفلام ومسلسلات وأنمي — تحكم مستقل)</h2>
-      <p class="hint">يعمل بالتوازي كعامل مستقل رابع — يسحب من <code>cj.ffzyapi.com</code> (سيرفرات <code>ffm3u8</code> + <code>feifan</code>)، يترجم العنوان والقصة للعربية والإنجليزية تلقائياً، يرفع على Vidara/VOE وينشر على <code>aflam.fun</code> (مع استبعاد المحتوى غير المناسب تلقائياً).</p>
-      <div class="grid-2" style="margin-top:10px">
-        <div>
-          <label class="field" for="apOscCat">تصنيف أوسكار TV</label>
-          <select id="apOscCat">
-            <option value="oscar-all">★ الكل (توزيع متوازن بين الأقسام)</option>
-            <option value="oscar-movies">أفلام</option>
-            <option value="oscar-series">مسلسلات</option>
-            <option value="oscar-short-dramas">دراما قصيرة (短剧)</option>
-            <option value="oscar-korean">مسلسلات كورية</option>
-            <option value="oscar-chinese">مسلسلات صينية</option>
-            <option value="oscar-western">مسلسلات أجنبية</option>
-            <option value="oscar-anime">أنمي</option>
-            <option value="oscar-variety">برامج تلفزيونية</option>
-            <option value="oscar-documentary">أفلام وثائقية</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="apOscLimit">عدد الأعمال</label>
-          <select id="apOscLimit">
-            <option value="0">الكل (أحدث 50 صفحة تلقائياً)</option>
-            <option value="10">10 أعمال</option>
-            <option value="30">30 عمل</option>
-            <option value="50">50 عمل</option>
-            <option value="100">100 عمل</option>
-            <option value="500">500 عمل</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="apOscQuality">الجودة</label>
-          <select id="apOscQuality">
-            <option value="best">أعلى جودة (★)</option>
-            <option value="1080">1080p</option>
-            <option value="720">720p</option>
-            <option value="480">480p</option>
-            <option value="lowest">أقل جودة</option>
-          </select>
-        </div>
-        <div>
-          <label class="field" for="apOscConc">الاتصالات (Threads)</label>
-          <div style="display:flex;gap:6px;align-items:center">
-            <input type="number" id="apOscConc" min="1" max="32" value="6" style="width:76px" />
-            <button class="btn-ok btn-sm" id="btnApOscSaveConc" type="button">✓ حفظ</button>
-          </div>
-        </div>
-      </div>
-      <div class="check-row">
-        <label class="check"><input type="checkbox" id="apOscSkip" checked /> تخطي الأعمال المنشورة سابقاً</label>
-        <label class="check"><input type="checkbox" id="apOscDelete" checked /> 🧹 حذف المجلد المحلي بعد التأكد من النشر</label>
-        <label class="check"><input type="checkbox" id="apOscSkipCam" checked /> 🚫 تخطي نسخ الكاميرا (CAM/TS)</label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn-primary" id="btnApOscStart" type="button">▶ تشغيل أوسكار TV</button>
-        <button class="btn-warn btn-sm hidden" id="btnApOscPause" type="button">⏸ إيقاف مؤقت</button>
-        <button class="btn-danger btn-sm hidden" id="btnApOscStop" type="button">⏹ إيقاف أوسكار TV</button>
-      </div>
-      <div id="apOscMeta" class="hint" style="margin-top:8px">الحالة: متوقف</div>
     </section>
 
     <section class="panel">
@@ -1458,7 +1301,7 @@
   }
 
   /* ---------- Init ---------- */
-  const EXPECTED_BUILD = '3.10-oscar-tv';
+  const EXPECTED_BUILD = '3.9-rich-metadata';
 
   function applySettingsToUi(s = {}) {
     document.documentElement.dataset.theme = s.theme || 'dark';
@@ -1605,7 +1448,7 @@
       document.querySelectorAll('nav.main-nav button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       const v = btn.dataset.view;
-      ['dl', 'search', 'oscar', 'library', 'watch', 'autopilot', 'settings'].forEach((id) => {
+      ['dl', 'search', 'library', 'watch', 'autopilot', 'settings'].forEach((id) => {
         $('view-' + id).classList.toggle('hidden', id !== v);
       });
       if (v === 'library') loadLibrary();
@@ -2175,137 +2018,6 @@
     } catch (e) { $('searchStatus').textContent = '✖ ' + e.message; }
   });
   $('searchQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSearch').click(); });
-
-  /* ---------- Oscar TV (ffzy API) ---------- */
-  async function runOscarSearch(page) {
-    const wd = $('oscarQuery').value.trim();
-    const type = $('oscarType').value;
-    const area = $('oscarArea').value;
-    const pg = Math.max(1, Number(page) || 1);
-    $('oscarPage').value = String(pg);
-    $('oscarStatus').textContent = 'جاري البحث في Oscar TV...';
-    $('oscarGrid').innerHTML = '';
-    try {
-      const r = await api(`/api/oscar/search?wd=${encodeURIComponent(wd)}&type=${encodeURIComponent(type)}&area=${encodeURIComponent(area)}&pg=${pg}`);
-      if (!r.ok) throw new Error(r.error);
-      $('oscarStatus').textContent = `صفحة ${r.page} من ${r.pagecount} — إجمالي النتائج: ${r.total}` + (r.items.length ? '' : ' — لا توجد نتائج');
-      $('oscarGrid').innerHTML = r.items.map((it) => `
-        <div class="media-card">
-          ${it.pic ? `<img class="poster" src="${esc(it.pic)}" loading="lazy" />` : `<div class="poster">🎬</div>`}
-          <div class="body">
-            <div class="title" dir="auto">${esc(it.vod_name)}</div>
-            <div class="meta">${esc(it.type_name)} • ${esc(it.year || '—')} • ${esc(it.area || '—')} • ${esc(it.lang || '—')}</div>
-            <div class="meta">${esc(it.remarks || '')}${it.vod_sub ? ` — ${esc(it.vod_sub)}` : ''}</div>
-            <div class="meta">${(it.sourceSummary || []).map((s) => `${esc(s.name)}: ${s.count}`).join(' • ')}</div>
-            <div class="actions">
-              <button class="btn-primary btn-sm" data-oscar-open="${it.vod_id}" type="button">📥 الحلقات والتنزيل</button>
-            </div>
-          </div>
-        </div>`).join('');
-      $('oscarGrid').querySelectorAll('[data-oscar-open]').forEach((b) => { b.onclick = () => openOscarDetail(Number(b.dataset.oscarOpen)); });
-    } catch (e) { $('oscarStatus').textContent = '✖ ' + e.message; }
-  }
-
-  async function openOscarDetail(id) {
-    $('oscarDetailPanel').classList.remove('hidden');
-    $('oscarDetailTitle').textContent = 'جاري جلب التفاصيل...';
-    $('oscarDetailBody').innerHTML = '';
-    try {
-      const r = await api('/api/oscar/detail?id=' + id);
-      if (!r.ok) throw new Error(r.error);
-      const it = r.item;
-      const firstSrc = (it.sources || [])[0];
-      const maxEps = firstSrc ? firstSrc.episodes.length : 0;
-      $('oscarDetailTitle').textContent = `${it.vod_name} [${it.vod_id}]`;
-      $('oscarDetailBody').innerHTML = `
-        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
-          ${it.pic ? `<img src="${esc(it.pic)}" style="width:140px;border-radius:10px" />` : ''}
-          <div style="flex:1;min-width:240px;font-size:12.5px;line-height:1.9">
-            <div><b>الاسم البديل:</b> ${esc(it.vod_sub || '—')}</div>
-            <div><b>التصنيف:</b> ${esc(it.type_name)} (${esc(it.category_ar)}) • <b>النوع:</b> ${esc(it.vod_class || '—')}</div>
-            <div><b>السنة:</b> ${esc(it.year || '—')} • <b>المنطقة:</b> ${esc(it.area || '—')} • <b>اللغة:</b> ${esc(it.lang || '—')}</div>
-            <div><b>الحالة:</b> ${esc(it.remarks || '—')} • <b>التقييم:</b> ${esc(it.score || '—')}</div>
-            <div><b>المخرج:</b> ${esc(it.director || '—')}</div>
-            <div><b>الممثلون:</b> ${esc(it.actor || '—')}</div>
-            <div style="white-space:pre-wrap;margin-top:6px"><b>القصة:</b> ${esc(it.content || it.blurb || '—')}</div>
-          </div>
-        </div>
-        <hr style="border-color:var(--border);margin:12px 0" />
-        <div class="grid-3">
-          <div>
-            <label class="field">السيرفرات (اختر واحداً أو أكثر)</label>
-            <div id="oscarSources" style="display:grid;gap:6px">
-              ${(it.sources || []).map((s) => `<label class="check"><input type="checkbox" data-oscar-src="${esc(s.name)}" checked /> ${esc(s.name)} (${s.episodes.length} حلقة)</label>`).join('')}
-            </div>
-          </div>
-          <div>
-            <label class="field" for="oscarEpMode">الحلقات المطلوبة</label>
-            <select id="oscarEpMode">
-              <option value="latest">آخر حلقة فقط</option>
-              <option value="all">كل الحلقات (${maxEps})</option>
-              <option value="pick">اختيار حلقات محددة</option>
-            </select>
-          </div>
-          <div style="display:flex;align-items:end">
-            <button class="btn-primary" id="btnOscarAdd" type="button" style="width:100%">⬇ إضافة للتنزيل (Oscar TV)</button>
-          </div>
-        </div>
-        <div id="oscarEpPicker" class="hidden" style="margin-top:10px">
-          <div class="panel-head" style="margin-bottom:6px">
-            <strong>اختر الحلقات</strong>
-            <div style="display:flex;gap:6px">
-              <button class="btn-ghost btn-sm" id="btnOscarEpAll" type="button">تحديد الكل</button>
-              <button class="btn-ghost btn-sm" id="btnOscarEpNone" type="button">إلغاء التحديد</button>
-            </div>
-          </div>
-          <div class="ep-grid" id="oscarEpGrid" style="max-height:220px;overflow:auto">
-            ${(firstSrc ? firstSrc.episodes : []).map((ep, i) => `<label class="check"><input type="checkbox" data-oscar-ep="${i}" /> ${esc(ep.name || '#' + (i + 1))}</label>`).join('')}
-          </div>
-        </div>`;
-
-      $('oscarEpMode').onchange = () => { $('oscarEpPicker').classList.toggle('hidden', $('oscarEpMode').value !== 'pick'); };
-      $('btnOscarEpAll').onclick = () => $('oscarEpGrid').querySelectorAll('input').forEach((c) => { c.checked = true; });
-      $('btnOscarEpNone').onclick = () => $('oscarEpGrid').querySelectorAll('input').forEach((c) => { c.checked = false; });
-      $('btnOscarAdd').onclick = async () => {
-        const sources = Array.from($('oscarSources').querySelectorAll('input:checked')).map((c) => c.dataset.oscarSrc);
-        if (!sources.length) { toast('اختر سيرفراً واحداً على الأقل', 'err'); return; }
-        const mode = $('oscarEpMode').value;
-        let episodes = mode;
-        if (mode === 'pick') {
-          episodes = Array.from($('oscarEpGrid').querySelectorAll('input:checked')).map((c) => Number(c.dataset.oscarEp));
-          if (!episodes.length) { toast('حدد حلقة واحدة على الأقل', 'err'); return; }
-        }
-        $('btnOscarAdd').disabled = true;
-        try {
-          const res = await api('/api/oscar/add', {
-            vodId: it.vod_id,
-            sources,
-            episodes,
-            outDir: $('outDir').value.trim(),
-            options: commonOpts(),
-          });
-          if (!res.ok) throw new Error(res.error);
-          if (res.added && res.added.length) toast(`تمت إضافة ${res.added.length} مهمة إلى قائمة التنزيل ✓`, 'ok');
-          else toast(res.message || 'لا شيء جديد للإضافة', 'ok');
-          if (res.skippedDuplicates) toast(`تم تخطي ${res.skippedDuplicates} مهمة موجودة بالفعل`, 'ok');
-          $('oscarDetailPanel').classList.add('hidden');
-        } catch (e) { toast('✖ ' + e.message, 'err'); }
-        finally { $('btnOscarAdd').disabled = false; }
-      };
-      $('oscarDetailPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (e) {
-      $('oscarDetailTitle').textContent = 'خطأ';
-      $('oscarDetailBody').innerHTML = `<div class="err-box">✖ ${esc(e.message)}</div>`;
-    }
-  }
-
-  $('btnOscarSearch').onclick = () => runOscarSearch(Number($('oscarPage').value) || 1);
-  $('oscarQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnOscarSearch').click(); });
-  $('oscarType').onchange = () => runOscarSearch(1);
-  $('oscarArea').onchange = () => runOscarSearch(1);
-  $('btnOscarPrev').onclick = () => runOscarSearch(Math.max(1, (Number($('oscarPage').value) || 1) - 1));
-  $('btnOscarNext').onclick = () => runOscarSearch((Number($('oscarPage').value) || 1) + 1);
-  $('btnOscarClose').onclick = () => $('oscarDetailPanel').classList.add('hidden');
 
   /* ---------- Library & Built-in Player ---------- */
   async function loadLibrary() {
@@ -3106,18 +2818,6 @@
         : `الحالة: متوقف • مكتمل: <strong>${sOv.doneWorks || 0}</strong> | فشل: <strong>${sOv.failedWorks || 0}</strong>`;
     }
 
-    if ($('btnApOscStart')) {
-      $('btnApOscStart').classList.toggle('hidden', !!st.oscarRunning);
-      $('btnApOscPause').classList.toggle('hidden', !st.oscarRunning);
-      $('btnApOscStop').classList.toggle('hidden', !st.oscarRunning);
-      $('btnApOscPause').textContent = st.oscarPaused ? '▶ استكمال' : '⏸ إيقاف مؤقت';
-      const oOv = st.oscarOverall || {};
-      const ow = st.oscarWork || null;
-      $('apOscMeta').innerHTML = st.oscarRunning
-        ? `<span style="color:var(--ok)">● شغال</span>${ow ? ` • ${esc(ow.title || '')} (${esc(ow.stageLabel || '')})` : ''} • مكتمل: <strong>${oOv.doneWorks || 0}</strong> | متخطّى: <strong>${oOv.skippedWorks || 0}</strong> | فشل: <strong>${oOv.failedWorks || 0}</strong> | طابور: <strong>${st.oscarQueuedCount || 0}</strong>`
-        : `الحالة: متوقف • مكتمل: <strong>${oOv.doneWorks || 0}</strong> | فشل: <strong>${oOv.failedWorks || 0}</strong>`;
-    }
-
     const wCfg = (st.config && st.config.watcher) || {};
     const lastStr = wCfg.lastChecked ? new Date(wCfg.lastChecked).toLocaleString('ar-EG') : 'لم يُفحص بعد';
     $('apWatchMeta').innerHTML = st.watcherEnabled
@@ -3142,7 +2842,6 @@
       $('apWatchDelete').checked = wCfg.deleteLocalAfterVerify !== false;
       if ($('apWatchDD')) $('apWatchDD').checked = wCfg.monitorDeepDrama !== false;
       if ($('apWatchAsd')) $('apWatchAsd').checked = wCfg.monitorArabSeed !== false;
-      if ($('apWatchOsc')) $('apWatchOsc').checked = wCfg.monitorOscar !== false;
       const asdCfg = st.config.arabseed || {};
       if ($('apAsdCat')) $('apAsdCat').value = asdCfg.category || 'arabseed-movies-series';
       if ($('apAsdLimit')) $('apAsdLimit').value = String(asdCfg.limit ?? 0);
@@ -3151,14 +2850,6 @@
       if ($('apAsdSkip')) $('apAsdSkip').checked = asdCfg.skipProcessed !== false;
       if ($('apAsdDelete')) $('apAsdDelete').checked = asdCfg.deleteLocalAfterVerify !== false;
       if ($('apAsdSkipCam')) $('apAsdSkipCam').checked = asdCfg.skipCam !== false;
-      const oscCfg = st.config.oscar || {};
-      if ($('apOscCat')) $('apOscCat').value = oscCfg.category || 'oscar-all';
-      if ($('apOscLimit')) $('apOscLimit').value = String(oscCfg.limit ?? 0);
-      if ($('apOscQuality')) $('apOscQuality').value = oscCfg.quality || 'best';
-      if ($('apOscConc')) $('apOscConc').value = String(oscCfg.concurrency || 6);
-      if ($('apOscSkip')) $('apOscSkip').checked = oscCfg.skipProcessed !== false;
-      if ($('apOscDelete')) $('apOscDelete').checked = oscCfg.deleteLocalAfterVerify !== false;
-      if ($('apOscSkipCam')) $('apOscSkipCam').checked = oscCfg.skipCam !== false;
     }
 
     renderAutopilotProgress(st.currentWork, st.overall);
@@ -3301,7 +2992,6 @@
   if ($('btnApArchSaveConc')) $('btnApArchSaveConc').addEventListener('click', () => saveWorkerThreads('archive', 'apArchConc', 'الأرشيف'));
   if ($('btnApWatchSaveConc')) $('btnApWatchSaveConc').addEventListener('click', () => saveWorkerThreads('watcher', 'apWatchConc', 'المراقبة'));
   if ($('btnApAsdSaveConc')) $('btnApAsdSaveConc').addEventListener('click', () => saveWorkerThreads('arabseed', 'apAsdConc', 'عرب سيد'));
-  if ($('btnApOscSaveConc')) $('btnApOscSaveConc').addEventListener('click', () => saveWorkerThreads('oscar', 'apOscConc', 'أوسكار TV'));
 
   $('btnApArchStart').addEventListener('click', async () => {
     const payload = {
@@ -3348,40 +3038,15 @@
     $('btnApAsdStop').addEventListener('click', () => api('/api/autopilot/arabseed/stop', {}));
   }
 
-  if ($('btnApOscStart')) {
-    $('btnApOscStart').addEventListener('click', async () => {
-      const payload = {
-        category: $('apOscCat').value,
-        limit: Number($('apOscLimit').value) || 0,
-        quality: $('apOscQuality').value,
-        subMode: 'none',
-        concurrency: clampConc($('apOscConc')),
-        skipProcessed: $('apOscSkip').checked,
-        deleteLocalAfterVerify: $('apOscDelete').checked,
-        skipCam: $('apOscSkipCam') ? $('apOscSkipCam').checked : true,
-        maxUploadsPerDay: Math.max(0, Number($('apMaxUploadsDay').value) || 0),
-        maxEpisodesPerDay: Math.max(0, Number($('apMaxEpsDay').value) || 0),
-      };
-      const r = await api('/api/autopilot/oscar/start', payload);
-      toast(r.ok ? '★ بدأت أتمتة أوسكار TV!' : '✖ ' + r.error, r.ok ? 'ok' : 'err');
-    });
-    $('btnApOscPause').addEventListener('click', async () => {
-      const isPaused = $('btnApOscPause').textContent.includes('استكمال');
-      await api(isPaused ? '/api/autopilot/oscar/resume' : '/api/autopilot/oscar/pause', {});
-    });
-    $('btnApOscStop').addEventListener('click', () => api('/api/autopilot/oscar/stop', {}));
-  }
-
   const saveWatchSources = async () => {
     const watcher = {
       monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
       monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
-      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
     };
     const r = await api('/api/autopilot/config', { watcher });
     if (r.ok) toast('تم تحديث مصادر المراقب', 'ok');
   };
-  ['apWatchDD', 'apWatchAsd', 'apWatchOsc'].forEach((id) => {
+  ['apWatchDD', 'apWatchAsd'].forEach((id) => {
     if ($(id)) $(id).addEventListener('change', saveWatchSources);
   });
 
@@ -3394,7 +3059,6 @@
       deleteLocalAfterVerify: $('apWatchDelete').checked,
       monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
       monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
-      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
       skipCam: true,
       quality: $('apArchQuality').value,
       subMode: $('apArchSubMode').value,
@@ -3409,7 +3073,6 @@
     const payload = {
       monitorDeepDrama: $('apWatchDD') ? $('apWatchDD').checked : true,
       monitorArabSeed: $('apWatchAsd') ? $('apWatchAsd').checked : true,
-      monitorOscar: $('apWatchOsc') ? $('apWatchOsc').checked : true,
       filterKeywords: $('apWatchFilter').value.trim(),
       excludeKeywords: $('apWatchExclude').value.trim(),
       deleteLocalAfterVerify: $('apWatchDelete').checked,

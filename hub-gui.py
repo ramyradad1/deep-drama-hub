@@ -282,9 +282,6 @@ STRINGS = {
         "pill_asd_off": "◆ ArabSeed: Stopped",
         "pill_asd_on": "◆ ArabSeed: Running",
         "pill_asd_paused": "◆ ArabSeed: Paused",
-        "pill_osc_off": "★ Oscar TV: Stopped",
-        "pill_osc_on": "★ Oscar TV: Running",
-        "pill_osc_paused": "★ Oscar TV: Paused",
         "pill_par_off": "⚡ Parallel: Idle",
         "pill_par_on": "⚡ Parallel: Active!",
         "pill_always_on": "● Always-On 24/7",
@@ -319,9 +316,6 @@ STRINGS = {
         "toast_asd_started": "ArabSeed automation started",
         "toast_asd_paused": "ArabSeed state updated",
         "toast_asd_stopped": "ArabSeed stopped (other workers keep running)",
-        "toast_osc_started": "Oscar TV automation started",
-        "toast_osc_paused": "Oscar TV state updated",
-        "toast_osc_stopped": "Oscar TV stopped (other workers keep running)",
         "toast_watch_started": "24/7 Live Monitor started",
         "toast_watch_checking": "↻ Checking latest releases...",
         "toast_watch_checked": "◎ Check complete — %s new works queued",
@@ -372,7 +366,6 @@ STRINGS = {
         "worker_archive": "Archive",
         "worker_watcher": "Monitor",
         "worker_arabseed": "ArabSeed",
-        "worker_oscar": "Oscar TV",
         "chk_skip_proc": "Skip already published",
         "chk_del_local": "Delete local after verifying on aflam.fun",
         "chk_del_local_short": "Delete local after verify",
@@ -395,18 +388,11 @@ STRINGS = {
         "btn_asd_resume": "▶ Resume",
         "btn_asd_stop": "■ Stop ArabSeed",
         "asd_idle_title": "No ArabSeed movie/series running",
-        "osc_title": "★ Oscar TV (Movies, Series & Anime)",
-        "btn_osc_start": "▶ Start Oscar TV",
-        "btn_osc_pause": "⏸ Pause",
-        "btn_osc_resume": "▶ Resume",
-        "btn_osc_stop": "■ Stop Oscar TV",
-        "osc_idle_title": "No Oscar TV movie/series running",
         "watch_title": "◎ Live Monitor 24/7 (New Releases)",
         "lbl_interval": "Every (min):",
         "lbl_watch_sources": "Sources:",
         "chk_watch_dd": "Deep Drama",
         "chk_watch_asd": "ArabSeed",
-        "chk_watch_osc": "Oscar TV",
         "toast_watch_sources_saved": "Watcher sources updated",
         "lbl_filter": "Include keywords:",
         "lbl_exclude": "Exclude:",
@@ -425,7 +411,6 @@ STRINGS = {
         "flt_all": "All",
         "flt_archive": "■ Archive",
         "flt_arabseed": "◆ ArabSeed",
-        "flt_oscar": "★ Oscar TV",
         "flt_watcher": "◎ Monitor",
         "flt_err": "⚠ Errors",
         "btn_clear_logs": "✕ Clear Logs",
@@ -579,9 +564,6 @@ STRINGS = {
         "pill_asd_off": "◆ عرب سيد: متوقف",
         "pill_asd_on": "◆ عرب سيد: شغال",
         "pill_asd_paused": "◆ عرب سيد: مؤقتاً",
-        "pill_osc_off": "★ أوسكار: متوقف",
-        "pill_osc_on": "★ أوسكار: شغال",
-        "pill_osc_paused": "★ أوسكار: مؤقتاً",
         "pill_par_off": "⚡ التوازي: غير نشط",
         "pill_par_on": "⚡ التوازي: نشط (معاً!)",
         "pill_always_on": "● شغال دائم 24/7",
@@ -616,9 +598,6 @@ STRINGS = {
         "toast_asd_started": "تم تشغيل أتمتة عرب سيد",
         "toast_asd_paused": "تم تحديث حالة عرب سيد",
         "toast_asd_stopped": "تم إيقاف أتمتة عرب سيد فقط",
-        "toast_osc_started": "تم تشغيل أتمتة أوسكار TV",
-        "toast_osc_paused": "تم تحديث حالة أوسكار TV",
-        "toast_osc_stopped": "تم إيقاف أتمتة أوسكار TV فقط",
         "toast_watch_started": "تم تشغيل المراقبة الحية 24/7",
         "toast_watch_checking": "↻ جاري فحص أحدث الإصدارات...",
         "toast_watch_checked": "◎ تم الفحص — أعمال جديدة مضافة: %s",
@@ -669,7 +648,6 @@ STRINGS = {
         "worker_archive": "الأرشيف",
         "worker_watcher": "المراقبة",
         "worker_arabseed": "عرب سيد",
-        "worker_oscar": "أوسكار TV",
         "chk_skip_proc": "تخطي المنشور سابقاً",
         "chk_del_local": "حذف المحلي بعد التحقق على aflam.fun",
         "chk_del_local_short": "حذف المحلي بعد التحقق",
@@ -692,18 +670,11 @@ STRINGS = {
         "btn_asd_resume": "▶ استكمال",
         "btn_asd_stop": "■ إيقاف عرب سيد",
         "asd_idle_title": "لا يوجد فيلم/مسلسل قيد المعالجة",
-        "osc_title": "★ أتمتة أوسكار TV (أفلام ومسلسلات وأنمي)",
-        "btn_osc_start": "▶ تشغيل أوسكار TV",
-        "btn_osc_pause": "⏸ إيقاف مؤقت",
-        "btn_osc_resume": "▶ استكمال",
-        "btn_osc_stop": "■ إيقاف أوسكار TV",
-        "osc_idle_title": "لا يوجد عمل أوسكار TV قيد المعالجة",
         "watch_title": "◎ المراقبة الحية 24/7 (الجديد)",
         "lbl_interval": "كل (دقيقة):",
         "lbl_watch_sources": "المصادر:",
         "chk_watch_dd": "ديب دراما",
         "chk_watch_asd": "عرب سيد",
-        "chk_watch_osc": "أوسكار TV",
         "toast_watch_sources_saved": "تم تحديث مصادر المراقب",
         "lbl_filter": "تصفية (كلمات):",
         "lbl_exclude": "استبعاد:",
@@ -722,7 +693,6 @@ STRINGS = {
         "flt_all": "الكل",
         "flt_archive": "■ الأتمتة",
         "flt_arabseed": "◆ عرب سيد",
-        "flt_oscar": "★ أوسكار",
         "flt_watcher": "◎ المراقبة",
         "flt_err": "⚠ أخطاء",
         "btn_clear_logs": "✕ مسح السجل",
@@ -1500,12 +1470,10 @@ class DesktopHubApp:
                 self.arch_stage_pills[idx].configure(text=lbl_txt)
             if hasattr(self, "asd_stage_pills") and idx in self.asd_stage_pills:
                 self.asd_stage_pills[idx].configure(text=lbl_txt)
-            if hasattr(self, "osc_stage_pills") and idx in self.osc_stage_pills:
-                self.osc_stage_pills[idx].configure(text=lbl_txt)
             if idx in self.watch_stage_pills:
                 self.watch_stage_pills[idx].configure(text=lbl_txt)
         # Log filter buttons
-        flt_map = {"all": "flt_all", "archive": "flt_archive", "arabseed": "flt_arabseed", "oscar": "flt_oscar", "watcher": "flt_watcher", "err": "flt_err"}
+        flt_map = {"all": "flt_all", "archive": "flt_archive", "arabseed": "flt_arabseed", "watcher": "flt_watcher", "err": "flt_err"}
         for k, b in self.filter_btns.items():
             if k in flt_map:
                 b.configure(text=self.t(flt_map[k]))
@@ -1636,15 +1604,6 @@ class DesktopHubApp:
             bordercolor=COLORS["border"],
             lightcolor=COLORS["info"],
             darkcolor=COLORS["info"],
-            thickness=16,
-        )
-        style.configure(
-            "Oscar.Horizontal.TProgressbar",
-            troughcolor="#070a14",
-            background="#a855f7",
-            bordercolor=COLORS["border"],
-            lightcolor="#a855f7",
-            darkcolor="#a855f7",
             thickness=16,
         )
 
@@ -1827,7 +1786,7 @@ class DesktopHubApp:
         if hasattr(self, "hdr_toast"):
             self.hdr_toast.configure(wraplength=toast_wrap)
         card_wrap = max(240, (w // 2 - 70) if mode == "wide" else (w - 80))
-        for attr in ("arch_title_lbl", "arch_stage_lbl", "arch_meta_lbl", "watch_title_lbl", "watch_stage_lbl", "watch_meta_lbl", "asd_title_lbl", "asd_stage_lbl", "asd_meta_lbl", "osc_title_lbl", "osc_stage_lbl", "osc_meta_lbl"):
+        for attr in ("arch_title_lbl", "arch_stage_lbl", "arch_meta_lbl", "watch_title_lbl", "watch_stage_lbl", "watch_meta_lbl", "asd_title_lbl", "asd_stage_lbl", "asd_meta_lbl"):
             lbl = getattr(self, attr, None)
             if lbl is not None:
                 lbl.configure(wraplength=card_wrap)
@@ -1926,7 +1885,7 @@ class DesktopHubApp:
                 self.hdr_btns_row.grid(row=0, column=0, sticky="w")
                 self.hdr_toast.grid(row=0, column=1, sticky="e", padx=(8, 0))
 
-            # Archive & Watcher & ArabSeed & Oscar cards (2x2 wide, stacked medium/compact)
+            # Archive & Watcher & ArabSeed cards (2-top + 1-full wide, stacked medium/compact)
             if hasattr(self, "cards_frame"):
                 if mode == "wide":
                     self.cards_frame.grid_columnconfigure(0, weight=1, uniform="cols")
@@ -1934,9 +1893,7 @@ class DesktopHubApp:
                     self.arch_card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=2)
                     self.watch_card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=2)
                     if hasattr(self, "asd_card"):
-                        self.asd_card.grid(row=1, column=0, columnspan=1, sticky="nsew", padx=(0, 5), pady=(6, 2))
-                    if hasattr(self, "osc_card"):
-                        self.osc_card.grid(row=1, column=1, columnspan=1, sticky="nsew", padx=(5, 0), pady=(6, 2))
+                        self.asd_card.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=0, pady=(6, 2))
                 else:
                     self.cards_frame.grid_columnconfigure(0, weight=1, uniform="")
                     self.cards_frame.grid_columnconfigure(1, weight=0, uniform="")
@@ -1944,8 +1901,6 @@ class DesktopHubApp:
                     self.watch_card.grid(row=1, column=0, sticky="nsew", padx=0, pady=(2, 4))
                     if hasattr(self, "asd_card"):
                         self.asd_card.grid(row=2, column=0, columnspan=1, sticky="nsew", padx=0, pady=(2, 4))
-                    if hasattr(self, "osc_card"):
-                        self.osc_card.grid(row=3, column=0, columnspan=1, sticky="nsew", padx=0, pady=(2, 4))
 
         # Trigger scrollregion sync across tabs
         for entry in self._scroll_map.values():
@@ -1991,12 +1946,11 @@ class DesktopHubApp:
 
         self.pill_arch = self._make_pill(self.hdr_status_row, self.t("pill_arch_off"))
         self.pill_asd = self._make_pill(self.hdr_status_row, self.t("pill_asd_off"))
-        self.pill_osc = self._make_pill(self.hdr_status_row, self.t("pill_osc_off"))
         self.pill_watch = self._make_pill(self.hdr_status_row, self.t("pill_watch_off"))
         self.pill_parallel = self._make_pill(self.hdr_status_row, self.t("pill_par_off"))
         self.pill_always_on = self._make_pill(self.hdr_status_row, self.t("pill_always_on"), bg="#064e3b", fg="#6ee7b7")
         self._reg_text(self.pill_always_on, "pill_always_on")
-        self._hdr_status_pills = [self.pill_arch, self.pill_asd, self.pill_osc, self.pill_watch, self.pill_parallel, self.pill_always_on]
+        self._hdr_status_pills = [self.pill_arch, self.pill_asd, self.pill_watch, self.pill_parallel, self.pill_always_on]
 
         self.hdr_ctrl_row = tk.Frame(hdr, bg=COLORS["surface"])
         self.hdr_ctrl_row.pack(fill="x", padx=12, pady=(2, 8))
@@ -2112,7 +2066,6 @@ class DesktopHubApp:
         self._build_archive_card(self.cards_frame)
         self._build_watcher_card(self.cards_frame)
         self._build_arabseed_card(self.cards_frame)
-        self._build_oscar_card(self.cards_frame)
         self._build_log_panel(par_inner)
 
     def _build_archive_card(self, parent):
@@ -2220,10 +2173,8 @@ class DesktopHubApp:
         self._reg_text(tk.Label(src_row, text=self.t("lbl_watch_sources"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_watch_sources").pack(side="left", padx=(0, 6))
         self.var_watch_dd = tk.BooleanVar(value=True)
         self.var_watch_asd = tk.BooleanVar(value=True)
-        self.var_watch_osc = tk.BooleanVar(value=True)
         self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_dd"), variable=self.var_watch_dd, command=self._cmd_save_watch_sources), "chk_watch_dd").pack(side="left", padx=(0, 8))
-        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_asd"), variable=self.var_watch_asd, command=self._cmd_save_watch_sources), "chk_watch_asd").pack(side="left", padx=(0, 8))
-        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_osc"), variable=self.var_watch_osc, command=self._cmd_save_watch_sources), "chk_watch_osc").pack(side="left")
+        self._reg_text(ttk.Checkbutton(src_row, text=self.t("chk_watch_asd"), variable=self.var_watch_asd, command=self._cmd_save_watch_sources), "chk_watch_asd").pack(side="left")
 
         kw = tk.Frame(card, bg=COLORS["surface"])
         kw.pack(fill="x", padx=12, pady=(2, 6))
@@ -2267,7 +2218,7 @@ class DesktopHubApp:
 
     def _build_arabseed_card(self, parent):
         card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
-        card.grid(row=1, column=0, columnspan=1, sticky="nsew", padx=(0, 5), pady=(6, 2))
+        card.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=0, pady=(6, 2))
         self.asd_card = card
 
         ch = tk.Frame(card, bg=COLORS["surface"])
@@ -2365,95 +2316,6 @@ class DesktopHubApp:
         self.asd_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
         self.asd_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
 
-    def _build_oscar_card(self, parent):
-        card = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
-        card.grid(row=1, column=1, columnspan=1, sticky="nsew", padx=(5, 0), pady=(6, 2))
-        self.osc_card = card
-
-        ch = tk.Frame(card, bg=COLORS["surface"])
-        ch.pack(fill="x", padx=12, pady=(10, 6))
-        tl = tk.Label(ch, text=self.t("osc_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 11, "bold"))
-        self._reg_text(tl, "osc_title").pack(side="left")
-        self.osc_state_badge = self._make_pill(ch, self.t("badge_stopped"))
-        self.osc_state_badge.pack(side="right")
-
-        opt = tk.Frame(card, bg=COLORS["surface"])
-        opt.pack(fill="x", padx=12, pady=4)
-
-        self._reg_text(tk.Label(opt, text=self.t("lbl_category"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_category").grid(row=0, column=0, sticky="w", padx=(0, 4), pady=3)
-        self.var_osc_cat = tk.StringVar(value="oscar-all")
-        ttk.Combobox(
-            opt,
-            textvariable=self.var_osc_cat,
-            values=[
-                "oscar-all",
-                "oscar-movies",
-                "oscar-series",
-                "oscar-short-dramas",
-                "oscar-korean",
-                "oscar-chinese",
-                "oscar-western",
-                "oscar-anime",
-                "oscar-variety",
-                "oscar-documentary",
-            ],
-            state="readonly",
-            width=22,
-        ).grid(row=0, column=1, sticky="w", padx=(0, 12), pady=3)
-
-        self._reg_text(tk.Label(opt, text=self.t("lbl_limit"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_limit").grid(row=0, column=2, sticky="w", padx=(0, 4), pady=3)
-        self.var_osc_limit = tk.StringVar(value="0")
-        ttk.Entry(opt, textvariable=self.var_osc_limit, width=8).grid(row=0, column=3, sticky="w", padx=(0, 12), pady=3)
-
-        self._reg_text(tk.Label(opt, text=self.t("lbl_concurrency"), bg=COLORS["surface"], fg=COLORS["muted"]), "lbl_concurrency").grid(row=0, column=4, sticky="w", padx=(0, 4), pady=3)
-        self.var_osc_conc = tk.StringVar(value="6")
-        osc_conc_sb = ttk.Spinbox(opt, from_=1, to=32, textvariable=self.var_osc_conc, width=4)
-        osc_conc_sb.grid(row=0, column=5, sticky="w", pady=3)
-        osc_conc_sb.bind("<Return>", lambda _e: self._cmd_save_worker_threads("oscar"))
-        self.btn_osc_save_conc = self._make_btn(opt, self.t("btn_save_threads"), lambda: self._cmd_save_worker_threads("oscar"), bg=COLORS["ok"], fg="#041c13", hover="#059669", pad_x=7, pad_y=2, font_size=8)
-        self._reg_text(self.btn_osc_save_conc, "btn_save_threads").grid(row=0, column=6, sticky="w", padx=(6, 0), pady=3)
-
-        self.osc_chk_row = tk.Frame(card, bg=COLORS["surface"])
-        self.osc_chk_row.pack(fill="x", padx=12, pady=(2, 6))
-        self.var_osc_skip = tk.BooleanVar(value=True)
-        self.var_osc_del = tk.BooleanVar(value=True)
-        self.var_osc_skip_cam = tk.BooleanVar(value=True)
-        oc1 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_skip_proc"), variable=self.var_osc_skip), "chk_skip_proc")
-        oc2 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_del_local"), variable=self.var_osc_del), "chk_del_local")
-        oc3 = self._reg_text(ttk.Checkbutton(self.osc_chk_row, text=self.t("chk_skip_cam"), variable=self.var_osc_skip_cam), "chk_skip_cam")
-        oc1.pack(side="left", padx=(0, 14))
-        oc2.pack(side="left", padx=(0, 14))
-        oc3.pack(side="left")
-
-        btns = tk.Frame(card, bg=COLORS["surface"])
-        btns.pack(fill="x", padx=12, pady=(2, 8))
-        self.btn_osc_start = self._make_btn(btns, self.t("btn_osc_start"), self._cmd_osc_start, bg="#7c3aed", hover="#6d28d9")
-        self._reg_text(self.btn_osc_start, "btn_osc_start").pack(side="left", padx=(0, 6))
-        self.btn_osc_pause = self._make_btn(btns, self.t("btn_osc_pause"), self._cmd_osc_pause_toggle, bg=COLORS["warn"], fg="#111827", hover="#d97706")
-        self.btn_osc_pause.pack(side="left", padx=(0, 6))
-        self.btn_osc_stop = self._make_btn(btns, self.t("btn_osc_stop"), self._cmd_osc_stop, bg="#7f1d1d", hover="#991b1b")
-        self._reg_text(self.btn_osc_stop, "btn_osc_stop").pack(side="left")
-
-        stages = tk.Frame(card, bg=COLORS["surface"])
-        stages.pack(fill="x", padx=12, pady=(2, 6))
-        self.osc_stage_pills = {}
-        for idx in range(1, 7):
-            p = self._make_pill(stages, self.t("stage_%d" % idx), bg=COLORS["surface_alt"], fg=COLORS["muted"])
-            p.configure(padx=6)
-            p.pack(side="left", padx=(0, 3))
-            self.osc_stage_pills[idx] = p
-
-        pbox = tk.Frame(card, bg=COLORS["surface_alt"], highlightthickness=1, highlightbackground=COLORS["border"])
-        pbox.pack(fill="x", padx=12, pady=(2, 10))
-        self.osc_title_lbl = tk.Label(pbox, text=self.t("osc_idle_title"), bg=COLORS["surface_alt"], fg=COLORS["text"], font=(UI_FONT, 9, "bold"), anchor="w", justify="left")
-        self.osc_title_lbl.pack(fill="x", padx=10, pady=(8, 2))
-        self.osc_stage_lbl = tk.Label(pbox, text="—", bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
-        self.osc_stage_lbl.pack(fill="x", padx=10, pady=(0, 4))
-        self.osc_progress = ttk.Progressbar(pbox, style="Oscar.Horizontal.TProgressbar", maximum=100, value=0)
-        self.osc_progress.pack(fill="x", padx=10, pady=(0, 4))
-        self.osc_meta_lbl = tk.Label(pbox, text=self.t("arch_meta", 0.0, "", "", 0, 0, 0, 0), bg=COLORS["surface_alt"], fg=COLORS["muted"], font=(UI_FONT, 8), anchor="w", justify="left")
-        self.osc_meta_lbl.pack(fill="x", padx=10, pady=(0, 8))
-
     def _build_log_panel(self, parent):
         box = tk.Frame(parent, bg=COLORS["surface"], highlightthickness=1, highlightbackground=COLORS["border"])
         box.pack(fill="both", expand=True, padx=2, pady=(4, 4))
@@ -2463,7 +2325,7 @@ class DesktopHubApp:
         self._reg_text(tk.Label(bar, text=self.t("log_title"), bg=COLORS["surface"], fg=COLORS["text"], font=(UI_FONT, 10, "bold")), "log_title").pack(side="left", padx=(0, 12))
 
         self.filter_btns = {}
-        for key, str_key in [("all", "flt_all"), ("archive", "flt_archive"), ("arabseed", "flt_arabseed"), ("oscar", "flt_oscar"), ("watcher", "flt_watcher"), ("err", "flt_err")]:
+        for key, str_key in [("all", "flt_all"), ("archive", "flt_archive"), ("arabseed", "flt_arabseed"), ("watcher", "flt_watcher"), ("err", "flt_err")]:
             b = self._make_btn(
                 bar,
                 self.t(str_key),
@@ -2490,7 +2352,6 @@ class DesktopHubApp:
 
         self.log_text.tag_configure("archive", foreground="#fda4af")
         self.log_text.tag_configure("arabseed", foreground="#38bdf8")
-        self.log_text.tag_configure("oscar", foreground="#c4b5fd")
         self.log_text.tag_configure("watcher", foreground="#6ee7b7")
         self.log_text.tag_configure("system", foreground="#93c5fd")
         self.log_text.tag_configure("warn", foreground="#fcd34d")
@@ -3288,8 +3149,6 @@ class DesktopHubApp:
                 ev.get("watcherNextCheckAt", 0),
                 ev.get("arabseedWork"),
                 ev.get("arabseedOverall"),
-                ev.get("oscarWork"),
-                ev.get("oscarOverall"),
             )
         elif etype == "autopilotLog" and ev.get("entry"):
             self._append_log_entry(ev["entry"])
@@ -3316,7 +3175,7 @@ class DesktopHubApp:
             else:
                 lbl.configure(bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-    def _apply_progress(self, arch_work, watch_work, arch_ov, watch_ov, next_check_at=0, asd_work=None, asd_ov=None, osc_work=None, osc_ov=None):
+    def _apply_progress(self, arch_work, watch_work, arch_ov, watch_ov, next_check_at=0, asd_work=None, asd_ov=None):
         if next_check_at is not None:
             self.watcher_next_check_at = float(next_check_at or 0)
 
@@ -3393,38 +3252,12 @@ class DesktopHubApp:
                 self.asd_stage_lbl.configure(text="—")
                 self.asd_meta_lbl.configure(text=self.t("arch_meta", 0.0, "", "", s_ov.get("doneWorks", 0), s_ov.get("skippedWorks", 0), s_ov.get("failedWorks", 0), sq_cnt))
 
-        # Oscar TV progress
-        if hasattr(self, "osc_progress"):
-            o_ov = osc_ov or self.state.get("oscarOverall") or {}
-            oq_cnt = self.state.get("oscarQueuedCount", 0)
-            if osc_work:
-                ep_str = ""
-                if (osc_work.get("episodeTotal") or 0) > 1:
-                    ep_str = self.t_raw("ep_fmt", osc_work.get("episodeIndex") or 1, osc_work.get("episodeTotal") or 0)
-                self.osc_title_lbl.configure(text=shape_arabic_for_tk((osc_work.get("title") or osc_work.get("url") or "") + ep_str))
-                self.osc_stage_lbl.configure(text=shape_arabic_for_tk(self._stage_label_for_ui(osc_work.get("stage"), osc_work.get("stageLabel"))))
-                self._set_stage_pills(self.osc_stage_pills, int(osc_work.get("stageIndex") or 0), osc_work.get("stage") or "")
-                p = osc_work.get("progress") or {}
-                pct = max(0.0, min(100.0, float(p.get("percent") or 0)))
-                self.osc_progress.configure(value=pct)
-                sp = (" | %s/s" % fmt_bytes(p.get("speed"))) if (p.get("speed") or 0) > 0 else ""
-                eta = self.t_raw("eta_fmt", fmt_duration(p.get("eta"))) if (p.get("eta") or 0) > 0 else ""
-                self.osc_meta_lbl.configure(text=self.t("arch_meta", pct, sp, eta, o_ov.get("doneWorks", 0), o_ov.get("skippedWorks", 0), o_ov.get("failedWorks", 0), oq_cnt))
-            else:
-                self._set_stage_pills(self.osc_stage_pills, 0, "")
-                self.osc_progress.configure(value=0)
-                self.osc_title_lbl.configure(text=self.t("osc_idle_title"))
-                self.osc_stage_lbl.configure(text="—")
-                self.osc_meta_lbl.configure(text=self.t("arch_meta", 0.0, "", "", o_ov.get("doneWorks", 0), o_ov.get("skippedWorks", 0), o_ov.get("failedWorks", 0), oq_cnt))
-
     def _apply_state(self, st):
         self.state = st or {}
         arch_on = bool(st.get("archiveRunning") or st.get("archiveWorkerActive"))
         arch_paused = bool(st.get("archivePaused"))
         asd_on = bool(st.get("arabseedRunning") or st.get("arabseedWorkerActive"))
         asd_paused = bool(st.get("arabseedPaused"))
-        osc_on = bool(st.get("oscarRunning") or st.get("oscarWorkerActive"))
-        osc_paused = bool(st.get("oscarPaused"))
         watch_on = bool(st.get("watcherEnabled") or st.get("watcherWorkerActive"))
         parallel_on = bool(st.get("parallelActive")) or (sum(1 for x in (arch_on, asd_on, watch_on) if x) >= 2)
         self.watcher_next_check_at = float(st.get("watcherNextCheckAt") or 0)
@@ -3439,17 +3272,6 @@ class DesktopHubApp:
             else:
                 self.pill_asd.configure(text=self.t("pill_asd_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
                 self.asd_state_badge.configure(text=self.t("badge_stopped"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
-
-        if hasattr(self, "pill_osc"):
-            if osc_on and osc_paused:
-                self.pill_osc.configure(text=self.t("pill_osc_paused"), bg="#78350f", fg="#fde68a")
-                self.osc_state_badge.configure(text=self.t("badge_paused"), bg="#78350f", fg="#fde68a")
-            elif osc_on:
-                self.pill_osc.configure(text=self.t("pill_osc_on"), bg="#4c1d95", fg="#e9d5ff")
-                self.osc_state_badge.configure(text=self.t("badge_running"), bg="#4c1d95", fg="#e9d5ff")
-            else:
-                self.pill_osc.configure(text=self.t("pill_osc_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
-                self.osc_state_badge.configure(text=self.t("badge_stopped"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
         if arch_on and arch_paused:
             self.pill_arch.configure(text=self.t("pill_arch_paused"), bg="#78350f", fg="#fde68a")
@@ -3474,7 +3296,7 @@ class DesktopHubApp:
         else:
             self.pill_parallel.configure(text=self.t("pill_par_off"), bg=COLORS["surface_alt"], fg=COLORS["muted"])
 
-        should_stay_awake = bool(arch_on or asd_on or osc_on or watch_on)
+        should_stay_awake = bool(arch_on or asd_on or watch_on)
         if should_stay_awake != self._awake_active:
             self._awake_active = should_stay_awake
             _set_windows_keep_awake(should_stay_awake)
@@ -3492,18 +3314,11 @@ class DesktopHubApp:
             )
             self.btn_asd_start.configure(state="disabled" if asd_on else "normal")
             self.btn_asd_stop.configure(state="normal" if asd_on else "disabled")
-        if hasattr(self, "btn_osc_start"):
-            self.btn_osc_pause.configure(
-                text=self.t("btn_osc_resume" if osc_paused else "btn_osc_pause"),
-                state="normal" if osc_on else "disabled",
-            )
-            self.btn_osc_start.configure(state="disabled" if osc_on else "normal")
-            self.btn_osc_stop.configure(state="normal" if osc_on else "disabled")
         self.btn_watch_start.configure(state="disabled" if watch_on else "normal")
         self.btn_watch_stop.configure(state="normal" if watch_on else "disabled")
         self.btn_watch_now.configure(state="disabled" if st.get("watcherChecking") else "normal")
         self.btn_start_both.configure(state="disabled" if (arch_on and watch_on) else "normal")
-        self.btn_stop_all.configure(state="normal" if (arch_on or asd_on or osc_on or watch_on) else "disabled")
+        self.btn_stop_all.configure(state="normal" if (arch_on or asd_on or watch_on) else "disabled")
 
         proc_sig = (int(st.get("processedCount") or 0), int(st.get("processedEpisodesCount") or 0))
         if self._last_processed_sig is not None and proc_sig != self._last_processed_sig:
@@ -3543,7 +3358,6 @@ class DesktopHubApp:
             if hasattr(self, "var_watch_dd"):
                 self.var_watch_dd.set(bool(w_cfg.get("monitorDeepDrama", True)))
                 self.var_watch_asd.set(bool(w_cfg.get("monitorArabSeed", True)))
-                self.var_watch_osc.set(bool(w_cfg.get("monitorOscar", True)))
             s_cfg = cfg.get("arabseed") or {}
             if hasattr(self, "var_asd_cat"):
                 self.var_asd_cat.set(str(s_cfg.get("category") or "arabseed-movies-series"))
@@ -3552,14 +3366,6 @@ class DesktopHubApp:
                 self.var_asd_skip.set(bool(s_cfg.get("skipProcessed", True)))
                 self.var_asd_del.set(bool(s_cfg.get("deleteLocalAfterVerify", True)))
                 self.var_asd_skip_cam.set(bool(s_cfg.get("skipCam", True)))
-            o_cfg = cfg.get("oscar") or {}
-            if hasattr(self, "var_osc_cat"):
-                self.var_osc_cat.set(str(o_cfg.get("category") or "oscar-all"))
-                self.var_osc_limit.set(str(o_cfg.get("limit", 0)))
-                self.var_osc_conc.set(str(o_cfg.get("concurrency", 6)))
-                self.var_osc_skip.set(bool(o_cfg.get("skipProcessed", True)))
-                self.var_osc_del.set(bool(o_cfg.get("deleteLocalAfterVerify", True)))
-                self.var_osc_skip_cam.set(bool(o_cfg.get("skipCam", True)))
 
         ap_stats = st.get("stats") or {}
         self.kpi_labels["worksCompleted"].configure(text=str(ap_stats.get("worksCompleted", 0)))
@@ -3577,8 +3383,6 @@ class DesktopHubApp:
             st.get("watcherNextCheckAt", 0),
             st.get("arabseedWork"),
             st.get("arabseedOverall"),
-            st.get("oscarWork"),
-            st.get("oscarOverall"),
         )
 
         if not self.log_entries and st.get("logs"):
@@ -3740,7 +3544,7 @@ class DesktopHubApp:
         msg = str(entry.get("message") or "")
         src = entry.get("source") or "system"
         lvl = entry.get("level") or "info"
-        tag = src if src in ("archive", "arabseed", "oscar", "watcher", "system") else "system"
+        tag = src if src in ("archive", "arabseed", "watcher", "system") else "system"
         if lvl == "err":
             tag = "err"
         elif lvl == "warn":
@@ -3808,7 +3612,6 @@ class DesktopHubApp:
             "archive": (self.var_arch_conc, "worker_archive"),
             "watcher": (self.var_watch_conc, "worker_watcher"),
             "arabseed": (self.var_asd_conc, "worker_arabseed"),
-            "oscar": (self.var_osc_conc, "worker_oscar"),
         }
         entry = mapping.get(worker)
         if not entry:
@@ -3871,7 +3674,6 @@ class DesktopHubApp:
             "deleteLocalAfterVerify": bool(self.var_watch_del.get()),
             "monitorDeepDrama": bool(self.var_watch_dd.get()),
             "monitorArabSeed": bool(self.var_watch_asd.get()),
-            "monitorOscar": bool(self.var_watch_osc.get()),
             "skipCam": True,
         }
         if self.settings_loaded:
@@ -3946,35 +3748,6 @@ class DesktopHubApp:
     def _cmd_asd_stop(self):
         self.bridge.send_cmd("stopArabseed", callback=lambda r: self._on_simple_result(r, self.t("toast_asd_stopped")))
 
-    def _get_oscar_opts(self):
-        try:
-            limit = max(0, int(self.var_osc_limit.get().strip() or "0"))
-        except ValueError:
-            limit = 0
-        try:
-            conc = max(1, min(32, int(self.var_osc_conc.get().strip() or "6")))
-        except ValueError:
-            conc = 16
-        return {
-            "category": self.var_osc_cat.get() or "oscar-all",
-            "limit": limit,
-            "concurrency": conc,
-            "skipProcessed": bool(self.var_osc_skip.get()),
-            "deleteLocalAfterVerify": bool(self.var_osc_del.get()),
-            "skipCam": bool(self.var_osc_skip_cam.get()),
-            "subMode": "none",
-        }
-
-    def _cmd_osc_start(self):
-        self.bridge.send_cmd("startOscar", self._get_oscar_opts(), callback=lambda r: self._on_simple_result(r, self.t("toast_osc_started")))
-
-    def _cmd_osc_pause_toggle(self):
-        cmd = "resumeOscar" if self.state.get("oscarPaused") else "pauseOscar"
-        self.bridge.send_cmd(cmd, callback=lambda r: self._on_simple_result(r, self.t("toast_osc_paused")))
-
-    def _cmd_osc_stop(self):
-        self.bridge.send_cmd("stopOscar", callback=lambda r: self._on_simple_result(r, self.t("toast_osc_stopped")))
-
     def _cmd_arch_stop(self):
         self.bridge.send_cmd("stopArchive", callback=lambda r: self._on_simple_result(r, self.t("toast_arch_stopped")))
 
@@ -3983,7 +3756,6 @@ class DesktopHubApp:
             "watcher": {
                 "monitorDeepDrama": bool(self.var_watch_dd.get()),
                 "monitorArabSeed": bool(self.var_watch_asd.get()),
-                "monitorOscar": bool(self.var_watch_osc.get()),
             }
         }
         self.bridge.send_cmd(
